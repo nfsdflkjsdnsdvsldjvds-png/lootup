@@ -813,7 +813,7 @@ for (const [nm, sup, gram, old] of NFTS) GIFTS[nm.toLowerCase().replace(/[^a-z]/
 let ORDER = [];
 function reprice() {
   for (const id in GIFTS) { const g = GIFTS[id]; g.full = Math.max(1, Math.round(g.gram * MARKET.usd / STAR_USD * (1 + MARKUP))); g.v = saleOf(g.full); }
-  ORDER = Object.keys(GIFTS).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
+  ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
   // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
   const k = MARKET.usd / 0.7379 * 0.015 / STAR_USD * SELL_RATE, taken = [];
   for (const c of CASES) if (c.price && !c.mono && !c.cheap && !THEMES[c.id]) {
@@ -827,10 +827,11 @@ function reprice() {
     c.price = quarter(c.best.v);
   }
   for (const c of CASES) {
-    if (c.mono) { monoPrizes(c); continue; }
+    // An NFT that nobody sells on Telegram Market now is never a prize, and a case with it on the front waits until it is on sale again
+    if (c.mono) { monoPrizes(c); if (GIFTS[c.face].none) c.off = true; continue; }
     if (c.cheap) { cheapPrizes(c); continue; }
     if (THEMES[c.id]) { themePrizes(c); continue; }
-    if (c.price) { c.prizes = ladder(c); continue; }
+    if (c.price) { c.prizes = ladder(c); if (GIFTS[c.face].none) c.off = true; continue; }
     c.face = ORDER[0];
     c.prizes = [{ id: c.face, v: GIFTS[c.face].v, p: DAILY_NFT }].concat(DAILY_STARS.map(([v, p]) => ({ id: null, v, p })));
   }
@@ -853,23 +854,25 @@ function monoPrizes(c) {
   c.flk = c.prizes[0].lk;
 }
 function cheapPrizes(c) {
-  c.prizes = c.cheap.map(id => ({ id, v: GIFTS[id].v, p: 0 })).concat(CHEAP_STARS.map(k => ({ id: null, v: Math.max(1, Math.round(c.price * k)), p: 0 }))).sort((a, b) => b.v - a.v);
-  c.face = c.prizes[0].id;
+  const sold = c.cheap.filter(id => !GIFTS[id].none);
+  c.prizes = (sold.length ? sold : c.cheap).map(id => ({ id, v: GIFTS[id].v, p: 0 })).concat(CHEAP_STARS.map(k => ({ id: null, v: Math.max(1, Math.round(c.price * k)), p: 0 }))).sort((a, b) => b.v - a.v);
+  c.face = (c.prizes.find(x => x.id && !NO_ART.includes(x.id)) || c.prizes[0]).id;
   setOdds(c);
-  if (c.prizes[0].v < c.price * TOP_X) c.off = true;
+  if (c.prizes[0].v < c.price * TOP_X || !sold.length) c.off = true;
 }
 // Upgrades also offer rare models at their real prices, so there is a fitting prize for every stake and no holes between two NFTs
 const RARE = [["signetring", "Sakura Gold", 1.245], ["eternalrose", "Golden Shine", 1.166], ["electricskull", "Gentleman", 1.866], ["vintagecigar", "The Shocker", 1.639], ["gemsignet", "Black Lotus", 1.239], ["voodoodoll", "Toxicity", 1.377], ["toybear", "Dark Knight", 2.82], ["swisswatch", "Royal Purple", 1.867], ["artisanbrick", "Firestarter", 1.408], ["nekohelmet", "Princess", 2.967], ["diamondring", "Black Thorn", 3.264], ["kissedfrog", "Icefrog", 2.445], ["perfumebottle", "Golden Elixir", 2.267], ["mightyarm", "Dragonborn", 1.472], ["iongem", "Jamaica", 1.942], ["astralshard", "Nectarite", 1.607], ["minioscar", "Emerald", 2.703], ["bondedring", "Asteroid", 5.073], ["heroichelmet", "Frozen Aegis", 1.364], ["lootbag", "Sakura", 2.108], ["magicpotion", "Error Elixir", 4.484], ["heroichelmet", "Cyberpunk", 1.818], ["westsidesign", "Gold Ruby", 2.28], ["lootbag", "Pink Pulsar", 2.703], ["minioscar", "Blue Lagoon", 4.73], ["durovsglasses", "Splinter Cell", 2.063], ["durovsglasses", "TON Vision", 2.27], ["preciouspeach", "Gleam Bite", 1.905], ["nailbracelet", "Pepe Band", 4.299], ["mightyarm", "Silver Knight", 4.601], ["nailbracelet", "Rose Gold", 4.884], ["preciouspeach", "Rich Green", 2.439], ["lowrider", "First Class", 8.413], ["nailbracelet", "Cat Person", 5.732], ["astralshard", "Eve’s Apple", 5.833], ["preciouspeach", "Angelic", 3.049], ["scaredcat", "Garfield", 3.333], ["lootbag", "Miranda", 7.027], ["preciouspeach", "Ruby Slice", 3.659], ["scaredcat", "Nebula", 4.362], ["scaredcat", "Azuki Siam", 4.95], ["scaredcat", "Salem", 5.329], ["heartlocket", "Luna", 1.194], ["heartlocket", "Comic Book", 1.25], ["heartlocket", "Reactor", 1.312], ["heartlocket", "Acorn Hunter", 1.406], ["heartlocket", "Pepperoni", 1.812], ["heartlocket", "Valentine", 1.875], ["heartlocket", "Gem Shards", 2.145], ["heartlocket", "Royal Heart", 2.45], ["heartlocket", "Heartwood", 2.688], ["heartlocket", "Shaman", 3.333], ["heartlocket", "Angelic Pink", 4.861]];
 let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare model, its name and price multiple
-const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k, v: worth(id, k) }))).sort((a, b) => a.v - b.v); };
+const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k, v: worth(id, k) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
 const aimOf = key => AIMS.find(a => a.key === key);
 // The exact model and backdrop a win pays out
 const aimLook = a => a.m ? [a.m, hash(a.key + new Date().toISOString().slice(0, 10) + S.stats.ups) % ORDINARY] : offer(a.id);
 function themePrizes(c) {
-  const list = THEMES[c.id].list, V = x => worth(x[0], x[2]);
+  const all = THEMES[c.id].list, sold = all.filter(x => !x[0] || !GIFTS[x[0]].none), few = sold.filter(x => x[0]).length < 4, list = few ? all : sold, V = x => worth(x[0], x[2]);
   c.price = quarter(Math.max(...list.filter(x => x[0]).map(V)));
   c.prizes = list.map(x => !x[0] ? { id: null, v: Math.round(c.price * x[2]), p: 0 } : x[1] ? { id: x[0], v: V(x), p: 0, k: x[2], lk: [x[1], hashOf(x[1] + c.id) % ORDINARY] } : { id: x[0], v: V(x), p: 0 }).sort((a, b) => b.v - a.v);
   setOdds(c);
+  if (few || GIFTS[c.face].none) c.off = true;
 }
 // NFT pictures: a public set of drawings, a second server as backup, then a plain tile with the name
 const ART = 'https://api.changes.tg/';
@@ -962,6 +965,7 @@ const DAILY_STARS = [[50, 2], [40, 3], [30, 5], [25, 6], [20, 8], [15, 11], [10,
 // [gift, model, price as a multiple of the collection's lowest]. No model means any model, null as the gift means Stars (a share of the case price).
 // Every picture was checked by eye. Prices of models: github.com/ssamy2/TG_Photos, 17 Dec 2026
 const THEMES = {
+  intelligencecup: { ru: "из самых дорогих коллекций", en: "from the dearest collections", list: [["intelligencecup", null, 1], ["algorithmcup", null, 1], ["heartlocket", null, 1], ["scaredcat", "Garfield", 3.333], ["nailbracelet", "Cat Person", 5.732], ["scaredcat", "Bubblegum", 2.7], ["preciouspeach", "Cold Iron", 2.262], ["heroichelmet", "Gladiator", 3.182], ["resistancedog", null, 1], ["durovscap", null, 1], ["nailbracelet", "Moon Cat", 2.804], ["preciouspeach", null, 1], ["durovsglasses", null, 1], ["heroichelmet", null, 1], ["hoarsehorse", null, 1]] },
   petsnake: { ru: "змеи", en: "snakes", list: [["petsnake", "Dracula", 2.361], ["petsnake", "Rainy Day", 2.005], ["petsnake", "Dobby", 1.874], ["lunarsnake", "Arctic Viper", 1.803], ["snakebox", "Ice Cube", 1.686], ["petsnake", "Hooded", 1.311], ["petsnake", "Lollipop", 1.173], ["happybrownie", "Rattlesnake", 1.057], ["snakebox", "Pixel Cobra", 1.049], ["lunarsnake", "Blue Boa", 1], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   moneypot: { ru: "горшки и котлы", en: "pots and cauldrons", list: [["moneypot", "Conspiracy", 3.477], ["moneypot", "Pax Romana", 2.968], ["moneypot", "Mouse Hunt", 2.452], ["moneypot", "Sauron", 2.065], ["hexpot", "Bubble Bath", 1.95], ["moneypot", "Kitsune", 1.745], ["hexpot", "Fire Storm", 1.538], ["hexpot", "Mad Eye", 1.415], ["moneypot", "Bank Heist", 1.303], ["candycane", "Hex Pot", 1.225], ["hexpot", "Banana Split", 1.096], ["moneypot", "Mailbox", 1.014], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   surgeboard: { ru: "доски, надувные круги и море", en: "boards, pool floats and the sea", list: [["poolfloat", "Pool Pepe", 4.282], ["surgeboard", "Titanic", 2.317], ["surgeboard", "Carpe Diem", 2.124], ["jellybunny", "Jellyfish", 1.229], ["tophat", "Submarine", 1.024], ["surgeboard", "Akoya Pearl", 1.417], ["snowglobe", "Fish Tank", 1.062], ["jesterhat", "Aquarium", 1.349], ["surgeboard", "Tiger Mask", 1.021], ["whipcupcake", "Starfish", 1.118], ["vicecream", "Mermaid", 1.004], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
@@ -991,12 +995,12 @@ const THEMES = {
 const CHEAP_STARS = [3, 2, 1.5, 1.2, 0.8, 0.6, 0.45, 0.3, 0.2, 0.1];
 const CHEAP = [
   { id: 'x_pocket', box: 'black', hue: 0, price: 50, ru: 'Карманная мелочь', en: 'Pocket Change', cheap: ["easteregg", "snakebox", "lunarsnake", "icecream", "jesterhat"] },
-  { id: 'x_snow', box: 'pearl', hue: 45, price: 65, ru: 'Всего понемножку', en: 'Bits and Bobs', cheap: ["restlessjar", "cloverpin", "freshsocks", "moodpack", "starnotepad"] },
+  { id: 'x_snow', box: 'pearl', hue: 45, price: 65, ru: 'Всего понемножку', en: 'Bits and Bobs', cheap: ["finepen", "restlessjar", "cloverpin", "freshsocks", "moodpack", "starnotepad", "miragelamp"] },
   { id: 'x_sweet', box: 'red', hue: 335, price: 75, ru: 'Сладкоежка', en: 'Sweet Tooth', cheap: ["lolpop", "homemadecake", "whipcupcake", "cookieheart", "moussecake"] },
-  { id: 'x_tree', box: 'red', hue: 32, price: 90, ru: 'Кот наплакал', en: 'Kitty Fund', cheap: ["joyfulbundle", "faithamulet", "deskcalendar", "happybrownie", "hypnolollipop"] },
+  { id: 'x_tree', box: 'red', hue: 32, price: 90, ru: 'Кот наплакал', en: 'Kitty Fund', cheap: ["joyfulbundle", "mythmask", "moonpendant", "faithamulet", "deskcalendar", "happybrownie", "hypnolollipop"] },
   { id: 'x_party', box: 'red', hue: 285, price: 110, ru: 'Гулять так гулять', en: 'Party Mode', cheap: ["partysparkler", "bdaycandle", "jackinthebox", "spicedwine", "sakuraflower"] },
   { id: 'x_horse', box: 'black', hue: 0, price: 150, ru: 'Тёмная лошадка', en: 'Dark Horse', cheap: ["stellarrocket", "petsnake", "tamagadget", "spyagaric", "evileye"] },
-  { id: 'x_tale', box: 'plum', hue: 0, price: 190, ru: 'Сказка на ночь', en: 'Bedtime Story', cheap: ["witchhat", "hexpot", "timelessbook", "snakebox", "flyingbroom"] },
+  { id: 'x_tale', box: 'plum', hue: 0, price: 190, ru: 'Сказка на ночь', en: 'Bedtime Story', cheap: ["luckylocket", "witchhat", "hexpot", "timelessbook", "snakebox", "flyingbroom"] },
   { id: 'x_trip', box: 'teal', hue: 350, price: 220, ru: 'Отпускные', en: 'Holiday Pay', cheap: ["surgeboard", "poolfloat", "springbasket", "jollychimp", "bunnymuffin"] },
   { id: 'x_stash', box: 'noir', hue: 0, price: 300, ru: 'Заначка', en: 'Rainy Day Fund', cheap: ["moneypot", "victorymedal", "swagbag", "lushbouquet", "tophat", "lovecandle", "crystalball"] }
 ];
@@ -1262,7 +1266,8 @@ const CASES = [
   ['durovscap', 8420, 'noir', 0, 'Дело в шляпе', 'No Cap'],
   ['heroichelmet', 8000, 'royal', 0, 'Ахиллесова пята', 'Achilles’ Heel', ['Gladiator', 3.182]],
   ['preciouspeach', 11000, 'plum', 0, 'Не жизнь, а персик', 'Life’s a Peach', ['Cold Iron', 2.262]],
-  ['scaredcat', 12000, 'black', 0, 'Кот в мешке', 'Cat in the Bag', ['Bubblegum', 2.7]]
+  ['scaredcat', 12000, 'black', 0, 'Кот в мешке', 'Cat in the Bag', ['Bubblegum', 2.7]],
+  ['intelligencecup', 45000, 'royal', 0, 'Ума палата', 'Smart Money']
 ].map(([face, price, box, hue, ru, en, top]) => ({ id: face, face, price, box, hue, ru, en, top })), MONO, CHEAP);
 const FAQ = {
   en: [['How do I get an NFT into Telegram?', 'Open My items and tap Withdraw, or tap one NFT and withdraw only that one. It usually takes about 24 hours.'],
@@ -1803,7 +1808,8 @@ const cur = () => stack[stack.length - 1];
 
 const t = (k, o) => { let s = COPY[S.lang][k]; if (o) for (const n in o) s = s.split('{' + n + '}').join(o[n]); return s; };
 const nf = n => new Intl.NumberFormat(S.lang).format(n);
-const big = n => n < 1e4 ? nf(n) : nf(Math.floor(n / 100) / 10) + 'K';
+const big = n => n < 1e4 ? nf(n) : n < 1e6 ? nf(Math.floor(n / 100) / 10) + 'K' : nf(Math.floor(n / 1e4) / 100) + 'M';
+const tag = n => n < 1e4 ? val(n) : `<span class="v">${STAR} ${new Intl.NumberFormat(S.lang, { maximumFractionDigits: 2 }).format(n / 1000)}K</span>`;
 const pct = (n, d = 1) => new Intl.NumberFormat(S.lang, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n) + '%';
 const odd = n => new Intl.NumberFormat(S.lang, { maximumFractionDigits: 2 }).format(n) + '%';
 const meId = () => { if (!S.me) { const u = inTG && tg.initDataUnsafe && tg.initDataUnsafe.user; S.me = u && u.id ? String(u.id) : 'g' + randHex(4); save(); } return S.me; };
@@ -2109,7 +2115,7 @@ const kindOf = c => c.cheap ? 'cheap' : c.mono ? 'one' : 'mix';
 const caseBox = c => `
       <button class="box" data-a="case" data-v="${c.id}" style="${hue0(c)}">
         ${trunk(c)}${c.mono && c.prizes[0].dark ? '<em class="tag">Black</em>' : ''}<b>${name(c)}</b>
-        <span class="ln">${val(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span>
+        <span class="ln">${tag(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span>
       </button>`;
 function caseList() {
   const q = homeQ.trim().toLowerCase(), fits = c => !q || (c.ru + ' ' + c.en + ' ' + c.prizes.filter(x => x.id).map(x => GIFTS[x.id].en).join(' ')).toLowerCase().includes(q);
@@ -2267,7 +2273,7 @@ const VIEWS = {
 
 
   mine: () => {
-    const open = level() >= CASE_LEVEL, card = c => `<button class="box" data-a="case" data-v="${c.id}" style="${hue0(c)}">${trunk(c)}<b>${esc(name(c))}</b><span class="ln">${val(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span></button>`;
+    const open = level() >= CASE_LEVEL, card = c => `<button class="box" data-a="case" data-v="${c.id}" style="${hue0(c)}">${trunk(c)}<b>${esc(name(c))}</b><span class="ln">${tag(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span></button>`;
     const own1 = [...PLAYER.values()].filter(c => c.mine), others = [...PLAYER.values()].filter(c => !c.mine);
     return `
     <div class="pg"><h1>${t('mine')}</h1><p>${t('mineB', { p: AUTHOR_RATE * 100 })}</p></div>
@@ -2947,7 +2953,7 @@ async function openDuel() {
   if (res > 0) { Haptic.note('success'); Sound.win(); } else { Haptic.tap('light'); Sound.soft(); }
   e.done = true; setBusy(false); syncBalance(); syncMain();
 }
-const duelSheet = () => openSheet(`<h2>${t('duPick')}</h2><div class="boxes" style="margin-top:14px">${CASES.filter(c => c.price && !c.off).sort((a, b) => a.price - b.price).map(c => `<button class="box" data-a="duelCase" data-v="${c.id}" style="${hue0(c)}">${trunk(c)}<b>${name(c)}</b><span class="ln">${val(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span></button>`).join('')}</div>`, null);
+const duelSheet = () => openSheet(`<h2>${t('duPick')}</h2><div class="boxes" style="margin-top:14px">${CASES.filter(c => c.price && !c.off).sort((a, b) => a.price - b.price).map(c => `<button class="box" data-a="duelCase" data-v="${c.id}" style="${hue0(c)}">${trunk(c)}<b>${name(c)}</b><span class="ln">${tag(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span></button>`).join('')}</div>`, null);
 
 /* =====================================================================
    A win as a picture for stories, 1080 x 1920
@@ -3228,19 +3234,27 @@ async function livePrices() {
 }
 // The lowest price of every collection on Telegram Market. New prices are taken at the next page change, not in the middle of an opening
 async function marketPrices() {
-  const d = await askMarket('/prices'), stars = {};
-  for (const [nm, n] of Object.entries(d.stars || {})) { const id = nm.toLowerCase().replace(/[^a-z]/g, ''); if (GIFTS[id] && +n > 0) stars[id] = Math.round(+n); }
-  if (Object.keys(stars).length < 20) return;   // not a full answer
-  const m = { t: Date.now(), date: d.date, stars };
-  pending = Object.assign(pending || {}, { market: m });
-  try { localStorage.setItem('lootup-market', JSON.stringify(m)); } catch (e) {}
+  const idOf = nm => nm.toLowerCase().replace(/[^a-z]/g, '');
+  for (let n = 0; n < 12; n++) {   // the server needs a minute or two to look at every collection
+    const d = await askMarket('/prices'), stars = {};
+    if (!d.stars) return;
+    for (const [nm, v] of Object.entries(d.stars)) if (GIFTS[idOf(nm)] && +v > 0) stars[idOf(nm)] = Math.round(+v);
+    const none = (d.ready && Array.isArray(d.none) ? d.none : []).map(x => idOf(String(x))).filter(id => GIFTS[id]);
+    if (Object.keys(stars).length >= 20) {
+      const m = { t: Date.now(), date: d.date, stars, none: none.length > 40 ? [] : none };   // more than 40 missing means the answer is not complete
+      pending = Object.assign(pending || {}, { market: m });
+      try { localStorage.setItem('lootup-market', JSON.stringify(m)); } catch (e) {}
+    }
+    if (d.ready) return;
+    await wait(15000);
+  }
 }
 function usePrices() {
   if (!pending) return;
   const { list, market: m } = pending;
   if (list) MARKET.usd = list.rate.usd;                       // the TON rate
   if (list && !MARKET.live) MARKET.date = list.date;
-  if (m) { MARKET.live = m.stars; if (/^\d{4}-\d\d-\d\d$/.test(m.date)) MARKET.date = m.date; }
+  if (m) { MARKET.live = Object.assign(MARKET.live || {}, m.stars); for (const id in GIFTS) GIFTS[id].none = (m.none || []).includes(id); if (/^\d{4}-\d\d-\d\d$/.test(m.date)) MARKET.date = m.date; }
   for (const id in GIFTS) {
     const f = list && list.floors[id], n = f && (f.floor_fixed_gram || f.floor_gram);
     if (n > 0) GIFTS[id].gram = n;
