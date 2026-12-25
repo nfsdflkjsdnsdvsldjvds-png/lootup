@@ -76,7 +76,7 @@ class Cache(OrderedDict):
 
 class Market:
     def __init__(self, session='', make=None):
-        self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=3, raise_last_call_error=True, device_model='LootUp market', app_version='1'))
+        self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=1, raise_last_call_error=True, device_model='LootUp market', app_version='1'))
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
         self.gifts, self.offers = Cache(5000), Cache(2000)
         self.ids = {}             # collection: its number at Telegram
@@ -106,6 +106,8 @@ class Market:
                 self.pause = time.monotonic() + e.seconds
                 log.warning('Telegram asked to wait %s s', e.seconds)
                 raise Problem('busy', 503)
+            except (errors.ServerError, errors.RpcCallFailError, errors.RpcMcgetFailError, errors.TimedOutError) as e:
+                raise Problem('Telegram busy', 503) from e          # "internal issues": comes and goes, and hits some collections only
             except (errors.UnauthorizedError, errors.AuthKeyDuplicatedError) as e:
                 log.error('The Telegram account is signed out (%s). Clear TG_SESSION and open /setup again', type(e).__name__)
                 self.session = ''
@@ -151,7 +153,13 @@ class Market:
         if got is not None:
             return got
         first = attribute is None and gift_id not in self.parts
-        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=50, sort_by_price=True, attributes=[attribute] if attribute else None, attributes_hash=0 if first else None))
+        ask = lambda limit, names: self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=limit, sort_by_price=True, attributes=[attribute] if attribute else None, attributes_hash=0 if names else None))
+        try:
+            r = await ask(50, first)
+        except Problem as e:
+            if e.code != 'Telegram busy':
+                raise
+            r = await ask(10, False)                      # a smaller question sometimes gets through
         if r.attributes:
             self.parts[gift_id] = ({a.name: a.document.id for a in r.attributes if isinstance(a, t.StarGiftAttributeModel)}, {a.name: a.backdrop_id for a in r.attributes if isinstance(a, t.StarGiftAttributeBackdrop)})
         return self.offers.keep(k, sorted((p, g.slug.lower()) for g in r.gifts if isinstance(g, t.StarGiftUnique) and (p := self.stars(g)) > 0))
@@ -178,8 +186,9 @@ class Market:
             try:
                 await self.unique(f'{full}-{num}')
             except Problem as e:
-                if e.code != 'gift not found':
+                if e.code not in ('gift not found', 'Telegram busy'):
                     raise
+                self.trouble[k] = e.code
             except errors.RPCError as e:
                 self.trouble[k] = str(e)[:80]
         return self.ids.get(k)
@@ -219,19 +228,25 @@ class Market:
     async def price(self, slug):
         out = {'market': 'telegram', 'gift': slug, 'model': '', 'backdrop': '', 'symbol': '', 'modelFloor': 0, 'backdropFloor': 0, 'floor': 0}
         model_id = back_id = None
+        gift_id = None
         try:
             g = await self.unique(slug)
-        except errors.RPCError as e:                      # Telegram's lookup fails for some NFTs, their public page still works
-            log.warning('%s: %s', slug, e)
+        except (errors.RPCError, Problem) as e:           # Telegram's lookup fails for some NFTs, their public page still works
+            if isinstance(e, Problem) and e.code != 'Telegram busy':
+                raise
             p = await self.page(slug)
             if not p.get('model'):
                 raise Problem('gift not found', 404)
-            gift_id, own = await self.number(slug.rsplit('-', 1)[0]), slug.lower()
-            if not gift_id:
-                raise Problem('Telegram did not answer', 502)
-            await self.cheapest(gift_id)
-            models, backs = self.parts.get(gift_id, ({}, {}))
+            own = slug.lower()
             out.update(p)
+            try:
+                gift_id = await self.number(slug.rsplit('-', 1)[0])
+                if gift_id:
+                    await self.cheapest(gift_id)
+            except Problem as e:
+                if e.code != 'Telegram busy':
+                    raise
+            models, backs = self.parts.get(gift_id, ({}, {}))
             model_id, back_id = models.get(p['model']), backs.get(p.get('backdrop'))
         else:
             if g.burned:
@@ -244,39 +259,52 @@ class Market:
         # The player's own offer never sets the price
         others = lambda offers: [p for p, s in offers if s != own]
         least = lambda offers: offers[0] if len(offers) >= MIN_OFFERS else 0
+        async def low(attribute=None):
+            for attempt in range(3):
+                try:
+                    return least(others(await self.cheapest(gift_id, attribute)))
+                except Problem as e:
+                    if e.code != 'Telegram busy':
+                        raise
+                    await asyncio.sleep(1)
+            out['partial'] = True                         # the market did not answer, the game says so
+            return 0
         if model_id:
-            out['modelFloor'] = least(others(await self.cheapest(gift_id, t.StarGiftAttributeIdModel(model_id))))
+            out['modelFloor'] = await low(t.StarGiftAttributeIdModel(model_id))
+        else:
+            out['partial'] = True
         if back_id is not None and out['backdrop'] in BLACKS:
-            out['backdropFloor'] = least(others(await self.cheapest(gift_id, t.StarGiftAttributeIdBackdrop(back_id))))
-        out['floor'] = least(others(await self.cheapest(gift_id)))
+            out['backdropFloor'] = await low(t.StarGiftAttributeIdBackdrop(back_id))
+        out['floor'] = (await low() if gift_id else 0) or self.floors.get(key_of(slug.rsplit('-', 1)[0]), (0, 0))[1]
         out['at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
         return out
 
     async def refresh(self):
-        """Looks at the cheapest NFTs on sale in every collection, one after another. A collection that fails is tried again in the second round."""
+        """Looks at the cheapest NFTs on sale in every collection, one after another. The ones that fail are tried again, round after round, and keep their last price meanwhile."""
         fresh = lambda k: k in self.floors and time.monotonic() - self.floors[k][0] < LIST_TIME
-        for _ in range(2):
-            for n in NAMES:
+        for turn in range(8):
+            left = [n for n in NAMES if not fresh(key_of(n))]
+            if not left:
+                break
+            for n in left:
                 k = key_of(n)
-                if fresh(k):
-                    continue
-                for attempt in range(3):
-                    try:
-                        gift_id = await self.number(n)
-                        if gift_id:
-                            offers = await self.cheapest(gift_id)
-                            self.floors[k] = (time.monotonic(), offers[0][0] if offers else 0)      # 0: nobody sells this collection now
-                            self.trouble.pop(k, None)
-                        break
-                    except Problem as e:
-                        if e.code == 'not connected':
-                            return
-                        self.trouble[k] = e.code
-                        await asyncio.sleep(max(2, min(60, self.pause - time.monotonic() + 1)))
-                    except Exception as e:
-                        self.trouble[k] = str(e)[:80] or type(e).__name__
-                        break
+                try:
+                    gift_id = await self.number(n)
+                    if gift_id:
+                        offers = await self.cheapest(gift_id)
+                        self.floors[k] = (time.monotonic(), offers[0][0] if offers else 0)      # 0: nobody sells this collection now
+                        self.trouble.pop(k, None)
+                except Problem as e:
+                    if e.code == 'not connected':
+                        return
+                    self.trouble[k] = e.code
+                    if e.code == 'busy':                  # Telegram asked to slow down
+                        await asyncio.sleep(max(2, min(120, self.pause - time.monotonic() + 1)))
+                except Exception as e:
+                    self.trouble[k] = str(e)[:80] or type(e).__name__
                 await asyncio.sleep(.25)
+            self.rounds = getattr(self, 'rounds', 0) + 1
+            await asyncio.sleep(20)
 
     async def prices(self):
         """Answers at once with what is known. "ready" turns true when every collection has been looked at"""
@@ -286,7 +314,7 @@ class Market:
         fresh = lambda k: k in self.floors and now - self.floors[k][0] < LIST_TIME
         if (self.job is None or self.job.done()) and not all(fresh(key_of(n)) for n in NAMES) and now - getattr(self, 'last', -1e9) > 600:
             self.last, self.job = now, asyncio.create_task(self.refresh())
-        return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'ready': self.job is None or self.job.done(), 
+        return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'ready': getattr(self, 'rounds', 0) > 0, 
                 'stars': {n: self.floors[key_of(n)][1] for n in NAMES if self.floors.get(key_of(n), (0, 0))[1]}, 'none': [n for n in NAMES if key_of(n) in self.floors and not self.floors[key_of(n)][1]],
                 'missing': {n: self.trouble.get(key_of(n), '') for n in NAMES if key_of(n) not in self.floors}}
 
