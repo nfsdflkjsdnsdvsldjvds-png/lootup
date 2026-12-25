@@ -24,11 +24,27 @@ SETUP_KEY = os.environ.get('SETUP_KEY', '').strip()
 SESSION = os.environ.get('TG_SESSION', '').strip()
 
 PRICE_TIME = 300        # seconds a price is remembered
-LIST_TIME = 600         # the same for the list of all collections
+LIST_TIME = 3600        # the same for the list of all collections
 MIN_OFFERS = 3          # with fewer offers of a model one seller could set any price, so the collection's lowest price counts
 IDLE = 15               # seconds without work before the connection to Telegram is closed
 PER_MINUTE = 40         # requests from one address
 BLACKS = ('Black', 'Onyx Black')
+# Every collection in the game
+NAMES = (
+    "Plush Pepe|Intelligence Cup|Algorithm Cup|Heart Locket|Resistance Dog|Durov's Cap|Precious Peach|Scared Cat|Durov's Glasses|"
+    "Heroic Helmet|Westside Sign|Loot Bag|Astral Shard|Hoarse Horse|Nail Bracelet|Mighty Arm|Ion Gem|Mini Oscar|Artisan Brick|Low Rider|"
+    "Perfume Bottle|Gem Signet|Magic Potion|Voodoo Doll|Kissed Frog|Sharp Tongue|Swiss Watch|Vintage Cigar|Eternal Rose|Bonded Ring|"
+    "Diamond Ring|Neko Helmet|Signet Ring|Genie Lamp|Toy Bear|Electric Skull|Sky Stilettos|Khabib's Papakha|Bling Binky|Rare Bird|"
+    "Cupid Charm|Trapped Heart|UFC Strike|Ionic Dryer|Love Potion|Snoop Cigar|Crystal Ball|Valentine Box|Record Player|Sleigh Bell|"
+    "Skull Flower|Flying Broom|Lucky Locket|Mad Pumpkin|Love Candle|Berry Box|Hanging Star|Joyful Bundle|Top Hat|Bunny Muffin|"
+    "Jelly Bunny|Myth Mask|Sakura Flower|Evil Eye|Fine Pen|Jingle Bells|Jolly Chimp|Snow Globe|Lush Bouquet|Snow Mittens|Eternal Candle|"
+    "Input Key|Light Sword|Moon Pendant|Santa Hat|Spy Agaric|Bow Tie|Faith Amulet|Liberty Figure|Snoop Dogg|Spring Basket|Surge Board|"
+    "Clover Pin|Cookie Heart|Desk Calendar|Ginger Cookie|Mousse Cake|Pretty Posy|Restless Jar|Swag Bag|Timeless Book|Winter Wreath|"
+    "Witch Hat|B-Day Candle|Big Year|Candy Cane|Chill Flame|Fresh Socks|Happy Brownie|Hex Pot|Holiday Drink|Homemade Cake|"
+    "Hypno Lollipop|Ice Cream|Instant Ramen|Jack-in-the-Box|Jester Hat|Lol Pop|Mirage Lamp|Money Pot|Mood Pack|Party Sparkler|Pet Snake|"
+    "Pool Float|Spiced Wine|Star Notepad|Stellar Rocket|Tama Gadget|Victory Medal|Xmas Stocking|Easter Egg|Lunar Snake|Snake Box|"
+    "Vice Cream|Whip Cupcake"
+).split("|")
 
 
 class Problem(Exception):
@@ -62,7 +78,9 @@ class Market:
     def __init__(self, session='', make=None):
         self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, device_model='LootUp market', app_version='1'))
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
-        self.gifts, self.offers, self.lists = Cache(5000), Cache(2000), Cache(4)
+        self.gifts, self.offers = Cache(5000), Cache(2000)
+        self.ids = {}             # collection: its number at Telegram
+        self.floors, self.job = {}, None   # collection: (time, lowest price), and the task that refreshes them
         self.rate = 0.0           # Stars for 1 TON, learned from offers that show both prices
         self.pause = 0.0          # Telegram asked to wait until this moment
 
@@ -125,46 +143,36 @@ class Market:
             self.rate = s / ton
         return s or int(ton * self.rate)
 
-    async def catalogue(self):
-        """Every collection with its lowest price on Telegram Market: {key: (title, id, stars)}"""
-        got = self.lists.fresh('all', LIST_TIME)
-        if got:
-            return got
-        out = {}
-        for g in (await self.call(f.payments.GetStarGiftsRequest(hash=0))).gifts:
-            if isinstance(g, t.StarGift) and g.title:
-                k, low = key_of(g.title), g.resell_min_stars or 0
-                if k not in out or (low and (not out[k][2] or low < out[k][2])):
-                    out[k] = (g.title, g.id, low)
-        return self.lists.keep('all', out)
-
     async def cheapest(self, gift_id, attribute=None):
         """The cheapest offers, all of a collection or only of one model or backdrop: [(price, slug)]"""
         k = (gift_id, attribute.to_json() if attribute else '')
         got = self.offers.fresh(k, PRICE_TIME)
         if got is not None:
             return got
-        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=20, sort_by_price=True, attributes=[attribute] if attribute else None))
+        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=50, sort_by_price=True, attributes=[attribute] if attribute else None))
         return self.offers.keep(k, sorted((p, g.slug.lower()) for g in r.gifts if isinstance(g, t.StarGiftUnique) and (p := self.stars(g)) > 0))
 
     async def unique(self, slug):
-        got = self.gifts.fresh(slug, 86400)
+        """One NFT by the name in its link. Telegram may care about capital letters, so a few spellings are tried."""
+        k = slug.lower()
+        got = self.gifts.fresh(k, 86400)
         if got:
             return got
         name, num = slug.rsplit('-', 1)
-        titles = {k: v[0] for k, v in (await self.catalogue()).items()}
-        tries = [re.sub(r'[^A-Za-z0-9]', '', titles[name]) + '-' + num] if name in titles else []
-        for s in dict.fromkeys(tries + [slug]):
+        full = [re.sub(r'[^A-Za-z0-9]', '', n) + '-' + num for n in NAMES if key_of(n) == key_of(name)]
+        for s in dict.fromkeys(([slug] if slug != k else []) + full + [k]):
             try:
                 g = (await self.call(f.payments.GetUniqueStarGiftRequest(slug=s))).gift
-                if isinstance(g, t.StarGiftUnique):
-                    return self.gifts.keep(slug, g)
-            except errors.BadRequestError:      # no such gift under this spelling
+            except errors.BadRequestError as e:
+                if 'SLUG' not in str(e):
+                    raise
                 continue
+            if isinstance(g, t.StarGiftUnique):
+                self.ids[key_of(g.title)] = g.gift_id
+                return self.gifts.keep(k, g)
         raise Problem('gift not found', 404)
 
     async def price(self, slug):
-        slug = slug.lower()
         g = await self.unique(slug)
         if g.burned:
             raise Problem('burned', 410)
@@ -179,13 +187,49 @@ class Market:
             out['modelFloor'] = least(others(await self.cheapest(g.gift_id, t.StarGiftAttributeIdModel(model.document.id))))
         if back and back.name in BLACKS:
             out['backdropFloor'] = least(others(await self.cheapest(g.gift_id, t.StarGiftAttributeIdBackdrop(back.backdrop_id))))
-        low = others(await self.cheapest(g.gift_id))
-        out['floor'] = low[0] if low else 0
+        out['floor'] = least(others(await self.cheapest(g.gift_id)))
         out['at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
         return out
 
+    async def refresh(self):
+        """Looks at the cheapest offers of every collection, one after another. Telegram's own overview lists only a few collections and can be hours old."""
+        for n in NAMES:
+            k = key_of(n)
+            if k in self.floors and time.monotonic() - self.floors[k][0] < LIST_TIME:
+                continue
+            for attempt in range(4):
+                try:
+                    if k not in self.ids:
+                        for num in (1, 2, 3, 5, 10):          # any NFT of the collection tells its number
+                            try:
+                                await self.unique(re.sub(r'[^A-Za-z0-9]', '', n) + f'-{num}')
+                                break
+                            except Problem as e:
+                                if e.code != 'gift not found':
+                                    raise
+                    if k in self.ids:
+                        offers = await self.cheapest(self.ids[k])
+                        self.floors[k] = (time.monotonic(), offers[0][0] if offers else 0)      # 0: nobody sells this collection now
+                    break
+                except Problem as e:
+                    if e.code == 'not connected':
+                        return
+                    await asyncio.sleep(max(2, min(60, self.pause - time.monotonic() + 1)))
+                except errors.RPCError as e:
+                    log.warning('%s: %s', n, e)
+                    break
+            await asyncio.sleep(.25)
+
     async def prices(self):
-        return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'stars': {title: low for title, _, low in (await self.catalogue()).values() if low > 0}}
+        """Answers at once with what is known. "ready" turns true when every collection has been looked at"""
+        if not self.ready:
+            raise Problem('not connected', 503)
+        now = time.monotonic()
+        fresh = lambda k: k in self.floors and now - self.floors[k][0] < LIST_TIME
+        if (self.job is None or self.job.done()) and not all(fresh(key_of(n)) for n in NAMES) and now - getattr(self, 'last', -1e9) > 600:
+            self.last, self.job = now, asyncio.create_task(self.refresh())
+        return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'ready': self.job is None or self.job.done(), 
+                'stars': {n: self.floors[key_of(n)][1] for n in NAMES if self.floors.get(key_of(n), (0, 0))[1]}, 'none': [n for n in NAMES if key_of(n) in self.floors and not self.floors[key_of(n)][1]]}
 
 
 # ---------------------------------------------------------------- one-time sign-in with a QR code
@@ -283,9 +327,12 @@ def build(market=None):
             return say(await work(), age=age)
         except Problem as e:
             return say({'error': e.code}, e.status)
-        except Exception:
+        except errors.RPCError as e:            # Telegram's own error code, so a problem can be found from outside
+            log.error('Telegram: %s', e)
+            return say({'error': 'Telegram said no', 'why': f'{type(e).__name__} {e.message}'[:90]}, 422)
+        except Exception as e:
             log.exception('Unexpected problem')
-            return say({'error': 'server problem'}, 500)
+            return say({'error': 'server problem', 'why': type(e).__name__}, 422)
 
     async def root(req):
         gift = req.query.get('gift')
@@ -303,7 +350,7 @@ def build(market=None):
         async def work():
             slow_down(req)
             return await market.prices()
-        return await guard(work, 300)
+        return await guard(work, 0)
 
     async def health(req):
         return web.Response(text='ok')
@@ -357,6 +404,8 @@ def build(market=None):
         job = asyncio.create_task(market.tidy())
         yield
         job.cancel()
+        if market.job:
+            market.job.cancel()
         if state['login']:
             await state['login'].drop()
         await market.close()
