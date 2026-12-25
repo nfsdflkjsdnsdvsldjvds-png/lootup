@@ -9,7 +9,7 @@ window.LOOTUP_CONFIG = {
 
   // Address of your market server, for example 'https://lootup-market.onrender.com' (how to get it: MARKET.md).
   // With it the game finds the model, the backdrop and the price of an NFT by itself, from Telegram Market inside the Telegram app
-  giftApi: '',
+  giftApi: 'https://lootup-market.onrender.com',
 
   // Where the Support button goes: a person, a group or a bot
   supportLink: 'https://t.me/flipupsupport',
