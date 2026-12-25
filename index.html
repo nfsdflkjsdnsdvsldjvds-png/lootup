@@ -78,9 +78,10 @@ svg { display: block; }
 .demo { position: relative; height: 44px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--hint); }
 .demo span { display: block; padding: 4px 9px; border-radius: 6px; border: 1.5px dashed color-mix(in srgb, var(--hint) 60%, transparent); }
 .demo.on span { border: 1.5px solid var(--ribbon); color: var(--text); }
-.bal { margin-left: auto; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px 0 12px; border-radius: 22px; background: var(--card); font-weight: 700; font-variant-numeric: tabular-nums; }
-.bal i { display: grid; place-items: center; width: 32px; height: 32px; margin-left: 2px; border-radius: 50%; background: var(--btn); color: var(--btn-text); }
-.bal i svg { width: 16px; height: 16px; }
+.bal { margin-left: auto; display: flex; align-items: center; height: 44px; border-radius: 22px; background: var(--card); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bal-n { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px 0 12px; border-radius: 22px 0 0 22px; }
+.bal-p { display: grid; place-items: center; width: 42px; height: 44px; border-radius: 22px; }
+.bal-p .ava { width: 34px; height: 34px; font-size: 15px; } .bal-p .ava svg { width: 20px; height: 20px; }
 .st { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.16em; }
 .v { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -288,7 +289,10 @@ svg { display: block; }
 .gear { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; border-radius: 12px; background: var(--soft); }
 .gear svg { width: 24px; height: 24px; }
 .add .ln { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
-.add .ln .v { font-weight: 700; }
+.add .ln { align-items: center; }
+.sv { display: flex; align-items: center; gap: 6px; min-height: 40px; min-width: 76px; justify-content: center; padding: 0 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); cursor: text; }
+.sv:focus-within { border-color: var(--text); } .sv.off { opacity: .45; }
+.sv input { font: inherit; font-size: 16px; font-weight: 700; color: var(--text); background: none; border: 0; outline: 0; padding: 0; width: 1.3ch; max-width: 11ch; text-align: left; font-variant-numeric: tabular-nums; }
 .add p { font-size: 13px; color: var(--hint); }
 input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; touch-action: pan-y; }
 input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--ribbon) var(--f, 0%), var(--soft) var(--f, 0%)); }
@@ -423,7 +427,6 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
 .facts b { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---------- Colour comes from the cases themselves ---------- */
-.bal i { background: var(--ribbon); color: #fff; }
 .box { padding: 8px 10px 10px; background: radial-gradient(120% 78% at 50% 24%, color-mix(in srgb, var(--tint) 58%, #17181b) 0, color-mix(in srgb, var(--tint) 16%, #15161a) 58%, #121317 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.09); }
 .box .tr { margin-bottom: 4px; }
 .box > b { margin-top: auto; position: relative; z-index: 1; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
@@ -963,11 +966,9 @@ const THEMES = {
   moneypot: { ru: "горшки и котлы", en: "pots and cauldrons", list: [["moneypot", "Conspiracy", 3.477], ["moneypot", "Pax Romana", 2.968], ["moneypot", "Mouse Hunt", 2.452], ["moneypot", "Sauron", 2.065], ["hexpot", "Bubble Bath", 1.95], ["moneypot", "Kitsune", 1.745], ["hexpot", "Fire Storm", 1.538], ["hexpot", "Mad Eye", 1.415], ["moneypot", "Bank Heist", 1.303], ["candycane", "Hex Pot", 1.225], ["hexpot", "Banana Split", 1.096], ["moneypot", "Mailbox", 1.014], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   surgeboard: { ru: "доски, надувные круги и море", en: "boards, pool floats and the sea", list: [["poolfloat", "Pool Pepe", 4.282], ["surgeboard", "Titanic", 2.317], ["surgeboard", "Carpe Diem", 2.124], ["jellybunny", "Jellyfish", 1.229], ["tophat", "Submarine", 1.024], ["surgeboard", "Akoya Pearl", 1.417], ["snowglobe", "Fish Tank", 1.062], ["jesterhat", "Aquarium", 1.349], ["surgeboard", "Tiger Mask", 1.021], ["whipcupcake", "Starfish", 1.118], ["vicecream", "Mermaid", 1.004], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   spyagaric: { ru: "грибы", en: "mushrooms", list: [["spyagaric", "Amour Touch", 3.085], ["spyagaric", "Acid Trip", 2.682], ["spyagaric", "Pepe Mania", 2.184], ["spyagaric", "Nitrous", 1.947], ["jinglebells", "Mushrooms", 1.307], ["spyagaric", "Emerald Trip", 1.493], ["spyagaric", "Safari Glam", 1.359], ["spyagaric", "Polka Dot", 1.274], ["spyagaric", "Tiger’s Eye", 1.169], ["prettyposy", "Moon Shrooms", 1.289], ["spyagaric", "Camo", 1], ["homemadecake", "Mario Cake", 1.073], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  snowglobe: { ru: "снег и лёд", en: "snow and ice", list: [["lovepotion", "Ice Queen", 1.587], ["sakuraflower", "Snowdrop", 2.022], ["snowglobe", "House of Cards", 2.071], ["spicedwine", "Over Ice", 3.012], ["gingercookie", "Snowman", 2.309], ["spyagaric", "Ice Cold", 1.791], ["snowmittens", "Frosty Pink", 1.452], ["snowglobe", "Bikini Bottom", 1.278], ["hypnolollipop", "Ice Bauble", 1.8], ["snowglobe", "Apocalypse", 1.072], ["snakebox", "Ice Cube", 1.686], ["snowmittens", "Aubergine", 1.001], ["xmasstocking", "Frozen Moss", 1], ["lunarsnake", "Blizzard", 1.006], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   evileye: { ru: "глаза", en: "eyes", list: [["evileye", "Ice Sight", 2.129], ["chillflame", "Eye of Sauron", 2.581], ["evileye", "HAL 9000", 1.319], ["moneypot", "Sauron", 2.065], ["evileye", "Blink", 1.05], ["hexpot", "Mad Eye", 1.415], ["jesterhat", "Evil Eye", 1.296], ["hypnolollipop", "Monster Eye", 1.179], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   tophat: { ru: "зайцы и шляпы", en: "bunnies and hats", list: [["tophat", "Hypnosis", 2.711], ["tophat", "Brainiac", 2.41], ["jellybunny", "Firefruit", 2.275], ["bunnymuffin", "Telegram", 2.012], ["jellybunny", "Gelatin Girl", 1.793], ["springbasket", "Cash Bunny", 2.447], ["jellybunny", "Reindeer", 1.449], ["bunnymuffin", "Party Clown", 1.291], ["joyfulbundle", "Mia Bunny", 1.157], ["tophat", "Maestro", 1.027], ["springbasket", "Midas Bunny", 1.489], ["cookieheart", "Kawaii Bunny", 1.431], ["springbasket", "Choco Bunny", 1.047], ["petsnake", "Pink Bunny", 1.154], ["poolfloat", "Air Bunny", 1.03], ["vicecream", "Vintage Bunny", 1.041], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   flyingbroom: { ru: "мётлы", en: "brooms", list: [["flyingbroom", "Hufflepuff", 2.71], ["flyingbroom", "Sub-Zero", 1.762], ["flyingbroom", "Fire Flight", 1.485], ["flyingbroom", "Butterflight", 1.355], ["flyingbroom", "Red Rotation", 1.192], ["flyingbroom", "Warm Oak", 1.133], ["flyingbroom", "Vineyard", 1.027], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  madpumpkin: { ru: "тыквы", en: "pumpkins", list: [["madpumpkin", "The Joker", 2.278], ["trappedheart", "Jack-o-Love", 1.185], ["madpumpkin", "Frostbite", 1.772], ["madpumpkin", "Squashbuckler", 1.589], ["madpumpkin", "Johnny Bravo", 1.417], ["madpumpkin", "Le Mime", 1.247], ["madpumpkin", "Chuckle-ate", 1.084], ["madpumpkin", "Purple Imp", 1.023], ["holidaydrink", "Pumpkin Juice", 1.599], ["prettyposy", "Halloween", 1.009], ["lolpop", "Pumpkin", 1.049], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
   recordplayer: { ru: "музыка и пластинки", en: "music and records", list: [["recordplayer", "Winter", 3.003], ["recordplayer", "High-End", 2.452], ["recordplayer", "Yin-Yang", 2.097], ["recordplayer", "High Voltage", 1.924], ["recordplayer", "Happy Clown", 1.651], ["snoopcigar", "Record Label", 1.186], ["recordplayer", "Red Mirage", 1.376], ["snoopcigar", "Vinyl Vibes", 1.002], ["recordplayer", "Golden Record", 1.151], ["recordplayer", "Mangosteen", 1.048], ["recordplayer", "Blueberry Hill", 1], ["bigyear", "Emo Music", 2.048], ["cloverpin", "Vinyl Record", 1.242], ["moussecake", "Sweet Music", 1.101], ["hypnolollipop", "Classic Vinyl", 1.017], ["vicecream", "Disco Funk", 1.004]] },
   lovepotion: { ru: "любовь и сердца", en: "love and hearts", list: [["electricskull", "Twisted Heart", 1.399], ["signetring", "Hearts", 1.051], ["ufcstrike", "UFC Love", 1.777], ["cupidcharm", "Burning Love", 1.297], ["lushbouquet", "Love Potion", 3.156], ["trappedheart", "Sweetheart", 1.091], ["crystalball", "Broken Heart", 1.365], ["tamagadget", "Heartbeat", 3.472], ["lovepotion", "Fairy Pollen", 1.043], ["bunnymuffin", "With Love", 1.53], ["berrybox", "Valentine", 1.372], ["joyfulbundle", "Lovesick", 1.203], ["starnotepad", "Love Affair", 2.281], ["timelessbook", "Love Story", 1.876], ["gingercookie", "Sweetheart", 1.591], ["homemadecake", "Valentine", 1.573], ["snowmittens", "Two Hearts", 1], ["snakebox", "Love Nest", 1.406], ["lolpop", "Romance", 1.094], ["snakebox", "Heart Box", 1.021]] },
   rarebird: { ru: "птицы", en: "birds", list: [["rarebird", "Fiscal Hawk", 4.578], ["minioscar", "Pigeon", 1.297], ["rarebird", "Gargoyle", 3.294], ["bondedring", "Duckling", 1.839], ["rarebird", "Royal Pavo", 2.41], ["rarebird", "Manticore", 2.12], ["lovepotion", "Durov Duck", 3.082], ["rarebird", "Dark Prince", 1.722], ["snowglobe", "Cherry Duck", 4.927], ["rarebird", "Fire Rooster", 1.47], ["rarebird", "Golden Falcon", 1.389], ["rarebird", "Copper Quack", 1.241], ["easteregg", "Chicken", 1.821], ["springbasket", "Trash Pigeon", 1.041], ["jinglebells", "White Owl", 2.901], ["bowtie", "The Raven", 1.089]] },
@@ -990,9 +991,9 @@ const THEMES = {
 const CHEAP_STARS = [3, 2, 1.5, 1.2, 0.8, 0.6, 0.45, 0.3, 0.2, 0.1];
 const CHEAP = [
   { id: 'x_pocket', box: 'black', hue: 0, price: 50, ru: 'Карманная мелочь', en: 'Pocket Change', cheap: ["easteregg", "snakebox", "lunarsnake", "icecream", "jesterhat"] },
-  { id: 'x_snow', box: 'teal', hue: 0, price: 65, ru: 'Снежный ком', en: 'Snowball Effect', cheap: ["xmasstocking", "candycane", "gingercookie", "santahat", "snowmittens"] },
+  { id: 'x_snow', box: 'pearl', hue: 45, price: 65, ru: 'Всего понемножку', en: 'Bits and Bobs', cheap: ["restlessjar", "cloverpin", "freshsocks", "moodpack", "starnotepad"] },
   { id: 'x_sweet', box: 'red', hue: 335, price: 75, ru: 'Сладкоежка', en: 'Sweet Tooth', cheap: ["lolpop", "homemadecake", "whipcupcake", "cookieheart", "moussecake"] },
-  { id: 'x_tree', box: 'red', hue: 0, price: 90, ru: 'Ёлки-палки', en: 'Tree-mendous', cheap: ["winterwreath", "xmasstocking", "bigyear", "jinglebells", "snowglobe"] },
+  { id: 'x_tree', box: 'red', hue: 32, price: 90, ru: 'Кот наплакал', en: 'Kitty Fund', cheap: ["joyfulbundle", "faithamulet", "deskcalendar", "happybrownie", "hypnolollipop"] },
   { id: 'x_party', box: 'red', hue: 285, price: 110, ru: 'Гулять так гулять', en: 'Party Mode', cheap: ["partysparkler", "bdaycandle", "jackinthebox", "spicedwine", "sakuraflower"] },
   { id: 'x_horse', box: 'black', hue: 0, price: 150, ru: 'Тёмная лошадка', en: 'Dark Horse', cheap: ["stellarrocket", "petsnake", "tamagadget", "spyagaric", "evileye"] },
   { id: 'x_tale', box: 'plum', hue: 0, price: 190, ru: 'Сказка на ночь', en: 'Bedtime Story', cheap: ["witchhat", "hexpot", "timelessbook", "snakebox", "flyingbroom"] },
@@ -1235,11 +1236,11 @@ const CASES = [
   ['moneypot', 400, 'black', 0, 'Горшочек, вари!', 'Pot Luck'],
   ['surgeboard', 450, 'teal', 0, 'Сухим из воды', 'High and Dry'],
   ['spyagaric', 500, 'red', 340, 'Грибное место', 'Fungi to Be With'],
-  ['snowglobe', 550, 'pearl', 230, 'Как снег на голову', 'Snowball’s Chance'],
+  ['lightsword', 550, 'royal', 0, 'Гром среди ясного неба', 'Out of the Blue'],
   ['evileye', 600, 'teal', 40, 'Видели глаза', 'Eye Told You So'],
   ['tophat', 650, 'black', 0, 'Кролик из шляпы', 'Hat Trick'],
   ['flyingbroom', 700, 'red', 265, 'Новая метла', 'Clean Sweep'],
-  ['madpumpkin', 750, 'red', 32, 'От ворот поворот', 'Gourd Luck'],
+  ['lovecandle', 750, 'plum', 0, 'Свет клином сошёлся', 'Shot in the Dark'],
   ['recordplayer', 800, 'pearl', 0, 'Заезженная пластинка', 'Broken Record'],
   ['crystalball', 850, 'teal', 85, 'Вилами по воде', 'Crystal Unclear'],
   ['lovepotion', 900, 'red', 318, 'Любовь зла', 'Love at First Sip'],
@@ -1571,7 +1572,7 @@ const COPY = {
     inside: 'What’s inside', skip: 'Skip', worth: 'Demo price {n}', keep: 'Keep it', sell: 'Sell for {n}', upThis: 'Upgrade this NFT', sold: 'Sold. {n} Stars added.',
     errCase: 'No connection. The case stayed closed and no Stars were charged.', errUp: 'No connection. Your NFT and Stars are still yours.', retry: 'Try again',
     chance: 'chance', give: 'You give', get: 'You get', pick: 'Pick an NFT', addStars: 'Add Stars', starsN: '{n} Stars',
-    capped: 'The chance is already at its 80% limit.', noStars: 'You have no Stars left to add.', pickFirst: 'Pick an NFT or add Stars', low: 'Chance is under 0.01%',
+    typeStars: 'Type how many Stars to add', starsBal: 'Your balance is {n}, so that is the most you can add.', starsCap: 'No more than {n} here: the chance can’t go above 80%.', starsAll: 'That’s more than your balance.', capped: 'The chance is already at its 80% limit.', noStars: 'You have no Stars left to add.', pickFirst: 'Pick an NFT or add Stars', low: 'Chance is under 0.01%',
     lowB: 'Add Stars or choose a cheaper target.', topGift: 'No NFT costs more than this stake. Choose a cheaper NFT.', other: 'Choose another NFT', none: 'Nothing higher',
     pickT: 'What are you upgrading?', pickEmpty: 'You have no NFTs to upgrade. Open a case, or use Stars only.', onlyStars: 'Stars only', targetT: 'What do you want?', openCase: 'Open a case',
     loseT: 'Upgrade failed', again: 'Try again', toCases: 'Back to cases',
@@ -1619,7 +1620,7 @@ const COPY = {
     inside: 'Что внутри', skip: 'Пропустить', worth: 'Демо-цена {n}', keep: 'Оставить', sell: 'Продать за {n}', upThis: 'Сделать апгрейд', sold: 'Продано. Начислено звёзд: {n}',
     errCase: 'Нет связи. Кейс не открыт, звёзды не списаны.', errUp: 'Нет связи. NFT и звёзды остались у вас.', retry: 'Повторить',
     chance: 'шанс', give: 'Отдаёте', get: 'Получаете', pick: 'Выбрать', addStars: 'Добавить звёзды', starsN: 'Звёзды: {n}',
-    capped: 'Шанс уже на максимуме, 80%.', noStars: 'Звёзд для доплаты не осталось.', pickFirst: 'Выберите NFT или звёзды', low: 'Шанс меньше 0,01%',
+    typeStars: 'Введите, сколько звёзд добавить', starsBal: 'На балансе {n}, больше добавить нельзя.', starsCap: 'Здесь не больше {n}: шанс не бывает выше 80%.', starsAll: 'Это больше, чем на балансе.', capped: 'Шанс уже на максимуме, 80%.', noStars: 'Звёзд для доплаты не осталось.', pickFirst: 'Выберите NFT или звёзды', low: 'Шанс меньше 0,01%',
     lowB: 'Добавьте звёзды или выберите цель дешевле.', topGift: 'Дороже этой ставки NFT нет. Выберите NFT дешевле.', other: 'Выбрать другой NFT', none: 'Выше ничего нет',
     pickT: 'Что улучшаем?', pickEmpty: 'NFT для апгрейда нет. Откройте кейс или используйте только звёзды.', onlyStars: 'Только звёзды', targetT: 'Что хотите получить?', openCase: 'Открыть кейс',
     loseT: 'Апгрейд не удался', again: 'Ещё раз', toCases: 'К кейсам',
@@ -2065,7 +2066,7 @@ function renderBar() {
     ${showBack ? `<button class="back" data-a="back" aria-label="${t('back')}" ${busy ? 'disabled' : ''}>${ico('i-back')}</button>` : ''}
     <div class="brand">${logo()}${showBack ? '' : '<span>LootUp</span>'}</div>
     <button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>
-    <button class="bal" data-a="topup" aria-label="${t('balance')}: ${S.hide.bal ? DOTS : nf(S.balance)}. ${t('topup')}">${STAR}<span id="bal">${S.hide.bal ? DOTS : nf(shownBalance)}</span><i>${ico('i-plus')}</i></button>`;
+    <div class="bal"><button class="bal-n" data-a="topup" aria-label="${t('balance')}: ${S.hide.bal ? DOTS : nf(S.balance)}. ${t('topup')}">${STAR}<span id="bal">${S.hide.bal ? DOTS : nf(shownBalance)}</span></button><button class="bal-p" data-a="tab" data-v="profile" aria-label="${t('profile')}">${ava()}</button></div>`;
 }
 
 function openSheet(html, main, lock) {
@@ -2090,6 +2091,8 @@ function closeSheet() {
    ===================================================================== */
 let homeF = 'all', homeQ = '', homeAll = {};
 const SHOW = 8;   // cases of a group on the page before "Show all"
+// The player's photo from Telegram, or the first letter of the name when there is none. Hidden together with the name
+const ava = () => { const u = !S.hide.name && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}; return `<span class="ava">${S.hide.name ? ico('i-me') : esc(Array.from(playerName())[0].toUpperCase())}${/^https:/.test(u.photo_url || '') ? `<img src="${esc(u.photo_url)}" alt="" onerror="this.remove()">` : ''}</span>`; };
 const playerName = () => { const u = !S.hide.name && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}; return [u.first_name, u.last_name].filter(Boolean).join(' ') || t(S.hide.name ? 'player' : 'guest'); };
 const linkBox = url => `<div class="lnk"><span>${esc(url.replace(/^https?:\/\//, ''))}</span><button data-a="copyRef">${t('copy')}</button></div>`;
 function weekHtml() {
@@ -2180,7 +2183,7 @@ const VIEWS = {
       <div class="slots" id="slots"></div><div id="upS"></div>
       <div class="picks"><div class="chips" id="chips"></div><button class="gear" data-a="gear" aria-label="${t('quickT')}">${ico('i-gear')}</button></div>
       <div class="add">
-        <div class="ln"><label for="stars">${t('addStars')}</label><span id="starsV"></span></div>
+        <div class="ln"><label for="stars">${t('addStars')}</label><label class="sv" id="starsV">${STAR}<input id="starsN" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="9" aria-label="${t('typeStars')}"></label></div>
         <input type="range" id="stars" min="0" step="1">
         <p id="note"></p>
       </div>
@@ -2192,7 +2195,7 @@ const VIEWS = {
     const all = allSum(), st = S.stats;
     const row = (a, v, icon, label, extra = '') => `<button class="pm-i" data-a="${a}" data-v="${v}"><i>${ico(icon)}</i><b>${label}</b>${extra ? `<span>${extra}</span>` : ''}${ico('i-chev')}</button>`;
     return `
-    <div class="me"><span class="ava">${S.hide.name ? ico('i-me') : esc(Array.from(nm)[0].toUpperCase())}${/^https:/.test(u.photo_url || '') ? `<img src="${esc(u.photo_url)}" alt="" onerror="this.remove()">` : ''}</span>
+    <div class="me">${ava()}
       <div><h1>${esc(nm)}</h1>${u.username ? `<p>@${esc(u.username)}</p>` : ''}</div></div>
     <button class="lv" data-a="page" data-v="level">${badge()}<div><b>${t('levelN', { n: level() })}</b>${levelBar()}</div>${ico('i-chev')}</button>
     <div class="pm">
@@ -2779,9 +2782,13 @@ function syncUpgrade() {
   const r = $('#stars');
   r.max = u.maxStars || 1; r.value = e.stars; r.disabled = !u.maxStars;
   r.style.setProperty('--f', (u.maxStars ? e.stars / u.maxStars * 100 : 0) + '%');
-  $('#starsV').innerHTML = S.hide.num ? STAR : val(e.stars);
-  $('#note').textContent = u.stake && !u.target ? t('topGift') : u.stake && u.chance < MIN_CHANCE ? t('lowB') : !u.maxStars ? (S.balance ? t('capped') : t('noStars')) : '';
+  const n = $('#starsN'), typing = document.activeElement === n, want = typing ? +n.value : 0;
+  n.disabled = !u.maxStars; $('#starsV').classList.toggle('off', !u.maxStars);
+  if (!typing) n.value = S.hide.num ? DOTS : nf(e.stars);
+  fitStars();
+  $('#note').textContent = want > u.maxStars ? t(u.maxStars < S.balance ? 'starsCap' : S.hide.bal ? 'starsAll' : 'starsBal', { n: nf(u.maxStars) }) : u.stake && !u.target ? t('topGift') : u.stake && u.chance < MIN_CHANCE ? t('lowB') : !u.maxStars ? (S.balance ? t('capped') : t('noStars')) : '';
 }
+const fitStars = () => { const n = $('#starsN'); if (n) n.style.width = Math.max(1, n.value.length) + .3 + 'ch'; };
 // The lit part starts at the bottom and climbs both sides, reaching the top at 100%
 function drawWheel(ch) {
   const part = ch ? Math.max(ch, .4) : 0, z = $('#zone');
@@ -3153,13 +3160,18 @@ document.addEventListener('input', ev => {
   if (busy || cur().s !== 'upgrade') return;
   const typed = ev.target.value; nextTry();
   const e = cur(), id = ev.target.id, before = Math.floor(calc(e).chance);
-  if (id === 'stars') e.stars = +typed;
+  if (id === 'stars') { if (document.activeElement && document.activeElement.id === 'starsN') document.activeElement.blur(); e.stars = +typed; }
+  else if (id === 'starsN') { const clean = typed.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); if (clean !== typed) ev.target.value = clean; e.stars = +clean; }
   else return;
   if (Math.floor(calc(e).chance) !== before) Haptic.tick();
   syncUpgrade(); syncMain();
 });
-document.addEventListener('focusin', ev => { if (ev.target.classList.contains('qi')) ev.target.select(); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'promo') DO.promo(); if (ev.key === 'Enter' && /^mk/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'client') DO.client(); if (ev.key === 'Enter' && /^(q\d|amt|nftLink)$/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Escape') back(); });
+document.addEventListener('focusin', ev => {
+  if (ev.target.classList.contains('qi')) ev.target.select();
+  if (ev.target.id === 'starsN') { if (busy) { ev.target.blur(); return; } nextTry(); ev.target.value = cur().stars || ''; fitStars(); ev.target.select(); }
+});
+document.addEventListener('focusout', ev => { if (ev.target.id === 'starsN') setTimeout(() => { if (!busy && cur().s === 'upgrade' && $('#starsN')) { syncUpgrade(); syncMain(); } }); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'promo') DO.promo(); if (ev.key === 'Enter' && /^mk/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'client') DO.client(); if (ev.key === 'Enter' && /^(q\d|amt|nftLink|starsN)$/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Escape') back(); });
 $('#mb').addEventListener('click', Main.press);
 $('#mb2').addEventListener('click', () => Main.pressSide());
 
