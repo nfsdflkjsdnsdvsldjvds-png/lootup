@@ -7,7 +7,8 @@ window.LOOTUP_CONFIG = {
   // Add a new code in quotes after a comma: ['LOOT5', 'ANNA', 'MAX2027']
   promoCodes: ['LOOT5'],
 
-  // Address of your gift server (gift-worker.js). With it the game reads the model and backdrop of an NFT by itself.
+  // Address of your market server, for example 'https://lootup-market.onrender.com' (how to get it: MARKET.md).
+  // With it the game finds the model, the backdrop and the price of an NFT by itself, from Telegram Market inside the Telegram app
   giftApi: '',
 
   // Where the Support button goes: a person, a group or a bot

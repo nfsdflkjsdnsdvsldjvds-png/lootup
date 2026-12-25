@@ -1,0 +1,21 @@
+# One-click setup of the LootUp market server on Render, see MARKET.md
+services:
+  - type: web
+    name: lootup-market
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: SETUP_KEY
+        generateValue: true
+      - key: TG_API_ID
+        sync: false
+      - key: TG_API_HASH
+        sync: false
