@@ -174,13 +174,13 @@ class Market:
             raise Problem('Telegram did not answer', 502)
         return read_page(text)
 
-    async def number(self, name):
+    async def number(self, name, tries=(1, 2, 3, 7, 25, 100, 500)):
         """The number of a collection at Telegram"""
         k = key_of(name)
         if k not in self.ids:
             await self.learn()
         full = next((re.sub(r'[^A-Za-z0-9]', '', n) for n in NAMES if key_of(n) == k), name)
-        for num in (1, 2, 3, 7, 25, 100, 500):            # any NFT of the collection tells it
+        for num in tries:                                 # any NFT of the collection tells it
             if k in self.ids:
                 break
             try:
@@ -228,6 +228,7 @@ class Market:
     async def price(self, slug):
         out = {'market': 'telegram', 'gift': slug, 'model': '', 'backdrop': '', 'symbol': '', 'modelFloor': 0, 'backdropFloor': 0, 'floor': 0}
         model_id = back_id = None
+        start = time.monotonic()                          # a player is waiting: after a few seconds the answer goes out with what is known
         gift_id = None
         try:
             g = await self.unique(slug)
@@ -240,7 +241,7 @@ class Market:
             own = slug.lower()
             out.update(p)
             try:
-                gift_id = await self.number(slug.rsplit('-', 1)[0])
+                gift_id = await self.number(slug.rsplit('-', 1)[0], (2,))
                 if gift_id:
                     await self.cheapest(gift_id)
             except Problem as e:
@@ -260,7 +261,7 @@ class Market:
         others = lambda offers: [p for p, s in offers if s != own]
         least = lambda offers: offers[0] if len(offers) >= MIN_OFFERS else 0
         async def low(attribute=None):
-            for attempt in range(3):
+            while time.monotonic() - start < 9:
                 try:
                     return least(others(await self.cheapest(gift_id, attribute)))
                 except Problem as e:
@@ -316,7 +317,7 @@ class Market:
             self.last, self.job = now, asyncio.create_task(self.refresh())
         return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'ready': getattr(self, 'rounds', 0) > 0, 
                 'stars': {n: self.floors[key_of(n)][1] for n in NAMES if self.floors.get(key_of(n), (0, 0))[1]}, 'none': [n for n in NAMES if key_of(n) in self.floors and not self.floors[key_of(n)][1]],
-                'missing': {n: self.trouble.get(key_of(n), '') for n in NAMES if key_of(n) not in self.floors}}
+                'missing': {n: self.trouble.get(key_of(n), '') for n in NAMES if key_of(n) not in self.floors}, 'ids': self.ids}
 
 
 def read_page(text):
