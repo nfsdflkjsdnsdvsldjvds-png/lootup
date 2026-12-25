@@ -193,6 +193,12 @@ class Market:
 
     async def refresh(self):
         """Looks at the cheapest offers of every collection, one after another. Telegram's own overview lists only a few collections and can be hours old."""
+        try:                                    # the overview knows the numbers of some collections, that saves requests
+            for g in (await self.call(f.payments.GetStarGiftsRequest(hash=0))).gifts:
+                if isinstance(g, t.StarGift) and g.title:
+                    self.ids.setdefault(key_of(g.title), g.id)
+        except (Problem, errors.RPCError) as e:
+            log.warning('Overview: %s', e)
         for n in NAMES:
             k = key_of(n)
             if k in self.floors and time.monotonic() - self.floors[k][0] < LIST_TIME:
