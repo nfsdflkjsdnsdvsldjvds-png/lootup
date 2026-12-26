@@ -1,6 +1,6 @@
 """The game itself: players, balances, items, results, withdrawals, and who may do what.
 
-The rules, prices and chances are in core.js, the same lines the page runs (tools/core.py takes them from index.html). This file keeps the data and lets the admins in.
+The rules, prices and chances are in core.js, the same lines the page runs (tools/core.py takes them from scripts/game.js). This file keeps the data and lets the admins in.
 Every action of a player is one call of core.js on a copy of the player's data: it either happens as a whole or not at all.
 
 PAYMENTS ARE TEST ONES. A top-up adds test BRPT, the unit of the game, and charges nobody, an approved withdrawal sends nothing. There is no code here for real payments.

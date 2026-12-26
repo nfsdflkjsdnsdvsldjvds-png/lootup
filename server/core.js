@@ -1,4 +1,4 @@
-/* Made by tools/core.py from index.html and tools/rules.js, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
+/* Made by tools/core.py from scripts/game.js and tools/rules.js, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
 'use strict';
 const window = { LOOTUP_CONFIG: {}, LOOTUP_DATA: globalThis.DATA }, crypto = {};   // DATA: the files from assets/data/, game.py puts them in
 class TextEncoder { encode(s) { return Uint8Array.from(unescape(encodeURIComponent(String(s))), c => c.charCodeAt(0)); } }

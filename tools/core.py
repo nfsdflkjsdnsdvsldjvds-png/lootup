@@ -1,16 +1,17 @@
-"""Makes server/core.js, the rules the bot plays by. Run it after every change of the rules in index.html or tools/rules.js:
+"""Makes server/core.js, the rules the bot plays by. Run it after every change in scripts/ or tools/rules.js:
 
     python tools/core.py
 
-It copies the lines about prices, prizes and chances out of index.html, adds tools/rules.js, and writes the result to server/core.js.
-So the page and the bot count with the same lines. Then it puts the mark of the new core.js into index.html (BUILD), because a page with
-another mark than the bot can't play. Commit index.html and server/core.js together.
-With --check it changes nothing and only says whether server/core.js is up to date.
+It copies the lines about prices, prizes and chances out of scripts/game.js, adds tools/rules.js, and writes the result to server/core.js.
+So the page and the bot count with the same lines. Then it writes two kinds of marks:
+- the mark of the new core.js into scripts/game.js (BUILD), because a page with another mark than the bot can't play
+- a mark after the address of every script in index.html (?v=…), so browsers load a changed script at once and not an old copy
+Commit all changed files together. With --check it changes nothing and only says whether everything is up to date.
 """
 import hashlib, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STUB = '''/* Made by tools/core.py from index.html and tools/rules.js, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
+STUB = '''/* Made by tools/core.py from scripts/game.js and tools/rules.js, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
 'use strict';
 const window = { LOOTUP_CONFIG: {}, LOOTUP_DATA: globalThis.DATA }, crypto = {};   // DATA: the files from assets/data/, game.py puts them in
 class TextEncoder { encode(s) { return Uint8Array.from(unescape(encodeURIComponent(String(s))), c => c.charCodeAt(0)); } }
@@ -42,9 +43,9 @@ def core(page, rules):
     def at(start):
         i = page.find('\n' + start)
         if i < 0:
-            sys.exit(f'index.html has no line that starts with: {start}')
+            sys.exit(f'scripts/game.js has no line that starts with: {start}')
         if page.find('\n' + start, i + 1) >= 0:
-            sys.exit(f'index.html has more than one line that starts with: {start}')
+            sys.exit(f'scripts/game.js has more than one line that starts with: {start}')
         return i + 1
     out = [STUB]
     for a, b in SPANS:
@@ -71,19 +72,24 @@ def main():
     def write(name, text):
         with open(os.path.join(ROOT, name), 'w', encoding='utf-8', newline='') as f:
             f.write(text)
-    page, old = read('index.html'), read('server/core.js')
-    new = core(page, read('tools/rules.js'))
-    marked, n = re.subn(r"(BUILD = ')[0-9a-f]{10}(')", rf'\g<1>{mark(new)}\g<2>', page)
+    game = read('scripts/game.js')
+    new = core(game, read('tools/rules.js'))
+    game, n = re.subn(r"(BUILD = ')[0-9a-f]{10}(')", rf'\g<1>{mark(new)}\g<2>', game)
     if n != 1:
-        sys.exit("index.html must have the line BUILD = '…' once")
-    if new == old and marked == page:
-        print('server/core.js is up to date,', mark(new))
+        sys.exit("scripts/game.js must have the line BUILD = '…' once")
+
+    def stamp(m):
+        return f'src="{m[1]}?v={mark(game if m[1] == "scripts/game.js" else read(m[1]))}"'
+    files = {'server/core.js': new, 'scripts/game.js': game, 'index.html': re.sub(r'src="(scripts/[\w-]+\.js)(?:\?v=\w*)?"', stamp, read('index.html'))}
+    old = [name for name, text in files.items() if read(name) != text]
+    if not old:
+        print('Everything is up to date,', mark(new))
     elif '--check' in sys.argv:
-        sys.exit('server/core.js is not up to date. Run: python tools/core.py')
+        sys.exit(f'Not up to date: {", ".join(old)}. Run: python tools/core.py')
     else:
-        write('server/core.js', new)
-        write('index.html', marked)
-        print('server/core.js is made,', mark(new))
+        for name in old:
+            write(name, files[name])
+        print(f'Written: {", ".join(old)}. Version of the rules: {mark(new)}')
 
 
 if __name__ == '__main__':

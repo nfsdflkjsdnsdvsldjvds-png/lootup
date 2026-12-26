@@ -79,9 +79,22 @@ By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button 
 
 Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
 
-- `core.js` holds the rules: how prizes and chances are counted. `python tools/core.py` makes it from `index.html` and `tools/rules.js`, so don't edit it by hand: change one of those two and run the program again. It comes from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
+- `core.js` holds the rules: how prizes and chances are counted. `python tools/core.py` makes it from `scripts/game.js` and `tools/rules.js`, so don't edit it by hand: change one of those two and run the program again. It comes from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
 - **Payments are test ones.** A top-up adds test BRPT (the unit of the game, 1 Star = 1 BRPT, TON at the market rate), an approved withdrawal sends nothing. There is no code for real payments.
 - The data are in `lootup-game.bin`, an encrypted file in the admins' Telegram group. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read. This is enough for testing. Before real players come, a database is needed.
+
+## Scripts of the page / Скрипты страницы
+
+`index.html` holds only the layout and styles. The scripts are in `scripts/`:
+
+- `data.js` starts loading the JSON files from `assets/data/`
+- `trunks.js` has the pictures of the cases
+- `game.js` is the whole game: rules, screens, animations, sounds
+- `start.js` waits for the data and starts the game
+
+After a change in `scripts/` run `python tools/core.py` and commit all files it changes.
+
+В `index.html` остались только разметка и стили, скрипты лежат в `scripts/`. После изменений в них запустите `python tools/core.py` и закоммитьте все изменённые файлы.
 
 ## Constants / Константы
 
