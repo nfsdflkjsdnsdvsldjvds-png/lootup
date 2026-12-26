@@ -65,7 +65,7 @@ HINT = {
 TEXT = {
     'en': {
         'play': 'Play', 'off': 'Okay, no more posts. You can turn them on again with /start.',
-        'about': 'Open NFT cases, upgrade your NFTs and build your own cases. Every prize and its chance is shown in advance.\n\nTest version: no real money or NFTs. 18+', 'short': 'NFT cases and upgrades with open chances. Test version, 18+',
+        'about': 'Open NFT cases, upgrade your NFTs and build your own cases. Every prize and its chance is shown in advance.\n\nSimulator: no real money or NFTs. 18+', 'short': 'NFT cases and upgrades with open chances. Simulator, 18+',
         'c_start': 'Open LootUp', 'c_support': 'Ask support', 'c_stop': 'No more posts', 'c_terms': 'Terms',
         'p_send': 'Send to all players ({n})', 'p_next': 'Another picture', 'p_none': 'Nobody has started the bot yet, so there is no one to send this to.', 'p_go': 'Sending to {n} players…', 'p_done': 'Sent to {a} players. Not delivered: {b}.', 'p_busy': 'A post is being sent right now.', 'p_wait': 'The player list isn’t loaded yet. Try again in a minute.', 'p_where': 'Send /post in the support group.',
         'list': 'Players who get posts: {n}. The bot keeps the list in this file, please don’t delete it. {d}',
@@ -90,7 +90,7 @@ TEXT = {
         'topics': 'Turn on Topics in the settings of this group, then send /start@{b} here.', 'rights': 'Make me an admin of this group with the right “Manage topics”, then send /start@{b} here.'},
     'ru': {
         'play': 'Играть', 'off': 'Хорошо, постов больше не будет. Включить снова: /start.',
-        'about': 'Открывайте NFT-кейсы, улучшайте свои NFT и собирайте свои кейсы. Все призы и шансы видны заранее.\n\nТестовая версия: без настоящих денег и NFT. 18+', 'short': 'NFT-кейсы и апгрейды с открытыми шансами. Демо, 18+',
+        'about': 'Открывайте NFT-кейсы, улучшайте свои NFT и собирайте свои кейсы. Все призы и шансы видны заранее.\n\nСимулятор: без настоящих денег и NFT. 18+', 'short': 'NFT-кейсы и апгрейды с открытыми шансами. Симулятор, 18+',
         'c_start': 'Открыть LootUp', 'c_support': 'Написать в поддержку', 'c_stop': 'Не присылать посты', 'c_terms': 'Условия',
         'p_send': 'Отправить всем игрокам ({n})', 'p_next': 'Другая картинка', 'p_none': 'Бота ещё никто не запускал, отправлять некому.', 'p_go': 'Отправляю игрокам: {n}…', 'p_done': 'Отправлено игрокам: {a}. Не доставлено: {b}.', 'p_busy': 'Пост сейчас уже отправляется.', 'p_wait': 'Список игроков ещё не загружен. Попробуйте через минуту.', 'p_where': 'Отправьте /post в группе поддержки.',
         'list': 'Игроков, которые получают посты: {n}. Бот хранит список в этом файле, не удаляйте его, пожалуйста. {d}',
@@ -304,7 +304,7 @@ class Support:
         """The Play button at the bottom left, the text before the first Start and the commands. Texts somebody has already written in @BotFather stay"""
         await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
         now = [str(((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) or '') for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]
-        long_, short = [not x or re.search(r'Demo.*18\+', x) for x in now]      # empty until now, or the text this program wrote while it was a demo
+        long_, short = [not x or re.search(r'(Demo|Test version).*18\+', x) for x in now]      # empty until now, or the text this program wrote while it was a demo
         for code in ('', 'ru', 'uk', 'be', 'kk'):
             t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
             if long_:
