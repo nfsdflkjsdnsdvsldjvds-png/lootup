@@ -46,6 +46,35 @@ NAMES = (
     "Vice Cream|Whip Cupcake"
 ).split("|")
 
+# Their numbers at Telegram, so nothing has to be looked up after a restart
+IDS = {k: int(v) for k, v in (x.split('=') for x in (
+    'valentinebox=5868595669182186720 iongem=5843762284240831056 hoarsehorse=5956308547863052791 ufcstrike=5882260270843168924 khabibspapakha=5839094187366024301 '
+    'plushpepe=5936013938331222567 intelligencecup=6046499901846586791 algorithmcup=6050827940390765935 heartlocket=5868455043362980631 resistancedog=5832279504491381684 '
+    'durovscap=5915521180483191380 preciouspeach=5933671725160989227 scaredcat=5837059369300132790 durovsglasses=5834651202612102354 heroichelmet=5895328365971244193 '
+    'westsidesign=6014697240977737490 lootbag=5868659926187901653 astralshard=5933629604416717361 nailbracelet=5870720080265871962 mightyarm=5895518353849582541 '
+    'minioscar=5879737836550226478 artisanbrick=6005797617768858105 lowrider=6014675319464657779 perfumebottle=5913517067138499193 gemsignet=5859442703032386168 '
+    'magicpotion=5846226946928673709 voodoodoll=5836780359634649414 kissedfrog=5845776576658015084 sharptongue=5841689550203650524 swisswatch=5936043693864651359 '
+    'vintagecigar=5857140566201991735 eternalrose=5882125812596999035 bondedring=5870661333703197240 diamondring=5868503709637411929 nekohelmet=5933793770951673155 '
+    'signetring=5936085638515261992 genielamp=5933531623327795414 toybear=5868220813026526561 electricskull=5846192273657692751 skystilettos=5870947077877400011 '
+    'blingbinky=5902339509239940491 rarebird=5999116401002939514 cupidcharm=5868561433997870501 trappedheart=5841391256135008713 ionicdryer=5933937398953018107 '
+    'lovepotion=5868348541058942091 snoopcigar=6012435906336654262 crystalball=5841336413697606412 recordplayer=5856973938650776169 sleighbell=5981026247860290310 '
+    'skullflower=5839038009193792264 flyingbroom=5837063436634161765 luckylocket=5872744075014177223 madpumpkin=5841632504448025405 lovecandle=5915550639663874519 '
+    'berrybox=5882252952218894938 hangingstar=5915733223018594841 joyfulbundle=5870862540036113469 tophat=5897593557492957738 bunnymuffin=5935936766358847989 '
+    'jellybunny=5915502858152706668 mythmask=5775966332847654507 sakuraflower=5167939598143193218 evileye=5825480571261813595 finepen=5882129648002794519 '
+    'jinglebells=6001473264306619020 jollychimp=6005880141270483700 snowglobe=5981132629905245483 lushbouquet=5871002671934079382 snowmittens=5980789805615678057 '
+    'eternalcandle=5821205665758053411 inputkey=5870972044522291836 lightsword=5897581235231785485 moonpendant=5998981470310368313 santahat=5983471780763796287 '
+    'spyagaric=5821261908354794038 bowtie=5895544372761461960 faithamulet=6003456431095808759 libertyfigure=5999298447486747746 snoopdogg=6014591077976114307 '
+    'springbasket=5773725897517433693 surgeboard=5832497899283415733 cloverpin=5960747083030856414 cookieheart=6001538689543439169 deskcalendar=5782988952268964995 '
+    'gingercookie=5983484377902875708 moussecake=5935877878062253519 prettyposy=5933737850477478635 restlessjar=5870784783948186838 swagbag=6012607142387778152 '
+    'timelessbook=5886387158889005864 winterwreath=5983259145522906006 witchhat=5821384757304362229 bdaycandle=5782984811920491178 bigyear=6028283532500009446 '
+    'candycane=6003373314888696650 chillflame=5999277561060787166 freshsocks=5895603153683874485 happybrownie=6006064678835323371 hexpot=5825801628657124140 '
+    'holidaydrink=6003735372041814769 homemadecake=5783075783622787539 hypnolollipop=5825895989088617224 icecream=5900177027566142759 instantramen=6005564615793050414 '
+    'jackinthebox=6005659564635063386 jesterhat=5933590374185435592 lolpop=5170594532177215681 miragelamp=5913351908466098791 moneypot=5963238670868677492 '
+    'moodpack=5886756255493523118 partysparkler=6003643167683903930 petsnake=6023917088358269866 poolfloat=5832644211639321671 spicedwine=5913442287462908725 '
+    'starnotepad=5936017773737018241 stellarrocket=6042113507581755979 tamagadget=6023752243218481939 victorymedal=5830340739074097859 xmasstocking=6003767644426076664 '
+    'easteregg=5773668482394620318 lunarsnake=6028426950047957932 snakebox=6023679164349940429 vicecream=5898012527257715797 whipcupcake=5933543975653737112 '
+).split())}
+
 
 class Problem(Exception):
     def __init__(self, code, status):
@@ -79,7 +108,7 @@ class Market:
         self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=1, raise_last_call_error=True, device_model='LootUp market', app_version='1'))
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
         self.gifts, self.offers = Cache(5000), Cache(2000)
-        self.ids = {}             # collection: its number at Telegram
+        self.ids = dict(IDS)      # collection: its number at Telegram
         self.floors, self.job = {}, None   # collection: (time, lowest price), and the task that refreshes them
         self.parts, self.trouble = {}, {}  # collection number: its models and backdrops by name; collection: why it has no price
         self.rate = 0.0           # Stars for 1 TON, learned from offers that show both prices
@@ -152,17 +181,16 @@ class Market:
         got = self.offers.fresh(k, PRICE_TIME)
         if got is not None:
             return got
-        first = attribute is None and gift_id not in self.parts
-        ask = lambda limit, names: self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=limit, sort_by_price=True, attributes=[attribute] if attribute else None, attributes_hash=0 if names else None))
-        try:
-            r = await ask(50, first)
-        except Problem as e:
-            if e.code != 'Telegram busy':
-                raise
-            r = await ask(10, False)                      # a smaller question sometimes gets through
-        if r.attributes:
-            self.parts[gift_id] = ({a.name: a.document.id for a in r.attributes if isinstance(a, t.StarGiftAttributeModel)}, {a.name: a.backdrop_id for a in r.attributes if isinstance(a, t.StarGiftAttributeBackdrop)})
+        # A small question: with fifty offers and all the names at once Telegram failed for half of the collections
+        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=10, sort_by_price=True, attributes=[attribute] if attribute else None))
         return self.offers.keep(k, sorted((p, g.slug.lower()) for g in r.gifts if isinstance(g, t.StarGiftUnique) and (p := self.stars(g)) > 0))
+
+    async def names(self, gift_id):
+        """The models and backdrops of a collection by name"""
+        if gift_id not in self.parts:
+            r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=1, sort_by_price=True, attributes_hash=0))
+            self.parts[gift_id] = ({a.name: a.document.id for a in r.attributes or [] if isinstance(a, t.StarGiftAttributeModel)}, {a.name: a.backdrop_id for a in r.attributes or [] if isinstance(a, t.StarGiftAttributeBackdrop)})
+        return self.parts[gift_id]
 
     async def page(self, slug):
         """The public page of an NFT, for the times when Telegram's own lookup fails: {model, backdrop, symbol}"""
@@ -243,7 +271,7 @@ class Market:
             try:
                 gift_id = await self.number(slug.rsplit('-', 1)[0], (2,))
                 if gift_id:
-                    await self.cheapest(gift_id)
+                    await self.names(gift_id)
             except Problem as e:
                 if e.code != 'Telegram busy':
                     raise
@@ -317,7 +345,7 @@ class Market:
             self.last, self.job = now, asyncio.create_task(self.refresh())
         return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'ready': getattr(self, 'rounds', 0) > 0, 
                 'stars': {n: self.floors[key_of(n)][1] for n in NAMES if self.floors.get(key_of(n), (0, 0))[1]}, 'none': [n for n in NAMES if key_of(n) in self.floors and not self.floors[key_of(n)][1]],
-                'missing': {n: self.trouble.get(key_of(n), '') for n in NAMES if key_of(n) not in self.floors}, 'ids': self.ids}
+                'missing': {n: self.trouble.get(key_of(n), '') for n in NAMES if key_of(n) not in self.floors}}
 
 
 def read_page(text):
