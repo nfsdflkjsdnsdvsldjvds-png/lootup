@@ -1,0 +1,130 @@
+/* The rules of the game for the server. Everything above comes from the page itself (see tools/core.py), so the prices, prizes and chances
+   a player sees are the ones that decide the result. game.py holds the data of the players and calls play() for every action. */
+class Stop extends Error {}
+const need = (ok, code) => { if (!ok) throw new Stop(code); };
+const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
+const HIST = D.settings.history, OUT_MAX = D.settings.withdrawals.maxNfts, OUT_WAIT = D.settings.withdrawals.maxWaiting;       // operations kept per player, NFTs in one withdrawal, withdrawals waiting at a time
+const NEW = () => ({ balance: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', stats: { cases: 0, ups: 0, wins: 0, best: null } });
+let fx = [];                                       // what an action does outside of this player's data
+const items = uids => {
+  need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
+  const list = uids.map(giftBy); need(list.every(Boolean), 'gone'); return list;
+};
+const ACT = {
+  state() {},
+  // n cases at once. A player's case comes as the code of its link, game.py has already checked that it is approved
+  open({ id, code, n = 1 }) {
+    let c;
+    if (code) { const o = readCase(code); need(o, 'gone'); need(o.ids.every(x => !GIFTS[x].none), 'gone'); guest = o; loadMine(); c = PLAYER.get(o.id); } else c = CASES.find(x => x.id === id);
+    need(c && !c.off, 'gone'); need(int(n, 1, 10) && (c.price || n === 1), 'bad');
+    const cost = c.price * n;
+    if (c.price) need(S.balance >= cost, 'stars'); else { need(freeOk(), 'top up first'); need(!left(), 'later'); }
+    const proofs = draw(n), wons = proofs.map(p => drawFrom(c, p.x * 100)), top = jackpots(c);
+    const gots = wons.map((x, i) => {
+      const g = x.id ? newGift(x.id, x.lk, x.k) : null; if (g) best(x.id, x.v);
+      if (c.price && !c.player && top.includes(x) && g) { S.drops.unshift({ id: x.id, lk: g.lk, v: x.v, c: c.id, p: x.p, t: Date.now() }); S.drops.length = Math.min(S.drops.length, 20); }
+      log('case', { c: c.id, id: x.id, lk: g && g.lk, v: x.v, n: (x.id ? 0 : x.v) - c.price, f: proofs[i] });
+      return g ? g.uid : null;
+    });
+    S.balance += wons.reduce((s, x) => s + (x.id ? 0 : x.v), 0) - cost;
+    if (!c.price) S.dailyAt = Date.now();
+    S.stats.cases += n;
+    if (c.player && c.o.by !== S.me) fx.push({ do: 'author', to: c.o.by, code, n: Math.max(1, Math.floor(c.price * AUTHOR_RATE)) * n, opens: n, who: c.o.name });
+    return { w: wons.map(x => c.prizes.indexOf(x)), g: gots, price: c.price };
+  },
+  // The same setting as on the page gives the same prize and the same chance. If the player has seen anything else, nothing happens
+  upgrade({ uids, stars, ch, mul, lock, target, chance }) {
+    need(Array.isArray(uids) && uids.length <= MAX_STAKE, 'bad'); if (uids.length) items(uids);
+    need(int(stars, 0, 1e9) && stars <= S.balance, 'stars'); need([ch, mul].every(x => typeof x === 'number' && isFinite(x) && x >= 0), 'bad');
+    const e = { uids: uids.slice(), stars, ch, mul, lock: typeof lock === 'string' ? lock : null }, u = calc(e);
+    need(u.stake && u.target && e.stars === stars && u.target === target && Math.abs(u.chance - chance) < 1e-6 && u.chance >= MIN_CHANCE && u.chance <= MAX_CHANCE, 'changed');
+    const proof = draw()[0], roll = proof.x * 100, won = roll < u.chance, aim = aimOf(u.target), deal = aimLook(aim);
+    S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); S.balance -= stars;
+    const got = won ? newGift(aim.id, deal, aim.k) : null;
+    S.stats.ups++; if (got) { S.stats.wins++; best(aim.id, aim.v); }
+    log('up', { won, from: u.g ? u.g.id : null, q: u.gs.length, id: won ? aim.id : u.g ? u.g.id : null, to: aim.id, lk: won ? got.lk : u.g ? u.g.lk : null, n: -stars, ch: u.chance, f: proof });
+    return { won, roll, uid: got ? got.uid : null };
+  },
+  sell({ uids, all }) {
+    const list = items(uids), sum = list.reduce((s, g) => s + worthOf(g), 0);
+    if (all) log('all', { q: list.length, n: sum }); else for (const g of list) log('sell', { id: g.id, lk: g.lk, n: worthOf(g) });
+    S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); S.balance += sum; return { n: sum };
+  },
+  buy({ id }) {
+    need(typeof id === 'string' && Object.hasOwn(GIFTS, id), 'gone'); const d = GIFTS[id]; need(!d.none, 'gone'); need(S.balance >= d.full, 'stars');
+    const lk = onSale(id); S.balance -= d.full; const g = newGift(id, lk); log('buy', { id, lk, n: -d.full }); return { uid: g.uid };
+  },
+  // Test top-ups. game.py puts the NFT in after it has asked the market, the page can't do that
+  top({ by, amt, code, nft }) {
+    let base = 0;
+    if (by === 'nft') { need(nft && !S.sent.includes(nft.slug), 'sent'); base = priceGift(nft).stars; }
+    else { need(LIMITS[by] && typeof amt === 'number' && amt >= LIMITS[by][0] && amt <= LIMITS[by][1], 'bad'); base = Math.floor(amt * (by === 'ton' ? tonRate() : STAR_RATE) + 1e-6); }
+    need(base > 0, 'bad');
+    if (code) { need(Object.hasOwn(PROMO, code), 'no code'); need(!S.promos.includes(code), 'used code'); S.promos.push(code); }
+    const n = base + Math.floor(base * (PROMO[code] || 0) / 100);
+    S.dep += base; S.balance += n; log('top', { by, n, p: PROMO[code] || 0, id: nft && nft.id, num: nft && nft.num });
+    if (nft) S.sent.push(nft.slug);
+    fx.push({ do: 'top', by, amt: by === 'nft' ? 1 : amt, base, plus: n - base });
+    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
+    return { n };
+  },
+  // The NFTs leave the items at once and wait for an admin
+  out({ uids }) {
+    const list = items(uids); need(list.length <= OUT_MAX, 'bad'); need(S.outs.filter(o => o.st === 'wait').length < OUT_WAIT, 'waiting');
+    const id = ++S.made, o = { id, st: 'wait', t: Date.now(), v: list.reduce((s, g) => s + worthOf(g), 0), items: list };
+    S.outs.unshift(o); S.outs = S.outs.filter((x, i) => i < 20 || x.st === 'wait'); S.gifts = S.gifts.filter(g => !uids.includes(g.uid));
+    for (const g of list) log('out', { id: g.id, lk: g.lk, n: 0, o: id, st: 'wait' });
+    fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0], v: worthOf(g) })) });
+    return { id };
+  },
+  make({ name: nm, box, ids }) {
+    need(level() >= CASE_LEVEL, 'level'); need(S.mine.length < MINE_MAX, 'full'); need(Object.hasOwn(TINT, box), 'bad');
+    need(Array.isArray(ids) && ids.length >= MINE[0] && ids.length <= MINE[1] && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && Object.hasOwn(GIFTS, id) && !GIFTS[id].none) && mineOdds(ids), 'bad');
+    const o = { id: 'my' + S.uid++, name: clean(nm), box, ids, by: S.me, opens: 0, got: 0, t: Date.now() }; S.mine.unshift(o); return { id: o.id };
+  },
+  unmake({ id }) { S.mine = S.mine.filter(o => o.id !== id); },
+  client({ text }) { need(typeof text === 'string' && /^[\w-]{1,32}$/.test(text), 'bad'); S.fair.client = text; }
+};
+// What only the server itself does
+const SELF = {
+  settle({ id, ok, undo }) {
+    const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o, 'gone'); o.st = ok ? 'ok' : 'no';
+    if (undo) { S.outs = S.outs.filter(x => x !== o); S.hist = S.hist.filter(h => !(h.k === 'out' && h.o === id)); } else for (const h of S.hist) if (h.k === 'out' && h.o === id) h.st = o.st;
+    if (!ok) S.gifts.unshift(...o.items);
+    return { v: o.v, q: o.items.length };
+  },
+  numbered({ id, n }) { const o = S.outs.find(x => x.id === id); if (o) o.n = n; for (const h of S.hist) if (h.k === 'out' && h.o === id) h.n0 = n; },
+  give({ n }) { S.balance = Math.max(0, S.balance + n); log('gift', { n }); },
+  author({ n, code, opens, who }) { S.balance += n; log('author', { n, who }); const o = S.mine.find(x => codeOf(x) === code); if (o) { o.opens = (o.opens || 0) + opens; o.got = (o.got || 0) + n; } },
+  ref({ n, dep, id, who }) {
+    let f = S.friends.find(x => x.id === id); if (f) S.friends.splice(S.friends.indexOf(f), 1); else f = { id, dep: 0, got: 0 };
+    Object.assign(f, { n: who, dep: f.dep + dep, got: f.got + n, t: Date.now() }); S.friends.unshift(f); S.friends.length = Math.min(S.friends.length, 200);
+    if (n) { S.balance += n; log('ref', { n, who }); }
+  },
+  mark({ code, sent, n, ok }) { const o = S.mine.find(x => codeOf(x) === code); if (!o) return { no: true }; if (sent) { o.sent = Date.now(); o.n = n || 0; } if (ok) { o.ok = ok; o.sure = true; } },
+  // For the admins
+  about() {
+    return { balance: S.balance, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
+      cases: S.stats.cases, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
+  }
+};
+let pool = '', KEYS = {};
+crypto.getRandomValues = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); if (pool.length < b.length * 2) throw new Error('no randomness left'); for (let i = 0; i < b.length; i++) b[i] = parseInt(pool.substr(i * 2, 2), 16); pool = pool.slice(b.length * 2); return a; };
+// One action. Everything happens on a copy: after an error the player's data stay as they were
+globalThis.play = (state, act, args, random, me, day) => {
+  pool = random; fx = []; guest = null; DAYKEY = day || '';
+  try {
+    S = Object.assign(NEW(), state ? JSON.parse(state) : {}); S.me = me; if (!S.fair) S.fair = freshSeed();
+    const first = S.hist[0], a = JSON.parse(args), list = act[0] === '!' ? SELF : ACT, name = act.replace('!', '');
+    if (!Object.hasOwn(list, name)) throw new Stop('bad');
+    const res = list[name](a) || {}, i = first ? S.hist.indexOf(first) : S.hist.length, fresh = S.hist.slice(0, i < 0 ? S.hist.length : i);
+    S.hist.length = Math.min(S.hist.length, HIST);
+    if (!int(S.balance, 0, 1e12)) throw new Error('balance');
+    const { hist, shared, fair, outs, ...open } = S;
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, hist: name === 'state' ? hist : undefined, view: { ...open, outs, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+  } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
+};
+globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };
+globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };
+globalThis.idOf = name => { const id = String(name).toLowerCase().replace(/[^a-z]/g, ''); return Object.hasOwn(GIFTS, id) ? id : ''; };
+S = NEW(); refresh();

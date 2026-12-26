@@ -1168,7 +1168,7 @@ function chrome() {
    ===================================================================== */
 // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are test ones there.
 // In a browser it stays a demo on this device, with the Demo menu for showing it
-const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '4dd2b02ea9';
+const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'a4afc6e9a9';
 const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
 /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
 const sha256 = (() => {

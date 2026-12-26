@@ -1,6 +1,6 @@
-/* Made by core.py from the page, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
+/* Made by tools/core.py from index.html and tools/rules.js, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
 'use strict';
-const window = { LOOTUP_CONFIG: {}, LOOTUP_DATA: globalThis.DATA }, crypto = {};   // DATA: the files from data/, game.py puts them in
+const window = { LOOTUP_CONFIG: {}, LOOTUP_DATA: globalThis.DATA }, crypto = {};   // DATA: the files from assets/data/, game.py puts them in
 class TextEncoder { encode(s) { return Uint8Array.from(unescape(encodeURIComponent(String(s))), c => c.charCodeAt(0)); } }
 class TextDecoder { decode(b) { return decodeURIComponent(escape(String.fromCharCode(...b))); } }
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -420,7 +420,7 @@ const market = id => Math.floor(GIFTS[id].gram * MARKET.usd / STAR_USD + 1e-6); 
 const inStars = ton => Math.floor(ton * MARKET.usd / STAR_USD);
 const tonRate = () => MARKET.usd / STAR_USD;   // Stars for 1 TON, follows the daily price
 const cents = x => Math.floor(x * 100 + 1e-7) / 100;
-/* The rules of the game for the server. Everything above comes from the page itself (see core.py), so the prices, prizes and chances
+/* The rules of the game for the server. Everything above comes from the page itself (see tools/core.py), so the prices, prizes and chances
    a player sees are the ones that decide the result. game.py holds the data of the players and calls play() for every action. */
 class Stop extends Error {}
 const need = (ok, code) => { if (!ok) throw new Stop(code); };
