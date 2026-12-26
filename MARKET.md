@@ -96,3 +96,7 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 3. The owner gives rights with `/addadmin @name` or `/addadmin @name support` and takes them away with `/removeadmin @name`.
 
 Commands work in the chat with the bot and in the admins' group. In a player's topic `/player`, `/give 500`, `/block` work without a name.
+
+## Withdrawals
+
+The bot makes one topic in the admins' group, "Выводы", and posts every withdrawal there: the number of the request, the amount in Stars (the price of the NFT in the game, 90% of the shop price), the NFTs and the player. Nothing has to be sent, it is a test. Approve closes the request, Reject gives the NFTs back. A Reply to such a message goes to the player. `/gifts` shows all NFTs players have now.

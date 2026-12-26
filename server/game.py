@@ -71,7 +71,7 @@ TEXT = {
         'owner': 'owner', 'admin': 'admin', 'support': 'support',
         'you': 'Your LootUp rights: {l}.', 'cmds': {
             1: '/player @name: balance, items and games of a player',
-            2: '/stats: players, games and withdrawals\n/give @name 500: add test BRPC (−500 takes them away)\n/block @name and /unblock @name\n/post: send a picture to all players (in the group)',
+            2: '/stats: players, games and withdrawals\n/gifts: all NFTs players have now and what they are worth\n/give @name 500: add test BRPC (−500 takes them away)\n/block @name and /unblock @name\n/post: send a picture to all players (in the group)',
             3: '/admins: who has rights\n/addadmin @name: full admin\n/addadmin @name support: only answers players\n/removeadmin @name\n/money: test income and everyone’s share\n/split @a 50 @b 50: set the shares\n/forget @name: delete a player’s data'},
         'test': 'Payments are test ones, nothing real is charged or sent.',
         'low': 'Your rights don’t allow this. You need: {l}.', 'nobody': 'I don’t know this player. They have to open the game or press Start in the bot first.', 'which': 'Write who: {c} @name',
@@ -81,16 +81,17 @@ TEXT = {
         'gave': '{n}: {q} test BRPC. Balance {b}.', 'num': 'Write a number: /give @name 500', 'blocked': '{n} is blocked and can’t play.', 'unblocked': '{n} can play again.', 'sure': 'This deletes the balance, items and history of {n} for good. To confirm, send: /forget {i} yes', 'forgot': 'The data of {n} are deleted.', 'noself': 'Admins can’t be blocked. Remove their rights first.',
         'stats': 'Players: {all}, today {day}\nCases opened: {cases}\nUpgrades: {ups}, won {wins}\nTest top-ups: {tops}\nWithdrawals: {out} approved, {wait} waiting',
         'money': 'Test numbers, no real money.\n\nTopped up: {s} Stars, {ton} TON and {nft} NFTs, together {base} BRPC\nStill with players: {held} BRPC (balances, NFTs and waiting withdrawals)\nApproved withdrawals: {out} BRPC\nLeft for you: {rest} BRPC', 'shares': 'Shares:', 'nosplit': 'No shares yet. Set them: /split @a 50 @b 50', 'badsplit': 'The shares must add up to 100. For example: /split @a 50 @b 50',
-        'wtitle': 'Withdrawal', 'w': 'Withdrawal. NFTs: {q}, worth {v} BRPC', 'winfo': 'Level {level}, bought {dep} test BRPC. Cases {cases}, upgrades {ups}. Balance {balance}.', 'wnote': 'Test: approving sends nothing real.',
-        'wyes': 'Approved by {a}. The player got a message. Nothing real was sent.', 'wno': 'Rejected by {a}. The NFTs are back with the player, the player got a message.', 'wold': 'This request is already decided.',
-        'pout': 'Request #{n}: your withdrawal, NFTs: {q}. An admin will check it, the answer will come here.', 'pyes': 'Your withdrawal, request #{n}, is approved. This is a test version, so no real NFT is sent.', 'pno': 'Your withdrawal, request #{n}, wasn’t approved. The NFTs are back in your items. To find out why, write here.',
+        'w': 'Withdrawal #{n}\nAmount: {v} ★', 'wnote': '\nTest: nothing real is sent.', 'from': 'Support, withdrawal #{n}',
+        'shelf': 'All withdrawals come here. Every message has the number of the request and the amount in Stars: the price of the NFT in the game, 90% of the shop price.\n\nNothing has to be sent, this is a test. Approve: the request is done. Reject: the NFTs go back to the player. To write to the player, reply to the message.',
+        'wyes': '✅ Approved by {a}', 'wno': '❌ Rejected by {a}. The NFTs are back with the player.', 'wold': 'This request is already decided.', 'gifts': 'NFTs with players: {q}, worth {v} ★', 'waits': 'Waiting for a decision: {q}, worth {v} ★', 'more': 'and {n} more', 'nogifts': 'Players have no NFTs now.',
+        'pout': 'Withdrawal #{n} is sent. NFTs: {q}, worth {v} BRPC. An admin will check it, the answer will come here.', 'pyes': 'Withdrawal #{n} is approved. This is a test version, so no real NFT is sent.', 'pno': 'Withdrawal #{n} wasn’t approved. The NFTs are back in your items. To find out why, write here.',
         'terms': 'The agreement and the privacy policy are in the game: Profile, Documents. LootUp is for adults only (18+).\n\nThis is a test version. BRPC, Stars, TON and NFTs in it are not real.', 'pay': 'There are no real payments in LootUp yet, so nothing can be charged. If you have a question about a top-up or a withdrawal, write it here with /support.'},
     'ru': {
         'file': 'Данные игры: игроки, балансы, предметы. Файл зашифрован, прочитать его может только бот. Не удаляйте его, пожалуйста. {d}',
         'owner': 'владелец', 'admin': 'админ', 'support': 'поддержка',
         'you': 'Ваши права в LootUp: {l}.', 'cmds': {
             1: '/player @ник: баланс, предметы и игры игрока',
-            2: '/stats: игроки, игры и выводы\n/give @ник 500: начислить тестовые BRPC (−500 списывает)\n/block @ник и /unblock @ник\n/post: отправить картинку всем игрокам (в группе)',
+            2: '/stats: игроки, игры и выводы\n/gifts: все NFT, которые сейчас у игроков, и их цена\n/give @ник 500: начислить тестовые BRPC (−500 списывает)\n/block @ник и /unblock @ник\n/post: отправить картинку всем игрокам (в группе)',
             3: '/admins: у кого есть права\n/addadmin @ник: полный админ\n/addadmin @ник support: только отвечает игрокам\n/removeadmin @ник\n/money: тестовый доход и доля каждого\n/split @a 50 @b 50: задать доли\n/forget @ник: удалить данные игрока'},
         'test': 'Платежи тестовые, ничего настоящего не списывается и не отправляется.',
         'low': 'Ваших прав для этого мало. Нужны: {l}.', 'nobody': 'Я не знаю такого игрока. Сначала он должен открыть игру или нажать «Старт» в боте.', 'which': 'Напишите, кто это: {c} @ник',
@@ -100,12 +101,13 @@ TEXT = {
         'gave': '{n}: {q} тестовых BRPC. Баланс {b}.', 'num': 'Напишите число: /give @ник 500', 'blocked': '{n} заблокирован и не может играть.', 'unblocked': '{n} снова может играть.', 'sure': 'Баланс, предметы и история {n} удалятся навсегда. Чтобы подтвердить, отправьте: /forget {i} yes', 'forgot': 'Данные {n} удалены.', 'noself': 'Админа заблокировать нельзя. Сначала уберите права.',
         'stats': 'Игроков: {all}, сегодня {day}\nОткрыто кейсов: {cases}\nАпгрейдов: {ups}, удачных {wins}\nТестовых пополнений: {tops}\nВыводы: одобрено {out}, ждут {wait}',
         'money': 'Цифры тестовые, настоящих денег нет.\n\nПополнили: {s} Stars, {ton} TON и {nft} NFT, всего {base} BRPC\nОстаётся у игроков: {held} BRPC (балансы, NFT и заявки на вывод)\nОдобренные выводы: {out} BRPC\nОстаётся вам: {rest} BRPC', 'shares': 'Доли:', 'nosplit': 'Доли пока не заданы. Задать: /split @a 50 @b 50', 'badsplit': 'Доли в сумме должны дать 100. Например: /split @a 50 @b 50',
-        'wtitle': 'Вывод', 'w': 'Вывод. NFT: {q}, на {v} BRPC', 'winfo': 'Уровень {level}, купил {dep} тестовых BRPC. Кейсы {cases}, апгрейды {ups}. Баланс {balance}.', 'wnote': 'Тест: после одобрения ничего настоящего не отправляется.',
-        'wyes': 'Одобрено: {a}. Игрок получил сообщение. Ничего настоящего не отправлено.', 'wno': 'Отклонено: {a}. NFT вернулись к игроку, он получил сообщение.', 'wold': 'По этой заявке уже есть решение.',
-        'pout': 'Заявка №{n}: вывод NFT, {q} шт. Админ проверит её, ответ придёт сюда.', 'pyes': 'Ваш вывод, заявка №{n}, одобрен. Это тестовая версия, поэтому настоящий NFT не отправляется.', 'pno': 'Ваш вывод, заявка №{n}, не одобрен. NFT вернулись в ваши предметы. Чтобы узнать почему, напишите сюда.',
+        'w': 'Вывод №{n}\nСумма: {v} ★', 'wnote': '\nТест: ничего настоящего не отправляется.', 'from': 'Поддержка, вывод №{n}',
+        'shelf': 'Сюда приходят все выводы. В каждом сообщении номер запроса и сумма в звёздах: цена NFT в игре, это 90% от цены в магазине.\n\nОтправлять ничего не нужно, это тест. «Одобрить»: запрос закрыт. «Отклонить»: NFT вернутся к игроку. Чтобы написать игроку, ответьте на сообщение.',
+        'wyes': '✅ Одобрено: {a}', 'wno': '❌ Отклонено: {a}. NFT вернулись к игроку.', 'wold': 'По этому запросу уже есть решение.', 'gifts': 'NFT у игроков: {q}, на {v} ★', 'waits': 'Ждут решения: {q}, на {v} ★', 'more': 'и ещё {n}', 'nogifts': 'Сейчас у игроков нет NFT.',
+        'pout': 'Запрос на вывод №{n} отправлен. NFT: {q}, на {v} BRPC. Админ проверит его, ответ придёт сюда.', 'pyes': 'Вывод №{n} одобрен. Это тестовая версия, поэтому настоящий NFT не отправляется.', 'pno': 'Вывод №{n} не одобрен. NFT вернулись в ваши предметы. Чтобы узнать почему, напишите сюда.',
         'terms': 'Соглашение и политика конфиденциальности есть в игре: «Профиль», «Документы». LootUp только для взрослых (18+).\n\nЭто тестовая версия. BRPC, звёзды, TON и NFT в ней ненастоящие.', 'pay': 'Настоящих платежей в LootUp пока нет, поэтому списать ничего нельзя. Если есть вопрос о пополнении или выводе, напишите его сюда через /support.'}
 }
-COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3}
+COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'gifts': 2}
 
 
 class Game:
@@ -120,7 +122,7 @@ class Game:
         self.usd, self.promo, self.owner, self.told = 0, None, 0, asyncio.Event()
         self.take(json.loads(self.js.eval('JSON.stringify({ usd: MARKET.usd, date: MARKET.date, stars: {}, none: [] })')))      # until the market answers: the prices built into the page
         self.loaded, self.trouble, self.dirty, self.saver, self.loading = False, '', False, None, asyncio.Lock()
-        self.looked, self.asking = -1e9, None
+        self.looked, self.asking, self.saving = -1e9, None, asyncio.Lock()
         self.locks, self.done, self.count = defaultdict(asyncio.Lock), OrderedDict(), defaultdict(deque)
 
     # ------------------------------------------------------------ data
@@ -136,16 +138,18 @@ class Game:
                 return
 
     async def save(self):
-        if not self.dirty or not self.loaded or not self.support or not self.support.group:
-            return True
-        self.dirty = False
-        try:
-            await self.store.save({'v': 1, 'players': self.players, 'team': self.team, 'bank': self.bank, 'shares': self.shares, 'owner': self.owner, 'at': self.at})
-            return True
-        except Exception as e:                            # noqa: a failed save is tried again
-            self.dirty = True
-            log.warning('The game was not saved: %s', type(e).__name__)
-            return False
+        async with self.saving:                           # one at a time, so an older copy never lands on top of a newer one
+            if not self.dirty or not self.loaded or not self.support or not self.support.group:
+                return True
+            self.dirty = False
+            try:
+                await self.store.save({'v': 1, 'players': self.players, 'team': self.team, 'bank': self.bank, 'shares': self.shares, 'owner': self.owner, 'at': self.at})
+                return True
+            except Exception as e:                        # a failed save is tried again
+                self.dirty = True
+                self.touch()
+                log.warning('The game was not saved: %s', type(e).__name__)
+                return False
 
     async def ready(self):
         """Reads the data once after a start. If they can't be read, nobody plays, so that nothing gets overwritten"""
@@ -395,38 +399,38 @@ class Game:
 
     # ------------------------------------------------------------ withdrawals
     async def withdraw(self, uid, p, body, user):
-        """The NFTs leave the items at once, and the admins get a numbered request"""
+        """The NFTs leave the items at once, and the request with its number and amount goes to the topic for withdrawals"""
         if not self.support.on or not self.support.group:
             raise No('no group')
-        d = self.run(uid, 'out', {'uids': body.get('uids')})
-        x = next(f for f in d['fx'] if f['do'] == 'out')
+        x = next(f for f in self.run(uid, 'out', {'uids': body.get('uids')})['fx'] if f['do'] == 'out')
+        n = self.bank['requests'] = self.bank.get('requests', 0) + 1
+        self.run(uid, '!numbered', {'id': x['id'], 'n': n})
+        await self.save()                                 # before anybody sees the number, so it is never given twice
         try:
-            n, chat = await self.support.request(user, 'wtitle', lambda t: self.describe(uid, x, t), lambda t: [[{'text': t['ok'], 'callback_data': f'wy:{uid}:{x["id"]}'}, {'text': t['reject'], 'callback_data': f'wn:{uid}:{x["id"]}'}]], 'pout', q=len(x['list']))
+            chat = await self.support.withdrawal(user, n, lambda lang: self.describe(n, x, lang), lambda t: [[{'text': t['ok'], 'callback_data': f'wy:{uid}:{x["id"]}'}, {'text': t['reject'], 'callback_data': f'wn:{uid}:{x["id"]}'}]], {'q': len(x['list']), 'v': stars(x['v'])})
         except Exception as e:
             log.warning('A withdrawal did not reach the admins: %s', type(e).__name__)
             self.run(uid, '!settle', {'id': x['id'], 'ok': False, 'undo': True})
             raise No('too many' if str(e) == 'many' else 'no group')
-        self.run(uid, '!numbered', {'id': x['id'], 'n': n})
         now = self.run(uid, 'state', {})
         return {'res': {'n': n, 'chat': chat}, 'view': now['view'], 'hist': now['hist']}
 
-    def describe(self, uid, x, lang):
-        t, a = TEXT[lang], self.run(uid, '!about', {})['res']
-        rows = '\n'.join(f"{i + 1}. {g['name']}, {g['model']}, {g['back']}: {stars(g['v'])}" for i, g in enumerate(x['list']))
-        return t['w'].format(q=len(x['list']), v=stars(x['v'])) + '\n' + rows + '\n\n' + t['winfo'].format(**{k: stars(a[k]) for k in ('level', 'dep', 'cases', 'ups', 'balance')}) + '\n' + t['wnote']
+    def describe(self, n, x, lang):
+        rows = '\n'.join(f"{i + 1}. {g['name']}, {g['model']}, {g['back']}" + (f": {stars(g['v'])} ★" if len(x['list']) > 1 else '') for i, g in enumerate(x['list']))
+        return TEXT[lang]['w'].format(n=n, v=stars(x['v'])) + '\n\n' + rows
 
     async def settle(self, uid, number, ok):
-        """An admin has decided. False: somebody was faster"""
+        """An admin has decided. Returns the number of the request, 0: somebody was faster"""
         await self.ready()
         if uid not in self.players:
-            return False
+            return 0
         try:
             d = self.run(uid, '!settle', {'id': number, 'ok': ok})['res']
         except No:
-            return False
+            return 0
         if ok:
             self.bank['outs'], self.bank['out'] = self.bank.get('outs', 0) + 1, self.bank.get('out', 0) + d['v']
-        return True
+        return next((o.get('n') for o in self.players[uid]['s']['outs'] if o['id'] == number), 0) or number
 
     async def mark(self, uid, code, **what):
         """A player's case was sent to the admins or approved"""
@@ -597,6 +601,17 @@ class Game:
     def sums(self):
         a = [self.run(k, '!about', {})['res'] for k, p in list(self.players.items()) if p['s']]
         return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'ups', 'wins', 'wait', 'out')}
+
+    async def do_gifts(self, user, rest, t, here, mine, cmd):
+        got = {}
+        rows = [[g['id'], g.get('k') or 1] for p in self.players.values() if p['s'] for g in p['s'].get('gifts') or []]
+        for name, v in json.loads(self.js.eval(f'JSON.stringify({json.dumps(rows)}.map(([id, k]) => [GIFTS[id].en, worth(id, k)]))')):
+            q = got.setdefault(name, [0, 0])
+            q[0], q[1] = q[0] + 1, q[1] + v
+        s, list_ = self.sums(), sorted(got.items(), key=lambda x: -x[1][1])
+        wait = [o for p in self.players.values() if p['s'] for o in p['s'].get('outs') or [] if o['st'] == 'wait']
+        out = t['gifts'].format(q=len(rows), v=stars(s['worth'])) + '\n' + '\n'.join(f'{n} × {q}: {stars(v)} ★' for n, (q, v) in list_[:60]) + ('\n' + t['more'].format(n=len(list_) - 60) if len(list_) > 60 else '') if rows else t['nogifts']
+        return out + ('\n\n' + t['waits'].format(q=sum(len(o['items']) for o in wait), v=stars(s['waiting'])) if wait else '')
 
     async def do_stats(self, user, rest, t, here, mine, cmd):
         s = self.sums()
