@@ -15,7 +15,31 @@ from collections import OrderedDict, defaultdict, deque
 from aiohttp import ClientSession, ClientTimeout
 
 log = logging.getLogger('support')
-TOKEN = os.environ.get('BOT_TOKEN', '').strip()
+SHAPE = r'\d{5,20}:[A-Za-z0-9_-]{30,}'
+
+
+def find_token(text):
+    """The token even when it was pasted with quotes, spaces or the whole message from @BotFather around it"""
+    x = re.search(r'(?<!\d)' + SHAPE, text) or re.fullmatch(SHAPE, re.sub(r'[\s\u200b-\u200f\u2060\ufeff]', '', text))
+    return x[0] if x else text.strip()
+
+
+def what_is_wrong(text):
+    """A hint for the owner. It never repeats any part of the value"""
+    if len(text) > 100:
+        return 'this is a long text, maybe TG_SESSION'
+    if re.fullmatch(r'@?[A-Za-z]\w*', text) and text.lower().endswith(('bot', 'game', 'token')):
+        return 'this is a name'
+    if re.fullmatch(r'\d{5,20}:?', text):
+        return 'only the numbers before the colon are there'
+    if re.fullmatch(r':?[A-Za-z0-9_-]{30,}', text):
+        return 'the numbers and the colon at the beginning are missing, or this is another key'
+    if re.match(r'\d{5,20}:', text):
+        return 'the end is missing'
+    return 'copy it again from @BotFather'
+
+
+TOKEN = find_token(os.environ.get('BOT_TOKEN', ''))
 ADDRESS = os.environ.get('RENDER_EXTERNAL_URL', '').strip().rstrip('/')
 CASE = r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}'
 MANY, SPAN = 15, 300        # messages from one player in this many seconds
@@ -153,8 +177,8 @@ class Support:
     async def begin(self):
         if not self.token:
             return
-        if not re.fullmatch(r'\d{5,20}:[\w-]{30,}', self.token, re.ASCII):
-            self.state = 'off: BOT_TOKEN is not a bot token'
+        if not re.fullmatch(SHAPE, self.token):
+            self.state = 'off: BOT_TOKEN is not a bot token, ' + what_is_wrong(self.token)
             return
         if not self.address.startswith('https://') or not self.secret:
             self.state = 'off: no address or SETUP_KEY'
