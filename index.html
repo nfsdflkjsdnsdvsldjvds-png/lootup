@@ -582,6 +582,7 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
 :root.calm {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+.tst { margin-top: 10px; } .wake { position: fixed; left: 24px; right: 24px; top: 30%; text-align: center; color: var(--text); font-weight: 600; }
 </style>
 <style>
 /* Dela Gothic One (SIL Open Font License), cut down to Latin and Cyrillic letters and digits */
@@ -831,6 +832,8 @@ const LIVE_URL = 'https://raw.githubusercontent.com/Atlannn/telegram-gifts-floor
 const STAR_USD = 0.013;   // what the bot itself gets for one Star. Players pay about 0.015, so prices counted at that rate would eat the whole margin
 const MARKUP = 0.07;        // the shop sells NFTs this much above the market
 const SELL_RATE = 0.9;      // everywhere else an NFT is shown at the price it sells for: 90% of the shop price
+let DAYKEY = '', SKEW = 0;   // the server's day and how far this device's clock is from the server's
+const today = () => DAYKEY || new Date().toISOString().slice(0, 10);
 const saleOf = full => Math.max(1, Math.floor(full * SELL_RATE + 1e-9));
 const GIFTS = {};
 for (const [nm, sup, gram, old] of NFTS) GIFTS[nm.toLowerCase().replace(/[^a-z]/g, '')] = { en: nm, ru: nm, sup, gram, old, v: 0 };
@@ -900,7 +903,7 @@ let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare
 const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k, v: worth(id, k) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
 const aimOf = key => AIMS.find(a => a.key === key);
 // The exact model and backdrop a win pays out
-const aimLook = a => a.m ? [a.m, hash(a.key + new Date().toISOString().slice(0, 10) + S.stats.ups) % ORDINARY] : offer(a.id);
+const aimLook = a => a.m ? [a.m, hash(a.key + today() + S.stats.ups) % ORDINARY] : offer(a.id);
 function themePrizes(c) {
   const all = THEMES[c.id].list, sold = all.filter(x => !x[0] || !GIFTS[x[0]].none), few = sold.filter(x => x[0]).length < 4, list = few ? all : sold, V = x => worth(x[0], x[2]);
   c.price = quarter(Math.max(...list.filter(x => x[0]).map(V)));
@@ -1317,25 +1320,26 @@ const DOCS_DATE = '2026-12-26';
 const DOCS = {
   en: {
     agree: [["About the app", ["LootUp is an entertainment mini app in Telegram. You can open cases, upgrade NFTs, buy and sell NFTs for Stars, top up your balance and withdraw NFTs.", "By opening the app, you accept this agreement and the privacy policy. If you don’t agree, don’t use the app.", "Telegram doesn’t own LootUp, doesn’t review it and isn’t responsible for it."]],
+      ["Test version", ["LootUp now works in test mode. Top-ups are free, and the Stars, TON and NFTs in the app are not real.", "They have no value. They can’t be exchanged for money, real Stars or real NFTs, and nothing is sent when a withdrawal is approved.", "Balances and items can be reset at any time, for example before the version with real payments starts."]],
       ["Who can play", ["Only people aged 18 or over. If your country sets a higher age, that age applies.", "Check that apps like this are allowed where you live. You are responsible for following local law and paying any taxes."]],
       ["Account", ["Your account is tied to your Telegram, so there is no separate password.", "One person can have only one account. You can’t sell it or pass it to someone else.", "Bots, scripts and any other automation are not allowed.", "We never ask for your Telegram login code, password, seed phrase or wallet keys. Don’t share them with anyone."]],
       ["Balance and top-ups", ["Your balance is counted in Stars and works only inside LootUp. It is not a deposit or an investment and earns no interest.", "You can top up with Telegram Stars, TON or an NFT. You see how many Stars you get before you pay.", "An NFT is valued at the lowest market price of its model. The backdrop counts only if it is Black or Onyx Black: then you get 10% less than the lowest market price of that backdrop in the collection.", "Stars for an NFT are added at once. The NFT itself doesn’t go to your items and isn’t returned.", "A promo code adds 5% to a top-up. Each code works once per account.", "Stars payments follow Telegram’s rules. If a payment is refunded, the Stars it added and the promo bonus are taken back.", "You can’t send your balance to another player or cash it out. Only NFTs can be withdrawn."]],
       ["Cases", ["You see the price and every prize before you open a case. The price is charged at once.", "The prize is picked at random. The most expensive prizes usually come up less often than the rest.", "The animation only shows a prize that is already picked. Skipping it doesn’t change the result.", "The free case can be opened once every 7 days. It is for players who have topped up at least 300 Stars in total or an NFT.", "A case built by a player is published only after an admin approves it. We can refuse to publish a case."]],
       ["Upgrades", ["You put in an NFT, Stars or both. You see the prize, its model and its backdrop in advance. They may differ when you withdraw, see “Withdrawals”.", "The result is decided by the chance shown on the wheel.", "If an upgrade fails, you lose everything you put into it."]],
       ["Risk", ["Cases and upgrades have a built-in advantage for the service: on average, players get back less than they spend.", "LootUp is not a way to earn money. Play only with what you can afford to lose. We don’t refund losses."]],
-      ["NFTs, sales and the shop", ["Until you withdraw an NFT, it is a record inside LootUp, not a gift in your Telegram.", "Prices come from market data and are updated once a day. In the shop we add 7% to the market price. Rare models and the Black and Onyx Black backdrops cost more than ordinary ones. Prices can go up or down.", "When you sell an NFT, you get 90% of its shop price. Everywhere except the shop, an NFT is shown at exactly this selling price.", "Sales and shop purchases are final."]],
-      ["Withdrawals", ["An NFT is sent only to the Telegram account you play from.", "A withdrawal usually takes about 24 hours. We may check a request by hand before sending.", "Attention! The gift may not match the model and backdrop shown: another player may already be withdrawing that combination. In that case support has the right to send a gift from the same collection with the same market value, but with a different model and backdrop.", "If there is no suitable gift, we will return the NFT to your items.", "A sent NFT can’t be taken back. After that, Telegram’s rules for gifts apply."]],
+      ["NFTs, sales and the shop", ["Until you withdraw an NFT, it is a record inside LootUp, not a gift in your Telegram.", "Prices come from Telegram Market and are updated about once an hour while people play. If a price changes after you have seen it, nothing is charged and you see the new one. In the shop we add 7% to the market price. Rare models and the Black and Onyx Black backdrops cost more than ordinary ones. Prices can go up or down.", "When you sell an NFT, you get 90% of its shop price. Everywhere except the shop, an NFT is shown at exactly this selling price.", "Sales and shop purchases are final."]],
+      ["Withdrawals", ["An NFT is sent only to the Telegram account you play from.", "A withdrawal usually takes about 24 hours. An admin checks every request and can turn it down. The answer comes to your chat with the bot.", "Attention! The gift may not match the model and backdrop shown: another player may already be withdrawing that combination. In that case support has the right to send a gift from the same collection with the same market value, but with a different model and backdrop.", "If there is no suitable gift, we will return the NFT to your items.", "A sent NFT can’t be taken back. After that, Telegram’s rules for gifts apply."]],
       ["Violations", ["Violations include several accounts, automation, using bugs in the app, someone else’s payment methods and misleading support.", "We may then pause the account while we check, cancel anything gained unfairly, refuse a withdrawal or close the account.", "If you disagree with a decision, message support within 14 days. We will review it again.", "Found a bug? Tell support about it and don’t use it."]],
       ["Outages and liability", ["The app may have interruptions. We may change or switch off features.", "If a case or an upgrade is cut off by an outage, we will finish it with the saved result or return your stake.", "We may take back anything credited by mistake.", "We are not responsible for Telegram, the TON network or other outside services.", "This agreement doesn’t take away rights that the law doesn’t allow us to limit."]],
       ["Disputes and changes", ["In any dispute, message support first. Include the date and what happened.", "New versions are published here with a new date. We will announce important changes in the app.", "The main text is in Russian. If the translation differs, the Russian text applies."]]],
-    privacy: [["What data we get", ["When you open the app, Telegram passes it your ID, name, username, photo, language and Premium status.", "The demo uses your name, username and photo for your profile, and your language for the translation. Your ID is used only to answer you when you write to support or send a case for approval. Your Premium status isn’t used.", "Telegram doesn’t give us your phone number, contacts or messages, and we don’t ask for them."]],
-      ["What is stored", ["For now, everything is stored only on your device: balance, items, your last 100 operations, statistics and settings.", "The demo has no server that keeps this data, so we don’t have a copy. When you add an NFT, only its link goes to our price server. When you open a case built by a player, the link of that case goes there too, to check that it was approved."]],
-      ["Outside services", ["NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from GitHub or from our price server, which reads Telegram Market, and the code for running inside Telegram from telegram.org.", "The TON rate and the backup prices come from Baltic Assets, balticassets.eu, licence CC BY 4.0.", "These services see your IP address, like any website you open.", "The app has no ads, counters or trackers. We don’t sell data."]],
-      ["Payments", ["The demo has no payments.", "In the live app, Telegram handles Stars payments. We don’t get your bank card details.", "TON transfers are public on the blockchain forever: wallet addresses, amounts and times."]],
+    privacy: [["What data we get", ["When you open the app, Telegram passes it your ID, name, username, photo, language and Premium status.", "Your ID is your account. Your name, username and photo are for your profile, and your language is for the translation. Your Premium status isn’t used.", "Telegram doesn’t give us your phone number, contacts or messages, and we don’t ask for them."]],
+      ["What is stored", ["On our server: your Telegram ID, name, username and language, your balance and items, test top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.", "The server keeps this data in an encrypted file in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.", "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."]],
+      ["Outside services", ["NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Telegram Market, or from GitHub, and the code for running inside Telegram from telegram.org.", "The TON rate and the backup prices come from Baltic Assets, balticassets.eu, licence CC BY 4.0.", "Our server runs at Render, render.com. The page itself is on GitHub Pages.", "These services see your IP address, like any website you open.", "The app has no ads, counters or trackers. We don’t sell data."]],
+      ["Payments", ["There are no real payments yet, only test top-ups. When you top up with an NFT, we only read its public link.", "When real payments start, Telegram will handle the ones in Stars. We won’t get your bank card details.", "TON transfers are public on the blockchain forever: wallet addresses, amounts and times."]],
       ["Support", ["You write to support in our bot. Every request gets a number. Support sees your name, username, Telegram ID and everything you send.", "The correspondence is kept in a private Telegram group of our admins. The server only passes the messages on.", "When you press Start in the bot, your Telegram ID and language are added to the list of players who get our posts. The list is kept in the same group. Send /stop to the bot, and the posts end.", "Don’t send passwords, login codes, seed phrases or card details. We never ask for them."]],
-      ["What others see", ["For now, other players see nothing about you.", "Streamer mode hides your name, balance and other numbers only on your own screen, so viewers don’t see them."]],
-      ["What changes at launch", ["The live app needs a server. It will store your Telegram ID, name, balance, items, operations, payments and withdrawal requests.", "This data is needed to run your account, handle payments and withdrawals, answer messages and catch fraud.", "Before launch, this page will list how long data is kept, the country of the servers and the companies that receive data."]],
-      ["Your rights", ["You can ask what data we have about you, correct it or have it deleted. Message support from the same Telegram account.", "In the demo, clearing the app’s data in Telegram or your browser deletes everything.", "You change your name, username and photo in Telegram settings.", "You can also contact the data protection authority in your country."]],
+      ["What others see", ["If you came by a friend’s link, that friend sees your name and how much you have topped up.", "If you build a case and it is approved, players see its name and what is inside.", "Streamer mode hides your name, balance and other numbers only on your own screen, so viewers don’t see them."]],
+      ["What changes when real payments start", ["We will also store payments and sent NFTs. This data is needed to run your account, answer messages and catch fraud.", "Before that, this page will say who runs LootUp and list how long data is kept, the country of the servers and the companies that receive data."]],
+      ["Your rights", ["You can ask what data we have about you, correct it or have it deleted. Message support from the same Telegram account.", "After that your balance and items are gone too. Clearing the app’s data on your device doesn’t delete the account.", "You change your name, username and photo in Telegram settings.", "You can also contact the data protection authority in your country."]],
       ["Age and changes", ["The app is for adults only (18+). If we learn that a child uses it, we will close the account and delete the data.", "New versions are published here with a new date."]]],
     tasks: [["What tasks are", ["A task is a request from a partner: join a channel, start a bot or open a link. You get Stars for doing it.", "The channels, bots and sites in tasks belong to partners, who are responsible for their content.", "Tasks are optional. Everything else in LootUp works without them."]],
       ["Safety", ["You never have to pay to get a reward.", "If a task asks for money, a password, a Telegram login code, a seed phrase or a file install, don’t do it and message support."]],
@@ -1348,29 +1352,30 @@ const DOCS = {
       ['The wheel shows the exact chance', 'If it says 50%, you win one upgrade out of two on average.'],
       ['You know the prize', 'If you win, the NFT in your items has the model and backdrop shown before the upgrade. They may differ when you withdraw, if another player is already withdrawing that combination.'],
       ['How to check a game', 'Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize.'],
-      ['How the live app differs', 'In this demo, results are decided on your phone, and the presenter can set the next one in the Demo menu. The live app has to decide them on a server, in a way players can check.']]
+      ['Who decides the result', 'In Telegram our server does. You see the hash before the game, so the result can’t be changed afterwards, and the game has no setting for it, not for admins either. In the demo in a browser the result is decided on the device, and the presenter can set the next one in the Demo menu.']]
   },
   ru: {
     agree: [["О сервисе", ["LootUp это развлекательное мини-приложение в Telegram. Здесь можно открывать кейсы, делать апгрейд NFT, покупать и продавать NFT за звёзды, пополнять баланс и выводить NFT.", "Открывая приложение, вы принимаете это соглашение и политику конфиденциальности. Если вы не согласны, не пользуйтесь приложением.", "Telegram не владеет LootUp, не проверяет его и не отвечает за него."]],
+      ["Тестовая версия", ["Сейчас LootUp работает в тестовом режиме. Пополнения бесплатные, а звёзды, TON и NFT в приложении ненастоящие.", "У них нет ценности. Их нельзя обменять на деньги, настоящие звёзды или настоящие NFT, и после одобрения вывода ничего не отправляется.", "Балансы и предметы могут быть сброшены в любой момент, например перед запуском версии с настоящими платежами."]],
       ["Кому можно играть", ["Только тем, кому исполнилось 18 лет. Если в вашей стране нужен больший возраст, действует он.", "Проверьте, разрешены ли такие приложения там, где вы живёте. За соблюдение местных законов и уплату налогов отвечаете вы."]],
       ["Аккаунт", ["Аккаунт привязан к вашему Telegram, отдельного пароля нет.", "У одного человека может быть только один аккаунт. Продавать его или передавать другим нельзя.", "Боты, скрипты и любая другая автоматизация запрещены.", "Мы никогда не просим код входа в Telegram, пароль, seed-фразу или ключи кошелька. Не сообщайте их никому."]],
       ["Баланс и пополнение", ["Баланс считается в звёздах и работает только внутри LootUp. Это не вклад и не инвестиция, проценты на него не начисляются.", "Пополнить баланс можно через Telegram Stars, TON или NFT. Сколько звёзд вы получите, видно до оплаты.", "NFT оценивается по самой низкой рыночной цене его модели. Фон учитывается, только если это Black или Onyx Black: тогда вы получаете на 10% меньше самой низкой рыночной цены этого фона в коллекции.", "Звёзды за NFT приходят сразу. Сам NFT не попадает в ваши предметы и не возвращается.", "Промокод прибавляет к пополнению 5%. Каждый код действует один раз на аккаунт.", "Оплата в Stars проходит по правилам Telegram. Если платёж возвращён, зачисленные за него звёзды и бонус по промокоду списываются.", "Передать баланс другому игроку или вывести его деньгами нельзя. Вывести можно только NFT."]],
       ["Кейсы", ["Цена кейса и все призы видны до открытия. Цена списывается сразу.", "Приз выбирается случайно. Самые дорогие призы обычно выпадают реже остальных.", "Анимация только показывает уже выбранный приз. Её можно пропустить, результат не изменится.", "Бесплатный кейс можно открывать раз в 7 дней. Он доступен тем, кто пополнил баланс в сумме минимум на 300 звёзд или на NFT.", "Кейс, собранный игроком, публикуется только после проверки админом. Мы можем отказать в публикации."]],
       ["Апгрейд", ["Вы отдаёте NFT, звёзды или всё вместе. Приз, его модель и фон видны заранее. При выводе они могут отличаться, об этом сказано в разделе «Вывод».", "Результат определяется по тому шансу, который показан на колесе.", "Если апгрейд не удался, вы теряете всё, что в него вложили."]],
       ["Риск", ["В кейсы и апгрейд заложено преимущество сервиса: в среднем игрок получает меньше, чем тратит.", "LootUp не способ заработка. Играйте только на то, что готовы потерять. Проигранное мы не возвращаем."]],
-      ["NFT, продажа и магазин", ["Пока вы не вывели NFT, это запись внутри LootUp, а не подарок в вашем Telegram.", "Цены берутся из данных рынка и обновляются раз в день. В магазине мы прибавляем к цене рынка 7%. Редкие модели и фоны Black и Onyx Black стоят дороже обычных. Цены могут и вырасти, и упасть.", "При продаже вы получаете 90% цены NFT в магазине. Везде, кроме магазина, показана именно эта цена продажи.", "Продажа и покупка в магазине окончательны."]],
-      ["Вывод", ["NFT отправляется только в тот аккаунт Telegram, с которого вы играете.", "Обычно вывод занимает около 24 часов. Перед отправкой мы можем проверить заявку вручную.", "Внимание! Подарок не всегда совпадает с показанными моделью и фоном: эту комбинацию уже может выводить другой игрок. В таком случае поддержка имеет право отправить подарок из той же коллекции и такой же рыночной стоимости, но с другими моделью и фоном.", "Если подходящего подарка нет, мы вернём NFT в ваши предметы.", "Отправленный NFT вернуть нельзя. Дальше действуют правила Telegram для подарков."]],
+      ["NFT, продажа и магазин", ["Пока вы не вывели NFT, это запись внутри LootUp, а не подарок в вашем Telegram.", "Цены берутся из Telegram Market и обновляются примерно раз в час, пока в игру играют. Если цена изменилась после того, как вы её увидели, ничего не списывается, и вы видите новую. В магазине мы прибавляем к цене рынка 7%. Редкие модели и фоны Black и Onyx Black стоят дороже обычных. Цены могут и вырасти, и упасть.", "При продаже вы получаете 90% цены NFT в магазине. Везде, кроме магазина, показана именно эта цена продажи.", "Продажа и покупка в магазине окончательны."]],
+      ["Вывод", ["NFT отправляется только в тот аккаунт Telegram, с которого вы играете.", "Обычно вывод занимает около 24 часов. Каждую заявку проверяет админ и может её отклонить. Ответ приходит в чат с ботом.", "Внимание! Подарок не всегда совпадает с показанными моделью и фоном: эту комбинацию уже может выводить другой игрок. В таком случае поддержка имеет право отправить подарок из той же коллекции и такой же рыночной стоимости, но с другими моделью и фоном.", "Если подходящего подарка нет, мы вернём NFT в ваши предметы.", "Отправленный NFT вернуть нельзя. Дальше действуют правила Telegram для подарков."]],
       ["Нарушения", ["Нарушения: несколько аккаунтов, автоматизация, использование ошибок приложения, чужие платёжные средства, обман поддержки.", "За них мы можем приостановить аккаунт на время проверки, отменить полученное нечестно, отказать в выводе или закрыть аккаунт.", "Если вы не согласны с решением, напишите в поддержку в течение 14 дней. Мы проверим его ещё раз.", "Нашли ошибку? Сообщите о ней в поддержку и не пользуйтесь ей."]],
       ["Сбои и ответственность", ["Приложение может работать с перерывами. Мы можем менять и отключать его функции.", "Если открытие или апгрейд прервались из-за сбоя, мы завершим их по сохранённому результату или вернём ставку.", "Начисленное по ошибке мы можем списать.", "Мы не отвечаем за работу Telegram, сети TON и других сторонних сервисов.", "Соглашение не отменяет прав, которые закон не разрешает ограничивать."]],
       ["Споры и изменения", ["По любому спору сначала напишите в поддержку. Укажите дату и что произошло.", "Новая редакция публикуется здесь с новой датой. О важных изменениях мы сообщим в приложении.", "Основной текст на русском. Если перевод с ним расходится, действует русский текст."]]],
-    privacy: [["Какие данные мы получаем", ["Когда вы открываете приложение, Telegram передаёт ему ваш ID, имя, ник, фото, язык и отметку о Premium.", "Демо использует имя, ник и фото для профиля, а язык для перевода. ID нужен только для ответа, когда вы пишете в поддержку или отправляете кейс на проверку. Отметку о Premium демо не использует.", "Номер телефона, контакты и переписку Telegram нам не передаёт, и мы их не просим."]],
-      ["Что хранится", ["Сейчас всё хранится только на вашем устройстве: баланс, предметы, последние 100 операций, статистика и настройки.", "Сервера, который хранит эти данные, у демо нет, поэтому копии у нас нет. Когда вы добавляете NFT, на наш сервер цен уходит только ссылка на него. Когда вы открываете кейс, собранный игроком, туда же уходит ссылка на этот кейс, чтобы проверить, что он одобрен."]],
-      ["Сторонние сервисы", ["Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с GitHub или с нашего сервера цен, который смотрит Telegram Market, а код для работы внутри Telegram с telegram.org.", "Курс TON и запасные цены берутся у Baltic Assets, balticassets.eu, лицензия CC BY 4.0.", "Эти сервисы видят ваш IP-адрес, как любой сайт, который вы открываете.", "Рекламы, счётчиков и трекеров в приложении нет. Данные мы не продаём."]],
-      ["Платежи", ["В демо платежей нет.", "В рабочей версии оплату в Stars проводит Telegram. Данные банковской карты мы не получаем.", "Переводы в TON видны всем в блокчейне и остаются там навсегда: адреса кошельков, суммы и время."]],
+    privacy: [["Какие данные мы получаем", ["Когда вы открываете приложение, Telegram передаёт ему ваш ID, имя, ник, фото, язык и отметку о Premium.", "По ID мы узнаём ваш аккаунт. Имя, ник и фото нужны для профиля, а язык для перевода. Отметку о Premium мы не используем.", "Номер телефона, контакты и переписку Telegram нам не передаёт, и мы их не просим."]],
+      ["Что хранится", ["На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, тестовые пополнения, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.", "Сервер хранит эти данные в зашифрованном файле в закрытой группе наших админов в Telegram. Сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.", "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."]],
+      ["Сторонние сервисы", ["Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Telegram Market, или с GitHub, а код для работы внутри Telegram с telegram.org.", "Курс TON и запасные цены берутся у Baltic Assets, balticassets.eu, лицензия CC BY 4.0.", "Наш сервер работает на Render, render.com. Сама страница лежит на GitHub Pages.", "Эти сервисы видят ваш IP-адрес, как любой сайт, который вы открываете.", "Рекламы, счётчиков и трекеров в приложении нет. Данные мы не продаём."]],
+      ["Платежи", ["Настоящих платежей пока нет, только тестовые пополнения. При пополнении через NFT мы читаем только его публичную ссылку.", "Когда появятся настоящие платежи, оплату в Stars будет проводить Telegram. Данные банковской карты мы не получим.", "Переводы в TON видны всем в блокчейне и остаются там навсегда: адреса кошельков, суммы и время."]],
       ["Поддержка", ["Вы пишете в поддержку в нашем боте. Каждое обращение получает номер. Поддержка видит ваше имя, ник, ID в Telegram и всё, что вы пришлёте.", "Переписка хранится в закрытой группе наших админов в Telegram. Сервер только передаёт сообщения.", "Когда вы нажимаете «Старт» в боте, ваш ID в Telegram и язык попадают в список игроков, которым приходят наши посты. Список хранится в той же группе. Чтобы посты не приходили, отправьте боту /stop.", "Не присылайте пароли, коды входа, seed-фразы и данные карт. Мы их никогда не просим."]],
-      ["Что видят другие", ["Сейчас другие игроки не видят о вас ничего.", "Режим стримера прячет ник, баланс и другие числа только на вашем экране, чтобы их не увидели зрители."]],
-      ["Что изменится при запуске", ["Рабочей версии нужен сервер. На нём будут храниться ID в Telegram, имя, баланс, предметы, операции, платежи и заявки на вывод.", "Эти данные нужны, чтобы вести аккаунт, проводить платежи и вывод, отвечать на обращения и находить мошенников.", "До запуска здесь появятся сроки хранения, страна серверов и список компаний, которым передаются данные."]],
-      ["Ваши права", ["Вы можете узнать, какие данные о вас есть, исправить их или попросить удалить. Напишите в поддержку с того же аккаунта Telegram.", "В демо всё удаляется, если очистить данные приложения в Telegram или браузере.", "Имя, ник и фото меняются в настройках Telegram.", "Вы также можете обратиться в орган по защите данных своей страны."]],
+      ["Что видят другие", ["Если вы пришли по ссылке друга, он видит ваше имя и на сколько вы пополнили баланс.", "Если вы собрали кейс и его одобрили, игроки видят его название и что внутри.", "Режим стримера прячет ник, баланс и другие числа только на вашем экране, чтобы их не увидели зрители."]],
+      ["Что изменится с настоящими платежами", ["Мы будем хранить и платежи с отправленными NFT. Эти данные нужны, чтобы вести аккаунт, отвечать на обращения и находить мошенников.", "До этого здесь появится, кто управляет LootUp, а также сроки хранения, страна серверов и список компаний, которым передаются данные."]],
+      ["Ваши права", ["Вы можете узнать, какие данные о вас есть, исправить их или попросить удалить. Напишите в поддержку с того же аккаунта Telegram.", "Вместе с данными удаляются баланс и предметы. Если очистить данные приложения на устройстве, аккаунт останется.", "Имя, ник и фото меняются в настройках Telegram.", "Вы также можете обратиться в орган по защите данных своей страны."]],
       ["Возраст и изменения", ["Приложение только для взрослых (18+). Если мы узнаем, что им пользуется ребёнок, мы закроем аккаунт и удалим данные.", "Новая редакция публикуется здесь с новой датой."]]],
     tasks: [["Что такое задания", ["Задание это просьба партнёра: подписаться на канал, запустить бота или открыть ссылку. За выполнение начисляются звёзды.", "Каналы, боты и сайты в заданиях принадлежат партнёрам. Они сами отвечают за их содержание.", "Выполнять задания необязательно. Всё остальное в LootUp работает и без них."]],
       ["Безопасность", ["За награду никогда не нужно платить.", "Если задание просит деньги, пароль, код входа в Telegram, seed-фразу или установку файла, не выполняйте его и напишите в поддержку."]],
@@ -1383,7 +1388,7 @@ const DOCS = {
       ['Колесо показывает точный шанс', 'Если там 50%, в среднем удаётся один апгрейд из двух.'],
       ['Приз известен заранее', 'При удаче в ваши предметы попадёт NFT с той моделью и фоном, которые показаны перед апгрейдом. При выводе они могут отличаться, если эту комбинацию уже выводит другой игрок.'],
       ['Как проверить игру', 'До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз.'],
-      ['Чем отличается рабочая версия', 'В этом демо результат определяется на вашем телефоне, а ведущий может задать следующий в меню «Демо». В рабочей версии это должен делать сервер, и так, чтобы игроки могли проверить результат.']]
+      ['Кто определяет результат', 'В Telegram это делает наш сервер. Хеш вы видите до игры, поэтому изменить результат после неё нельзя, и настройки для этого в игре нет ни у кого, в том числе у админов. В демо в браузере результат определяется на устройстве, а ведущий может задать следующий в меню «Демо».']]
   }
 };
 // Models that trade near the floor price, so the offer is honest: a rare model or a black backdrop costs several times more.
@@ -1572,6 +1577,7 @@ const START = () => ({ balance: 2500, gifts: [{ uid: 1, id: 'toybear', num: 4182
    ===================================================================== */
 const COPY = {
   en: {
+    testT: 'Test version', testB: ['Everything works like in the finished game: cases, upgrades, the shop, friends, your own cases and withdrawals. The server decides every result and keeps your balance and items.', 'Payments are test ones. You are not charged, and the Stars, TON and NFTs here are not real. Nothing is sent when a withdrawal is approved.'], svPrices: 'Prices have just changed. Check the setting and tap again', svBuild: 'LootUp is being updated', svBlocked: 'Your account is paused', svGone: 'That is no longer available', svWaiting: 'You already have 3 withdrawals waiting', svOld: 'Open LootUp again from the bot', svNoGroup: 'Withdrawals are closed right now. Your NFTs are back in your items', svDone: 'That is already done. Look in History', svWake: 'The server is waking up. It can take up to a minute.', dBuildT: 'LootUp is being updated', dBuildB: 'Your balance and items are safe. Try again in a minute.', dBlockT: 'Your account is paused', dBlockB: 'Message support to find out why.', dOldT: 'Open LootUp again', dOldB: 'This page has been open for too long. Close it and open the game from the bot.', hGift: 'Added by support', num: '#{n}', outYes: 'approved', outNo: 'returned to your items', outStart: 'Request #{r} is sent. Press Start in the bot to get the answer', gotOk: 'Got it',
     cheapT: 'Cheap', cheapB: 'From 50 Stars. NFTs are rare here, most prizes are Stars', oneT: 'One gift', mixS: 'Mixed', findC: 'Find a case or a gift', findNo: 'No cases found', showAll: 'Show all {n}', sellTg: 'Sell for {n} ★',
     demoLine: 'Demo: test prices and results, no real money or NFTs', demoRes: 'demo result', demoTag: 'Demo result.', demoCard: 'DEMO, test price and result',
     nNft: '{n} NFTs', okSentN: 'Sent. Your request is #{n}', okStart: 'Sent as request #{n}. Press Start in the bot to get the answer', okMany: 'Too many requests. Wait a few minutes', okWaitN: 'Request #{n}. The answer comes to your chat with the bot. Open the link from it, and the case is published.', okToldB: 'The author got the link from the bot. You can also send it yourself.', dayS: '{n} d', ofStars: '{a} of {b}', freeWeek: 'Free once a week', freeHero: 'Free once a week after you top up {n} Stars or an NFT', freeNeed: 'Top up {n} Stars or any NFT', freeHas: 'The free case is yours', freeHasB: 'You can open it once every 7 days.', okNew: 'Not approved yet', okNewB: 'Send the case to support. Nobody can open it before an admin approves it.', okWait: 'Waiting for approval', okWaitB: 'Support will answer in your chat with the bot. Open the link from the answer, and the case is published.', okNo: 'Not approved yet', okNoB: 'Nobody can open this case before an admin approves it.', okDone: 'Approved', okDoneB: 'Send the link back to the author. The case works for everyone who opens this link.', okAsk: 'Checking the case', okAskB: 'This can take up to a minute.', okErr: 'Couldn’t check the case', okErrB: 'Check your connection and try again.', okSend: 'Send for approval', okAgain: 'Send again', okDo: 'Approve (admins only)', okBack: 'Send the link to the author', okMail: 'Please check my case “{c}”:', okTell: 'Your case “{c}” is approved. Open the link to publish it', okCopied: 'The message is copied. Paste it in the chat with support', okLive: 'Your case is approved. Now you can share it', okNotYou: 'Only LootUp admins can approve cases', okInTg: 'Open this link inside Telegram', okOff: 'The server didn’t answer. Try again in a minute', okWaitS: 'waiting', okNoS: 'not approved', lostQ: '{n} NFTs lost', pickMany: 'You can pick up to {n} NFTs at once. If the upgrade fails, you lose all of them.', pickNone: 'Choose an NFT', pickQ: 'Choose {n} NFTs', pickDone: 'Choose {n} NFTs worth {v}', pickMax: 'No more than {n} NFTs', level: 'Level', levelN: 'Level {n}', lvNext: 'Top up {v} more to reach level {n}', lvMax: 'This is the highest level', lvB: 'Your level grows when you top up. Bonuses, wins and sales don’t count.', lvStart: 'Start', lvCase: 'Your own cases', lvUp: 'You are now level {n}', copy: 'Copy', friends: 'Friends', frB: 'You get {p}% in Stars from every top-up made by a friend who joined with your link.', frN: 'Friends', frGot: 'Received', frDep: 'Topped up {v}', frDemo: 'a friend topped up {n}', frName: 'Friend {n}, demo', frInvite: 'Invite a friend', frShare: 'Open NFT cases in the LootUp demo', blogger: 'Blogger code', blRule: 'You can create one code. Use 4 to 12 Latin letters and digits.', mine: 'Your own cases', mineOne: 'Your own case', mineB: 'Build a case from any NFTs. An admin checks it, then you share the link and get {p}% of every opening by other players.', mineLock: 'Opens at level {n}', mineLeft: 'Top up {v} more', mineTop: 'Top up {n} Stars', mineNo: 'Your cases will be here', mineNoB: 'Pick the NFTs, and we’ll work out the price.', mineOther: 'Cases by other players', mineMake: 'Build a case', mineFull: 'You can’t have more than {n} cases', mineShort: '{p}% of every opening', mineRule: 'This is your case. You don’t get {p}% for opening it yourself.', theirRule: 'This case was built by another player.', mineOpens: 'Opened by others', mineDemo: 'a friend opened the case', mineDel: 'Delete', mineDelT: 'Delete “{c}”?', mineDelB: 'The link to this case will stop working.', mineKeep: 'Keep it', mineTell: 'Open my case “{c}” in the LootUp demo', makeT: 'New case', makeB: 'Pick {a} to {b} NFTs. We’ll work out the price and the chances.', mkName: 'Case name', mkColor: 'Colour', mkPrice: 'Case price', mkTop: 'Best prize {v}, chance {p}', mkMin: '{n} picked, at least {a} needed', mkBad: 'The price doesn’t work out with these NFTs. Add a cheaper or a dearer one.', mkSave: 'Save the case', mkSaved: 'Saved. Now send it for approval', topRule: 'Top drops, NFTs worth at least 4 times the case price: {n}.', drops: 'Top drops', drB: 'When someone gets a top drop, the bot posts it in our channel. Real wins only. In this demo the results are test data.', drName: 'Show my name', drNameB: 'If this is off, the channel says “player”', drPost: '{c}, chance {p}', drHidden: 'player', drForced: 'result set in the demo menu', drNo: 'You have no top drops yet', drNoB: 'The post the channel sees will appear here.', drOpen: 'Open the channel', drSoon: 'The channel is connected before launch', toStory: 'Add to story', stT: 'Story card', stSave: 'Save', stLink: 'Copy link', stWait: 'Drawing the card', stSend: 'Share the card', stErr: 'Couldn’t draw the card. Please try again.', stHold: 'Press and hold the picture to save it', stSaved: 'Picture saved', stNote: 'In the live version this opens the Telegram story editor.', stCase: 'Case “{c}”', stUp: 'Upgrade with a {p} chance', stItem: 'My NFT in the LootUp demo', dmWeek: 'Make the free case available now',
@@ -1620,6 +1626,7 @@ const COPY = {
     bootT: 'LootUp didn’t load', bootB: 'Check your connection and try again. Your NFTs are safe.', balance: 'Balance'
   },
   ru: {
+    testT: 'Тестовая версия', testB: ['Всё работает как в готовой игре: кейсы, апгрейд, магазин, друзья, свои кейсы и вывод. Каждый результат определяет сервер, он же хранит ваш баланс и предметы.', 'Платежи тестовые. Деньги не списываются, звёзды, TON и NFT здесь ненастоящие. Когда вывод одобрен, ничего не отправляется.'], svPrices: 'Цены только что изменились. Проверьте и нажмите ещё раз', svBuild: 'LootUp обновляется', svBlocked: 'Ваш аккаунт приостановлен', svGone: 'Это больше недоступно', svWaiting: 'У вас уже 3 заявки на вывод', svOld: 'Откройте LootUp заново из бота', svNoGroup: 'Вывод сейчас закрыт. NFT вернулись в ваши предметы', svDone: 'Это уже сделано. Посмотрите в «Истории»', svWake: 'Сервер просыпается. Это может занять до минуты.', dBuildT: 'LootUp обновляется', dBuildB: 'Ваш баланс и предметы на месте. Попробуйте через минуту.', dBlockT: 'Ваш аккаунт приостановлен', dBlockB: 'Чтобы узнать причину, напишите в поддержку.', dOldT: 'Откройте LootUp заново', dOldB: 'Эта страница открыта слишком долго. Закройте её и откройте игру из бота.', hGift: 'Начислено поддержкой', num: '№{n}', outYes: 'одобрено', outNo: 'вернулось в предметы', outStart: 'Заявка №{r} отправлена. Нажмите «Старт» в боте, чтобы получить ответ', gotOk: 'Понятно',
     cheapT: 'Дешёвые', cheapB: 'От 50 звёзд. NFT здесь редкость, чаще выпадают звёзды', oneT: 'Один подарок', mixS: 'Смешанные', findC: 'Найти кейс или подарок', findNo: 'Ничего не найдено', showAll: 'Показать все {n}', sellTg: 'Продать за {n} ★',
     demoLine: 'Демо: цены и результаты тестовые, без денег и NFT', demoRes: 'демо-результат', demoTag: 'Демо-результат.', demoCard: 'ДЕМО, цена и результат тестовые',
     nNft: '{n} NFT', okSentN: 'Отправлено. Ваше обращение №{n}', okStart: 'Отправлено, обращение №{n}. Нажмите «Старт» в боте, чтобы получить ответ', okMany: 'Слишком много обращений. Подождите несколько минут', okWaitN: 'Обращение №{n}. Ответ придёт в ваш чат с ботом. Откройте ссылку из него, и кейс будет опубликован.', okToldB: 'Автор получил ссылку от бота. Можно отправить её и самому.', dayS: '{n} д', ofStars: '{a} из {b}', freeWeek: 'Бесплатно раз в неделю', freeHero: 'Бесплатно раз в неделю, если пополнить {n} звёзд или NFT', freeNeed: 'Пополните {n} звёзд или любой NFT', freeHas: 'Бесплатный кейс ваш', freeHasB: 'Его можно открывать раз в 7 дней.', okNew: 'Ещё не одобрен', okNewB: 'Отправьте кейс в поддержку. Пока админ его не одобрит, открыть его нельзя.', okWait: 'Ждёт проверки', okWaitB: 'Поддержка ответит в вашем чате с ботом. Откройте ссылку из ответа, и кейс будет опубликован.', okNo: 'Ещё не одобрен', okNoB: 'Пока админ не одобрит этот кейс, открыть его нельзя.', okDone: 'Одобрен', okDoneB: 'Отправьте ссылку автору. Кейс работает у всех, кто откроет эту ссылку.', okAsk: 'Проверяем кейс', okAskB: 'Это может занять до минуты.', okErr: 'Не удалось проверить кейс', okErrB: 'Проверьте интернет и попробуйте ещё раз.', okSend: 'Отправить на проверку', okAgain: 'Отправить ещё раз', okDo: 'Одобрить (только админ)', okBack: 'Отправить ссылку автору', okMail: 'Проверьте, пожалуйста, мой кейс «{c}»:', okTell: 'Ваш кейс «{c}» одобрен. Откройте ссылку, чтобы опубликовать его', okCopied: 'Сообщение скопировано. Вставьте его в чат с поддержкой', okLive: 'Кейс одобрен. Теперь им можно делиться', okNotYou: 'Одобрять кейсы могут только админы LootUp', okInTg: 'Откройте эту ссылку внутри Telegram', okOff: 'Сервер не ответил. Попробуйте через минуту', okWaitS: 'на проверке', okNoS: 'не одобрен', lostQ: 'Потеряно NFT: {n}', pickMany: 'Можно выбрать до {n} NFT сразу. Если апгрейд не удастся, вы потеряете все.', pickNone: 'Выберите NFT', pickQ: 'Выбрать: {n} NFT', pickDone: 'Выбрать {n} NFT на {v}', pickMax: 'Не больше {n} NFT', level: 'Уровень', levelN: 'Уровень {n}', lvNext: 'До уровня {n} осталось пополнить {v}', lvMax: 'Это самый высокий уровень', lvB: 'Уровень растёт, когда вы пополняете баланс. Бонусы, выигрыши и продажи не считаются.', lvStart: 'Начало', lvCase: 'Свои кейсы', lvUp: 'Теперь у вас уровень {n}', copy: 'Копировать', friends: 'Друзья', frB: 'Вы получаете {p}% звёздами с каждого пополнения друга, который пришёл по вашей ссылке.', frN: 'Друзей', frGot: 'Получено', frDep: 'Пополнил на {v}', frDemo: 'друг пополнил на {n}', frName: 'Друг {n}, демо', frInvite: 'Позвать друга', frShare: 'Открывай кейсы с NFT в демо LootUp', blogger: 'Промокод блогера', blRule: 'Код создаётся один раз. От 4 до 12 латинских букв и цифр.', mine: 'Свои кейсы', mineOne: 'Свой кейс', mineB: 'Соберите кейс из любых NFT. Админ его проверит, после этого делитесь ссылкой и получайте {p}% с каждого открытия другими игроками.', mineLock: 'Откроется на уровне {n}', mineLeft: 'Осталось пополнить {v}', mineTop: 'Пополнить на {n} звёзд', mineNo: 'Здесь будут ваши кейсы', mineNoB: 'Выберите NFT, цену мы посчитаем сами.', mineOther: 'Кейсы других игроков', mineMake: 'Собрать кейс', mineFull: 'Больше {n} кейсов создать нельзя', mineShort: '{p}% с каждого открытия', mineRule: 'Это ваш кейс. За свои открытия {p}% не начисляется.', theirRule: 'Этот кейс собрал другой игрок.', mineOpens: 'Открыли другие', mineDemo: 'друг открыл кейс', mineDel: 'Удалить', mineDelT: 'Удалить «{c}»?', mineDelB: 'Ссылка на кейс перестанет работать.', mineKeep: 'Оставить', mineTell: 'Открой мой кейс «{c}» в демо LootUp', makeT: 'Новый кейс', makeB: 'Выберите от {a} до {b} NFT. Цену и шансы мы посчитаем сами.', mkName: 'Название кейса', mkColor: 'Цвет', mkPrice: 'Цена кейса', mkTop: 'Лучший приз {v}, шанс {p}', mkMin: 'Выбрано {n}, нужно хотя бы {a}', mkBad: 'С такими NFT цена не сходится. Добавьте подешевле или подороже.', mkSave: 'Сохранить кейс', mkSaved: 'Сохранено. Теперь отправьте на проверку', topRule: 'Топ-дропов: {n}. Это NFT минимум в 4 раза дороже кейса.', drops: 'Топ-дропы', drB: 'Когда кому-то выпадает топ-дроп, бот пишет об этом в наш канал. Только настоящие выигрыши. В этом демо результаты тестовые.', drName: 'Показывать моё имя', drNameB: 'Если выключено, в канале будет «игрок»', drPost: '{c}, шанс {p}', drHidden: 'игрок', drForced: 'результат выбран в демо-меню', drNo: 'Ваших топ-дропов пока нет', drNoB: 'Здесь появится запись, которую увидит канал.', drOpen: 'Открыть канал', drSoon: 'Канал подключается перед запуском', toStory: 'В сторис', stT: 'Карточка для сторис', stSave: 'Сохранить', stLink: 'Копировать ссылку', stWait: 'Рисуем карточку', stSend: 'Поделиться карточкой', stErr: 'Не получилось нарисовать карточку. Попробуйте ещё раз.', stHold: 'Нажмите на картинку и удерживайте, чтобы сохранить', stSaved: 'Картинка сохранена', stNote: 'В рабочей версии здесь откроется редактор историй Telegram.', stCase: 'Кейс «{c}»', stUp: 'Апгрейд с шансом {p}', stItem: 'Мой NFT в демо LootUp', dmWeek: 'Сделать бесплатный кейс доступным',
@@ -1756,7 +1763,10 @@ function chrome() {
 /* =====================================================================
    4. State and helpers
    ===================================================================== */
-const KEY = 'bantik-demo-2';
+// Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are test ones there.
+// In a browser it stays a demo on this device, with the Demo menu for showing it
+const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'ada3a81a35';
+const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
 /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
 const sha256 = (() => {
   const K = [], H = [], frac = x => (x - Math.floor(x)) * 4294967296 | 0, rot = (x, k) => x >>> k | x << 32 - k;
@@ -1788,7 +1798,7 @@ function draw(k = 1) {
 const TINT = { pearl: [338, 60, 62], red: [354, 78, 52], black: [215, 9, 52], teal: [190, 66, 46], plum: [285, 48, 46], noir: [42, 74, 50], royal: [226, 82, 58] };
 // Names typed by players: letters, digits and a few signs only, so no links and no markup
 const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'LootUp';
-let S = START();
+let S = LIVE ? Object.assign(START(), { balance: 0, gifts: [], uid: 1, outs: [] }) : START();
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && Array.isArray(saved.gifts)) { const fresh = START(); S = Object.assign(S, saved); S.gifts = S.gifts.filter(g => g && GIFTS[g.id]); S.hist = (Array.isArray(S.hist) ? S.hist : []).filter(h => h && h.k !== 'duel'); S.shared = (Array.isArray(S.shared) ? S.shared : []).filter(o => o && o.ok && o.sure); delete S.streak; S.gifts.forEach(g => { if (!Number.isInteger(g.uid)) g.uid = 1e6 + Math.floor(Math.random() * 1e9); if (g.k !== undefined && !(g.k > 0 && g.k < 1e3)) delete g.k; }); if (!(Number.isFinite(S.balance) && S.balance >= 0)) S.balance = 0; S.balance = Math.min(Math.floor(S.balance), 1e9); if (!Number.isInteger(S.uid)) S.uid = 1; S.uid = Math.max(S.uid, 1 + S.gifts.reduce((n, g) => Math.max(n, g.uid), 0)); S.stats = Object.assign(fresh.stats, S.stats); if (!['rnd', 'win', 'lose', 'top'].includes(S.next)) S.next = 'rnd'; if (!(S.dep >= 0) || saved.dep === undefined) S.dep = S.hist.reduce((n, h) => n + (h && h.k === 'top' && h.n > 0 ? Math.floor(h.n / (1 + (h.p || 0) / 100)) : 0), 0); for (const k of ['friends', 'mine', 'shared', 'drops']) if (!Array.isArray(S[k])) S[k] = []; for (const k of ['mine', 'shared']) S[k] = S[k].filter(o => o && Array.isArray(o.ids) && o.ids.every(id => GIFTS[id]) && o.ids.length >= MINE[0]).map(o => Object.assign(o, { name: clean(o.name) })); S.drops = S.drops.filter(x => x && GIFTS[x.id]); if (!Array.isArray(S.q) || S.q.length !== 6) S.q = QUICK.slice(); S.hide = Object.assign(START().hide, S.hide); if (!Array.isArray(S.hist)) S.hist = []; if (!Array.isArray(S.promos)) S.promos = []; if (!Array.isArray(S.sent)) S.sent = []; }
 if (!S.fair || !S.fair.seed) S.fair = freshSeed(); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -1832,6 +1842,12 @@ function loadMine() {
   }
 }
 const refresh = () => { reprice(); setAims(); loadMine(); };
+// Prices the server sends: { usd, date, stars, none }. The server takes the same ones, so both count the same chances
+function takePrices(p) {
+  for (const c of CASES) c.off = false;
+  MARKET.usd = p.usd; MARKET.date = p.date; MARKET.none = p.none; MARKET.live = Object.assign({}, MARKET_SEEN.stars, p.stars);
+  useMarket(MARKET.live, MARKET.none); refresh();
+}
 refresh();
 stack = [{ s: 'boot' }];
 let sheet = null;       // { main, back }
@@ -1890,7 +1906,7 @@ const pics = (id, lk) => {
 const hash = x => { let h = 2166136261; for (const ch of x) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; };
 const look = (id, salt) => { const m = LOOKS[id].split('|'); return [m[hash(id + salt) % m.length], hash(salt + id + 'b') % ORDINARY]; };
 // Today's offer for an upgrade: new every day and after every try, and exactly what a win pays out
-const offer = id => look(id, new Date().toISOString().slice(0, 10) + '#' + S.stats.ups);
+const offer = id => look(id, today() + '#' + S.stats.ups);
 const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small><small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>`;
 const tile = (id, extra = '', cls = '', lk = null, lazy = false) => {
   const src = pics(id, lk)[0], bd = lk && BACKDROPS[lk[1]];
@@ -1973,6 +1989,36 @@ const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); ret
 const priceOf = g => worth(g.id, g.k);
 const newGift = (id, lk, k) => { const g = { uid: S.uid++, id, lk: lk || look(id, String(rnd())) }; if (k && k !== 1) g.k = k; S.gifts.unshift(g); return g; };
 
+// The server: every action goes there and comes back with the result and the player's new data. The page only shows it
+let priceV = '', alive = 0;
+class Refusal extends Error {}
+const ownKeys = ['balance', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by'];
+async function server(act, args = {}, long = 45000) {
+  const body = Object.assign(args, { init: tg.initData, do: act, rid: randHex(8), v: priceV, b: BUILD, day: today() }), end = Date.now() + long;
+  let d; for (;;) { d = await ask(GIFT_API + '/play', Math.min(60000, long), body); if (!d.again || Date.now() > end) break; await wait(2000); }   // the same rid: the server never does one action twice
+  if (d.now) SKEW = d.now - Date.now();
+  if (d.day) DAYKEY = d.day;
+  if (d.view) {
+    for (const k of ownKeys) if (d.view[k] !== undefined) S[k] = d.view[k];
+    S.hist = d.hist || (d.log || []).concat(S.hist).slice(0, 60); alive = Date.now(); if (!d.prices) loadMine(); save();
+  }
+  if (d.prices) { priceV = d.v; takePrices(d.prices); }
+  if (Array.isArray(d.promo)) { for (const k in PROMO) delete PROMO[k]; for (const k of d.promo) PROMO[k] = PROMO_BONUS; }
+  if (d.error) throw new Refusal(d.error);
+  return d.res || {};
+}
+// Why nothing happened, in words
+const whyNot = e => { const k = { prices: 'svPrices', changed: 'svPrices', build: 'svBuild', blocked: 'svBlocked', 'too many': 'okMany', gone: 'svGone', waiting: 'svWaiting', sent: 'nftSent', 'used code': 'promoUsed', 'no code': 'promoNo', 'open it in Telegram': 'svOld', 'gift not found': 'nftNone', burned: 'nftGone', 'no group': 'svNoGroup', 'done already': 'svDone' }[e instanceof Refusal ? e.message : '']; return t(k || 'failT'); };
+// After a refusal the page is drawn again with fresh data
+function refused(e) {
+  Haptic.note('error'); if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) { deadWhy = e.message; dropSheet(); stack = [{ s: 'dead' }]; render(); return; }
+  if (cur().s === 'upgrade') { cur().result ? 0 : syncUpgrade(); renderBar(); } else redraw();
+  syncBalance(); syncMain(); toast(whyNot(e));
+}
+let deadWhy = '';
+// Coming back to the game after a while: withdrawals and gifts from friends may have changed meanwhile
+const sync = async () => { if (!LIVE || busy || !S.me || Date.now() - alive < 5000) return; try { await server('state', {}, 10000); if (!busy && !sheet && ['profile', 'items', 'history', 'friends', 'mine', 'home'].includes(cur().s)) redraw(); if (!busy) syncBalance(); } catch (e) {} };
+
 // Stand-in for a server call: waits, then fails once if the demo switch is on
 async function request(ms = 650) {
   await wait(calm ? 200 : ms);
@@ -2045,9 +2091,14 @@ function syncBalance(to = S.balance) {
   };
   run(t0);
 }
-const left = () => Math.max(0, S.dailyAt + FREE_TIME - Date.now());
+const left = () => Math.max(0, S.dailyAt + FREE_TIME - Date.now() - SKEW);
 const freeOk = () => S.dep >= FREE_DEP || S.sent.length > 0;   // S.sent: the NFTs this player topped up with
 const clock = ms => { const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); return `${d ? t('dayS', { n: d }) + ' ' : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
+
+if (LIVE) {
+  Object.assign(COPY.en, { hOut: 'Withdrawal', demoLine: 'Test version: no real money or NFTs', demoRes: 'result', demoTag: '', demoCard: 'TEST VERSION, no real money or NFTs', frShare: 'Open NFT cases in LootUp', mineTell: 'Open my case “{c}” in LootUp', drB: 'When someone gets a top drop, the bot posts it in our channel. Real wins only.', stNote: 'In the finished version this opens the Telegram story editor.', stItem: 'My NFT in LootUp', valued: 'Price {n}', nftAt: 'Telegram Market price at {d}. This is a test: the NFT stays with you.', nftPart: 'Telegram Market didn’t answer for this model, so the collection’s lowest price counts. This is a test: the NFT stays with you.', nftDown: 'Telegram Market didn’t answer, so this is the lowest price in the collection. This is a test: the NFT stays with you.', topBn: 'Test top-up. The Stars arrive at once, and the NFT stays with you.', nftDemo: 'This is the lowest price in the collection. This is a test: the NFT stays with you.', draft: 'Test version. Stars, TON and NFTs here are not real for now. A lawyer should check this text before launch.', outNote: 'The NFTs leave your items, and an admin checks the request. You get the answer in the bot. This is a test: nothing real is sent.', outDone: 'Request #{r} is sent, the admins will check it', price: 'Price', shopP: 'Shop price', total: 'Total', demo: 'Test', worth: 'Price {n}', shareText: 'My {a} in LootUp, model {b}', topB: 'Test top-up: nothing is charged. The Stars arrive at once.', added: '{n} test Stars added' });
+  Object.assign(COPY.ru, { hOut: 'Вывод', demoLine: 'Тестовая версия: без настоящих денег и NFT', demoRes: 'результат', demoTag: '', demoCard: 'ТЕСТ, без настоящих денег и NFT', frShare: 'Открывай кейсы с NFT в LootUp', mineTell: 'Открой мой кейс «{c}» в LootUp', drB: 'Когда кому-то выпадает топ-дроп, бот пишет об этом в наш канал. Только настоящие выигрыши.', stNote: 'В готовой версии здесь откроется редактор историй Telegram.', stItem: 'Мой NFT в LootUp', valued: 'Цена {n}', nftAt: 'Цена Telegram Market на {d}. Это тест: NFT остаётся у вас.', nftPart: 'Telegram Market не ответил по этой модели, поэтому взят минимум по коллекции. Это тест: NFT остаётся у вас.', nftDown: 'Telegram Market не ответил, поэтому взята минимальная цена коллекции. Это тест: NFT остаётся у вас.', topBn: 'Тестовое пополнение. Звёзды придут сразу, а NFT останется у вас.', nftDemo: 'Это минимальная цена в коллекции. Это тест: NFT остаётся у вас.', draft: 'Тестовая версия. Сейчас звёзды, TON и NFT здесь ненастоящие. Перед запуском текст должен проверить юрист.', outNote: 'NFT исчезнут из ваших предметов, а заявку проверит админ. Ответ придёт в бота. Это тест: ничего настоящего не отправляется.', outDone: 'Заявка №{r} отправлена, админы её проверят', price: 'Цена', shopP: 'Цена в магазине', total: 'Сумма', demo: 'Тест', worth: 'Цена {n}', shareText: 'Мой {a} в LootUp, модель {b}', topB: 'Тестовое пополнение: деньги не списываются. Звёзды придут сразу.', added: 'Начислено тестовых звёзд: {n}' });
+}
 
 /* =====================================================================
    5. Navigation
@@ -2175,7 +2226,7 @@ const VIEWS = {
     <div class="slots">${'<div class="sk" style="height:140px"></div>'.repeat(2)}</div>
     <div class="chips" style="margin-top:16px">${'<div class="sk" style="height:50px"></div>'.repeat(6)}</div></div>`,
 
-  dead: () => `<div class="full">${logo()}<h1>${t('bootT')}</h1><p>${t('bootB')}</p></div>`,
+  dead: () => { const k = { build: 'dBuild', blocked: 'dBlock', 'open it in Telegram': 'dOld' }[deadWhy]; return `<div class="full">${logo()}<h1>${t(k ? k + 'T' : 'bootT')}</h1><p>${t(k ? k + 'B' : 'bootB')}</p></div>`; },
 
   minor: () => `<div class="full">${logo()}<h1>${t('minT')}</h1><p>${t('minB')}</p></div>`,
 
@@ -2210,7 +2261,7 @@ const VIEWS = {
     ${c.player ? okBox(c) : ''}
     ${c.price ? '' : freeBox()}
     ${c.mine ? `<div class="${isLive(c) ? 'two' : ''}" style="margin-top:14px">${isLive(c) ? `<button class="pill q" data-a="mineShare" data-v="${c.id}">${t('share')}</button>` : ''}<button class="pill q" data-a="mineDel" data-v="${c.id}" ${isLive(c) ? '' : 'style="width:100%"'}>${t('mineDel')}</button></div>
-    ${!isLive(c) ? '' : `<div class="facts"><div><small>${t('mineOpens')}</small><b>${nf(c.o.opens || 0)}</b></div><div><small>${t('frGot')}</small><b>${own(val(c.o.got || 0))}</b></div></div>${demoBtn('mineDemo', t('mineDemo'))}`}` : ''}
+    ${!isLive(c) ? '' : `<div class="facts"><div><small>${t('mineOpens')}</small><b>${nf(c.o.opens || 0)}</b></div><div><small>${t('frGot')}</small><b>${own(val(c.o.got || 0))}</b></div></div>${LIVE ? '' : demoBtn('mineDemo', t('mineDemo'))}`}` : ''}
     <section class="sec"><h2>${t('inside')}</h2><div class="odds">${c.prizes.slice().sort((a, b) => b.v - a.v).map(cell(jackpots(c).length)).join('')}</div></section>`;
   },
 
@@ -2308,7 +2359,7 @@ const VIEWS = {
     ${linkBox(refLink())}
     <div class="facts"><div><small>${t('frN')}</small><b>${nf(S.friends.length)}</b></div><div><small>${t('frGot')}</small><b>${own(val(got))}</b></div></div>
     ${S.friends.length ? `<div class="hs">${S.friends.map(f => `<div class="hs-i"><span class="ava sm">${ico('i-me')}</span><div><b>${esc(f.n)}</b><small>${t('frDep', { v: nf(f.dep) })}</small></div><span class="hs-n">${own(`<b class="v">+${nf(f.got)} ${STAR}</b>`)}</span></div>`).join('')}</div>` : ''}
-    ${demoBtn('friendDemo', t('frDemo', { n: nf(1000) }))}`;
+    ${LIVE ? '' : demoBtn('friendDemo', t('frDemo', { n: nf(1000) }))}`;
   },
 
 
@@ -2368,7 +2419,7 @@ const cell = tops => (x, i, all) => { const mixed = all.some(o => o.id && o.id !
 const esc = x => x.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
 const match = (id, q) => !q || GIFTS[id].en.toLowerCase().replace(/’/g, "'").includes(q.trim().toLowerCase().replace(/’/g, "'"));
 // A withdrawal usually takes about a day, so it stays "in progress" for that long
-const pending24 = h => Date.now() - h.t < DAY;
+const pending24 = h => LIVE ? h.st === 'wait' : Date.now() - h.t < DAY;
 const outTime = () => `<p class="outt">${ico('i-clock')}${t('outTime')}</p>`;
 // What an NFT in the player's items is worth: exactly what selling it pays
 const worthOf = priceOf;   // the shown price and the selling price are the same
@@ -2388,7 +2439,7 @@ function histRow(h, i) {
     : h.k === 'up' ? [t(h.won ? 'winT' : 'loseT'), h.won ? nft(h.to) : h.q > 1 ? t('lostQ', { n: h.q }) : h.from ? t('lostN', { n: nft(h.from) }) : t('onlyS')]
     : h.k === 'sell' ? [t('hSell'), nft(id)] : h.k === 'all' ? [t('hSell'), t('hAll', { n: nf(h.q) })]
     : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'TON' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
-    : [t('hOut'), nft(id) + (pending24(h) ? `, ${t('outWait')}` : '')];
+    : h.k === 'gift' ? [t('hGift'), t('support')] : [t('hOut') + (h.n0 ? ` ${t('num', { n: h.n0 })}` : ''), nft(id) + (pending24(h) ? `, ${t('outWait')}` : h.st ? `, ${t(h.st === 'ok' ? 'outYes' : 'outNo')}` : '')];
   const at = new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(h.t);
   const game = h.k === 'case' || h.k === 'up', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
   return `<${tag} class="hs-i ${h.k === 'up' && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}</small></div>
@@ -2397,13 +2448,22 @@ function histRow(h, i) {
 // The model on sale changes after every purchase, so the buyer sees exactly what they get
 const onSale = id => look(id, MARKET.date + '#shop' + S.uid);
 const shopHtml = q => { const ids = ORDER.filter(id => match(id, q)); return ids.length ? ids.map(id => `<button class="opt" data-a="buy" data-v="${id}">${tile(id, '', '', onSale(id), true)}<b>${GIFTS[id].en}</b><small>${val(GIFTS[id].full)}</small></button>`).join('') : `<p class="none" style="grid-column:1/-1">${t('noFind')}</p>`; };
+// The server sells. The button is locked meanwhile, so one tap is one sale
+async function sellNow(uids, all) {
+  if (busy || !uids.length) return;
+  setBusy(true); if (Main.cfg) Main.set({ ...Main.cfg, busy: true, side: null });
+  let d; try { d = await server('sell', { uids, all: !!all }); } catch (e) { setBusy(false); dropSheet(); return refused(e); }
+  setBusy(false); batch = []; const at = cur(); dropSheet();
+  if (at.s === 'case') { syncMain(); syncBack(); } else render();
+  syncBalance(); Haptic.note('success'); toast(t('sold', { n: nf(d.n) }));
+}
 function buySheet(id) {
   const d = GIFTS[id], lk = onSale(id), cost = d.full, short = cost - S.balance;
   openSheet(`<div class="prize" style="--pg:${BACKDROPS[lk[1]][1]}">${tile(id, '', '', lk)}<h2>${d.en}</h2>${lookHtml(lk)}<p>${t('shopP')}: ${val(cost)}</p><p>${t('backP', { n: val(d.v) })}</p></div>`,
     short > 0 ? { text: S.hide.bal ? t('topup') : t('need', { n: nf(short) }), on: () => topupSheet(short) } : { text: t('buyFor', { n: nf(cost) }), on: async () => {
       setBusy(true); Main.set({ text: t('buyFor', { n: nf(cost) }), busy: true });
-      try { await request(); } catch (err) { setBusy(false); Haptic.note('error'); buySheet(id); toast(t('failT')); return; }
-      S.balance -= cost; newGift(id, lk); log('buy', { id, lk, n: -cost }); save(); setBusy(false);
+      try { if (LIVE) await server('buy', { id }); else await request(); } catch (err) { setBusy(false); if (LIVE) { dropSheet(); return refused(err); } Haptic.note('error'); buySheet(id); toast(t('failT')); return; }
+      if (!LIVE) { S.balance -= cost; newGift(id, lk); log('buy', { id, lk, n: -cost }); save(); } setBusy(false);
       const y = $('#screen').scrollTop, q = $('#shopFind').value; dropSheet(); render(); $('#shopFind').value = q; $('#goods').innerHTML = shopHtml(q); $('#screen').scrollTop = y;
       syncBalance(); Haptic.note('success'); toast(t('bought', { n: d.en }));
     } });
@@ -2412,11 +2472,18 @@ function withdrawSheet(ids = cur().sel) {
   const n = ids.length; if (!n) return;
   openSheet(`<h2>${t('outT', { n })}</h2><p>${t('outNote')}</p><p class="warn" style="margin:14px 0 0">${t('outWarn')}</p>${outTime()}`, { text: t('outGo'), on: async () => {
     setBusy(true); Main.set({ text: t('outGo'), busy: true });
-    try { await request(); } catch (err) { setBusy(false); Haptic.note('error'); withdrawSheet(ids); toast(t('failT')); return; }
-    for (const uid of ids) { const g = giftBy(uid); log('out', { id: g.id, lk: g.lk, n: 0 }); }
-    S.gifts = S.gifts.filter(g => !ids.includes(g.uid)); save(); setBusy(false);
-    dropSheet(); render(); Haptic.note('success'); toast(t('outDone', { n }));
+    let told = null; if (LIVE) await askWrite();
+    try { if (LIVE) told = await server('out', { uids: ids }, 60000); else await request(); } catch (err) { setBusy(false); if (LIVE) { dropSheet(); if (cur().sel) cur().sel = []; return refused(err); } Haptic.note('error'); withdrawSheet(ids); toast(t('failT')); return; }
+    if (!LIVE) { for (const uid of ids) { const g = giftBy(uid); log('out', { id: g.id, lk: g.lk, n: 0 }); }
+      S.gifts = S.gifts.filter(g => !ids.includes(g.uid)); save(); } setBusy(false);
+    if (cur().sel) cur().sel = [];
+    dropSheet(); render(); Haptic.note('success'); toast(t(told && !told.chat ? 'outStart' : 'outDone', { n, r: told && told.n }));
   } });
+}
+// So that the bot can write to the player about a withdrawal or a case
+async function askWrite() {
+  const user = tg.initDataUnsafe && tg.initDataUnsafe.user || {};
+  if (!user.allows_write_to_pm && ver('6.9') && tg.requestWriteAccess) await Promise.race([new Promise(ok => { try { tg.requestWriteAccess(ok); } catch (e) { ok(false); } }), wait(60000)]);
 }
 function openSupport() {
   if (!SUPPORT_LINK) return toast(t('supDemo'));
@@ -2426,7 +2493,7 @@ const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e =>
 
 const MAIN = {
   boot: () => null,
-  dead: () => ({ text: t('retry'), on: boot }),
+  dead: () => deadWhy === 'blocked' ? { text: t('supBtn'), on: openSupport } : deadWhy === 'open it in Telegram' ? { text: t('close'), on: () => tg.close() } : { text: t('retry'), on: deadWhy === 'build' ? () => location.replace(location.pathname + '?r=' + Date.now() + location.hash) : boot },
   home: () => null,
   profile: () => null,
   topup: () => topMain(),
@@ -2443,6 +2510,7 @@ const MAIN = {
     const up = k => S.hide.btn ? BLANK : t(k);
     if (e.result) return e.result.won || S.gifts.length || S.balance ? { text: up(e.result.won ? 'upAgain' : 'again'), label: t('upgrade'), on: nextTry, chrome: true } : { text: t('topup'), on: () => openTab('topup'), chrome: true };
     const u = calc(e);
+    if (!u.stake && !S.gifts.length && !S.balance) return { text: t('topup'), on: () => openTab('topup'), chrome: true };
     if (!u.stake) return { text: t('pickFirst'), off: true, chrome: true };
     if (!u.target) return { text: up('upgrade'), label: t('upgrade'), off: true, chrome: true };
     if (u.chance < MIN_CHANCE && e.lock) return { text: t('low'), off: true };
@@ -2488,26 +2556,34 @@ async function openCase() {
   Main.set({ text: name(c), busy: true });
   $('#skb button').disabled = false; $('#skb').classList.add('on');
   stage.classList.add('wait');
-  try { await request(300); } catch (err) {
-    stage.classList.remove('wait'); $('#skb').classList.remove('on'); e.failed = true; setBusy(false);
-    Haptic.note('error'); showErr(t('errCase')); syncMain(); return;
+  let told = null;
+  try { if (LIVE) told = await server('open', c.player ? { code: codeOf(c.o), sign: c.o.ok, n: many } : { id: c.id, n: many }); else await request(300); } catch (err) {
+    stage.classList.remove('wait'); $('#skb').classList.remove('on'); setBusy(false); if (LIVE && err instanceof Refusal && err.message !== 'x') return refused(err);
+    e.failed = true; Haptic.note('error'); showErr(t('errCase')); syncMain(); return;
   }
   stage.classList.remove('wait');
 
   // Result is settled and saved first, the animation only shows it
-  const side = c.prizes.filter(x => c.price ? (S.next === 'win') === (x.v > c.price) : (S.next === 'win') === !!x.id);
-  const proofs = S.next === 'rnd' ? draw(many) : [], star = Math.floor(rnd() * many);
-  const wons = Array.from({ length: many }, (_, i) => proofs.length ? drawFrom(c, proofs[i].x * 100) : S.next === 'top' ? (i === star ? jackpots(c)[Math.floor(rnd() * jackpots(c).length)] : drawFrom(c)) : side[Math.floor(rnd() * side.length)]);
-  const coins = wons.reduce((n, x) => n + (x.id ? 0 : x.v), 0), gots = wons.map((x, i) => {
-    const g = x.id ? newGift(x.id, x.lk, x.k) : null; if (g) { best(x.id, x.v); preload(x.id, g.lk); }
-    if (c.price && !c.player && jackpots(c).includes(x) && g) { S.drops.unshift({ id: x.id, lk: g.lk, v: x.v, c: c.id, p: x.p, t: Date.now(), f: S.next !== 'rnd' }); S.drops.length = Math.min(S.drops.length, 20); }
-    log('case', { c: c.id, id: x.id, lk: g && g.lk, v: x.v, n: (x.id ? 0 : x.v) - c.price, f: proofs[i] || 0 });
-    return g;
-  });
-  S.balance += coins - cost;
-  if (!c.price) S.dailyAt = Date.now();
-  S.stats.cases += many;
-  save(); syncBalance(S.balance - coins);
+  let wons, gots;
+  if (told) {
+    wons = told.w.map(k => c.prizes[k]); gots = told.g.map(uid => uid ? giftBy(uid) : null);
+    wons.forEach((x, k) => { if (gots[k]) preload(x.id, gots[k].lk); });
+    syncBalance(S.balance - wons.reduce((n, x) => n + (x.id ? 0 : x.v), 0));
+  } else {
+    const side = c.prizes.filter(x => c.price ? (S.next === 'win') === (x.v > c.price) : (S.next === 'win') === !!x.id);
+    const proofs = S.next === 'rnd' ? draw(many) : [], star = Math.floor(rnd() * many);
+    wons = Array.from({ length: many }, (_, i) => proofs.length ? drawFrom(c, proofs[i].x * 100) : S.next === 'top' ? (i === star ? jackpots(c)[Math.floor(rnd() * jackpots(c).length)] : drawFrom(c)) : side[Math.floor(rnd() * side.length)]);
+    const coins = wons.reduce((n, x) => n + (x.id ? 0 : x.v), 0); gots = wons.map((x, i) => {
+      const g = x.id ? newGift(x.id, x.lk, x.k) : null; if (g) { best(x.id, x.v); preload(x.id, g.lk); }
+      if (c.price && !c.player && jackpots(c).includes(x) && g) { S.drops.unshift({ id: x.id, lk: g.lk, v: x.v, c: c.id, p: x.p, t: Date.now(), f: S.next !== 'rnd' }); S.drops.length = Math.min(S.drops.length, 20); }
+      log('case', { c: c.id, id: x.id, lk: g && g.lk, v: x.v, n: (x.id ? 0 : x.v) - c.price, f: proofs[i] || 0 });
+      return g;
+    });
+    S.balance += coins - cost;
+    if (!c.price) S.dailyAt = Date.now();
+    S.stats.cases += many;
+    save(); syncBalance(S.balance - coins);
+  }
 
   const won = wons[0], got = gots[0], id = won.id;
   stage.classList.toggle('many', many > 1);
@@ -2705,19 +2781,27 @@ async function addStars() {
   const plus = gain(); if (!plus) return;
   if (document.activeElement) document.activeElement.blur();
   setBusy(true); Main.set({ text: topMain().text, busy: true });
-  await wait(600);
   const lvl = level(); for (const k in GOAL) seenGoal[k] = GOAL[k]();
+  if (LIVE) {
+    let d; try { d = await server('top', { by: pay.by, amt: pay.by === 'nft' ? 1 : paid(), code: pay.code, slug: pay.by === 'nft' ? pay.nft.slug : undefined, want: plus }, 60000); } catch (e) { setBusy(false); if (e.message === 'used code' || e.message === 'no code') pay.code = ''; dropSheet(); return refused(e); }
+    if (pay.by === 'nft') { pay.nft = null; pay.link = ''; } pay.code = ''; topped(d.n, lvl); return;
+  }
+  await wait(600);
   S.dep += base();
   S.balance += plus; log('top', { by: pay.by, n: plus, p: PROMO[pay.code] || 0, id: pay.by === 'nft' ? pay.nft.id : undefined, num: pay.by === 'nft' ? pay.nft.num : undefined });
   if (pay.by === 'nft') { S.sent.push(pay.nft.slug); pay.nft = null; pay.link = ''; }
   if (pay.code) { S.promos.push(pay.code); pay.code = ''; }
-  save(); setBusy(false);
+  save(); topped(plus, lvl);
+}
+function topped(plus, lvl) {
+  setBusy(false);
   dropSheet(); syncBack(); syncBalance();
   if (cur().s === 'upgrade') syncUpgrade(); else if (['topup', 'mine', 'profile', 'level', 'home', 'case'].includes(cur().s)) redraw();
   syncMain(); Haptic.note('success'); toast(t('added', { n: nf(plus) }) + (level() > lvl ? '. ' + t('lvUp', { n: level() }) : ''));
 }
 const langSeg = () => `<div class="seg">${[['en', 'English'], ['ru', 'Русский']].map(([v, l]) => `<button class="${v === S.lang ? 'on' : ''}" aria-pressed="${v === S.lang}" data-a="lang" data-v="${v}">${l}</button>`).join('')}</div>`;
 function demoSheet() {
+  if (LIVE) return openSheet(`<h2>${t('testT')}</h2>${t('testB').map(x => `<p class="tst">${x}</p>`).join('')}`, { text: t('gotOk'), on: closeSheet });
   const seg = (a, opts, on) => `<div class="seg">${opts.map(([v, l]) => `<button class="${v === on ? 'on' : ''}" aria-pressed="${v === on}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
   openSheet(`<h2>${t('demoT')}</h2><p>${t('demoB')}</p>
     <div class="set"><b>${t('lang')}</b>${langSeg()}</div>
@@ -2844,22 +2928,26 @@ async function spinUpgrade() {
   $('#screen').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   $('#up').classList.add('locked');
   skipButton(true);
-  try { await request(S.fast ? 200 : 250); } catch (err) {
-    e.failed = true; $('#up').classList.remove('locked'); setBusy(false);
+  const stars = e.stars, aim = aimOf(u.target), to = aim.id, deal = aimLook(aim); let told = null;
+  try { if (LIVE) told = await server('upgrade', { uids: e.uids, stars, ch: e.ch, mul: e.mul, lock: e.lock, target: u.target, chance: u.chance }); else await request(S.fast ? 200 : 250); } catch (err) {
+    $('#up').classList.remove('locked'); setBusy(false); if (LIVE && err instanceof Refusal && err.message !== 'x') return refused(err);
+    e.failed = true;
     Haptic.note('error'); showErr(t('errUp')); syncMain(); return;
   }
   // The roll is the needle position: 0 at the bottom, 100 at the top, and a win is below the chance
-  const proof = S.next === 'rnd' ? draw()[0] : 0;
-  let roll = proof ? proof.x * 100 : 0;
-  if (S.next === 'win' || S.next === 'top') roll = u.chance * (.1 + rnd() * .8);
-  if (S.next === 'lose') roll = u.chance + (100 - u.chance) * (.1 + rnd() * .8);
-  const won = roll < u.chance, stars = e.stars, aim = aimOf(u.target), to = aim.id, deal = aimLook(aim);
+  const proof = told ? null : S.next === 'rnd' ? draw()[0] : 0;
+  let roll = told ? told.roll : proof ? proof.x * 100 : 0;
+  if (!told && (S.next === 'win' || S.next === 'top')) roll = u.chance * (.1 + rnd() * .8);
+  if (!told && S.next === 'lose') roll = u.chance + (100 - u.chance) * (.1 + rnd() * .8);
+  const won = told ? told.won : roll < u.chance; let got = null;
+  if (told) { got = won ? giftBy(told.uid) : null; if (got) preload(to, got.lk); } else {
   S.gifts = S.gifts.filter(g => !e.uids.includes(g.uid));
   S.balance -= stars;
-  const got = won ? newGift(to, deal, aim.k) : null;
+  got = won ? newGift(to, deal, aim.k) : null;
   S.stats.ups++;
   if (got) { S.stats.wins++; best(to, aim.v); preload(to, got.lk); }
   log('up', { won, from: u.g ? u.g.id : null, q: u.gs.length, id: won ? to : u.g ? u.g.id : null, to, lk: won ? got.lk : u.g ? u.g.lk : null, n: -stars, ch: u.chance, f: proof });
+  }
   save(); syncBalance();
 
   const begin = needleAt % 360, end = 360 * (S.fast ? 3 : 8) + 180 + (rnd() < .5 ? 1 : -1) * (won ? roll : Math.max(roll, u.chance + .6, 1)) * 1.8, needle = $('#needle');
@@ -2941,10 +3029,10 @@ function okMain(c) {
 const redrawCase = id => { loadMine(); if (cur().s === 'case' && cur().id === id && !busy && !sheet) redraw(); else if (cur().s === 'mine' && !sheet) redraw(); };
 // The case goes to the admins through the bot and gets a number, the answer comes to the player's chat with the bot. Without the server the player sends the message to support
 async function sendCase(c) {
-  const code = codeOf(c.o), user = inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}; if (busy) return;
+  const code = codeOf(c.o); if (busy) return;
   if (GIFT_API && inTG && tg.initData) {
     setBusy(true); Main.set({ text: t('okSend'), busy: true });
-    if (!user.allows_write_to_pm && ver('6.9') && tg.requestWriteAccess) await Promise.race([new Promise(ok => { try { tg.requestWriteAccess(ok); } catch (e) { ok(false); } }), wait(60000)]);   // so that the bot can answer
+    await askWrite();
     const end = Date.now() + 90000, d = await askMarket('/case', () => Date.now() < end, { init: tg.initData, c: code, ask: true }); setBusy(false);
     if (d.sent) {
       c.o.sent = Date.now(); c.o.n = +d.number || 0; save(); redrawCase(c.id); syncMain(); Haptic.note('success'); toast(t(d.chat ? 'okSentN' : 'okStart', { n: c.o.n }));
@@ -2976,8 +3064,13 @@ async function checkCase(o) {
   } else if (d.ok === false) o.ok = ''; else checkFail = o.id;
   save(); redrawCase(o.id); syncMain();
 }
-function saveMine() {
-  const e = cur(); if (!e.odds) return;
+async function saveMine() {
+  const e = cur(); if (!e.odds || busy) return;
+  if (LIVE) {
+    setBusy(true); Main.set({ text: t('mkSave'), busy: true });
+    let d; try { d = await server('make', { name: e.name, box: e.box, ids: e.ids }); } catch (err) { setBusy(false); return refused(err); }
+    setBusy(false); Haptic.note('success'); stack = [{ s: 'home' }, { s: 'mine' }, { s: 'case', id: d.id }]; dropSheet(); render(true); toast(t('mkSaved')); return;
+  }
   const o = { id: 'my' + S.uid++, name: clean(e.name), box: e.box, ids: e.ids.slice(), opens: 0, got: 0, t: Date.now() };
   S.mine.unshift(o); save(); loadMine(); Haptic.note('success');
   stack = [{ s: 'home' }, { s: 'mine' }, { s: 'case', id: o.id }]; dropSheet(); render(true); toast(t('mkSaved'));
@@ -3058,8 +3151,8 @@ const DO = {
   proof: i => proofSheet(S.hist[+i]),
   copyProof: i => { const p = S.hist[+i].f; copy(`seed: ${p.s}\nhash: ${p.h}\nclient: ${p.c}\ngame: ${p.n}\nnumber: ${(p.x * 100).toFixed(4)}`); toast(t('copied2')); },
   toggle: k => { S[k] = !S[k]; save(); if (k === 'calm') setCalm(); $(`.sw[data-v="${k}"]`).setAttribute('aria-checked', S[k]); if (k === 'sound') { Sound.wake(); setTimeout(() => Sound.win(), 60); } else Haptic.tap('medium'); },
-  client: () => { const el = $('#client'), v = el.value.trim(); if (!v) { el.focus(); return; } S.fair.client = v; save(); el.blur(); Haptic.note('success'); toast(t('savedB')); },
-  page: v => go(v === 'withdraw' ? { s: v, sel: [] } : { s: v }),
+  client: async () => { const el = $('#client'), v = el.value.trim(); if (!v || busy) { el.focus(); return; } if (LIVE) { try { await server('client', { text: v }); } catch (e) { return refused(e); } } S.fair.client = v; save(); el.blur(); Haptic.note('success'); toast(t('savedB')); },
+  page: v => { go(v === 'withdraw' ? { s: v, sel: [] } : { s: v }); sync(); },
   doc: d => go({ s: 'doc', d }),
   buy: buySheet,
   mark: uid => { const e = cur(), id = +uid, on = !e.sel.includes(id), b = $(`.tick[data-v="${id}"]`); e.sel = on ? e.sel.concat(id) : e.sel.filter(x => x !== id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); syncMain(); },
@@ -3080,7 +3173,7 @@ const DO = {
   },
   mkBox: v => { cur().box = v; document.querySelectorAll('.sws button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); syncMake(); },
   mineShare: id => { const c = caseBy(id); if (c) shareText(t('mineTell', { c: name(c) }), caseLink(c.o)); },
-  mineDel: id => { const c = caseBy(id); if (!c) return; openSheet(`<h2>${t('mineDelT', { c: esc(name(c)) })}</h2><p>${t('mineDelB')}</p><button class="pill q" style="width:100%;margin-top:16px" data-a="closeSheet">${t('mineKeep')}</button>`, { text: t('mineDel'), on: () => { S.mine = S.mine.filter(o => o.id !== id); save(); loadMine(); dropSheet(); stack = [{ s: 'home' }, { s: 'mine' }]; render(true); } }); },
+  mineDel: id => { const c = caseBy(id); if (!c) return; openSheet(`<h2>${t('mineDelT', { c: esc(name(c)) })}</h2><p>${t('mineDelB')}</p><button class="pill q" style="width:100%;margin-top:16px" data-a="closeSheet">${t('mineKeep')}</button>`, { text: t('mineDel'), on: async () => { if (LIVE) { if (busy) return; setBusy(true); try { await server('unmake', { id }); } catch (e) { setBusy(false); dropSheet(); return refused(e); } setBusy(false); } S.mine = S.mine.filter(o => o.id !== id); save(); loadMine(); dropSheet(); stack = [{ s: 'home' }, { s: 'mine' }]; render(true); } }); },
   mineDemo: () => { const c = caseBy(cur().id), got = Math.max(1, Math.floor(c.price * AUTHOR_RATE)); c.o.opens = (c.o.opens || 0) + 1; c.o.got = (c.o.got || 0) + got; credit('author', got, name(c)); redraw(); toast(t('added', { n: nf(got) })); },
   openName: () => { S.openName = !S.openName; save(); redraw(); Haptic.tap('medium'); },
   dropStory: i => { const x = S.drops[+i], c = x && caseBy(x.c); if (x) storySheet({ id: x.id, lk: x.lk, v: x.v, line: t('stCase', { c: c ? name(c) : t('cases') }) }); },
@@ -3113,12 +3206,14 @@ const DO = {
     const n = S.gifts.length, total = allSum(); if (!n) return;
     openSheet(`<h2>${t('sellAllT', { n: nf(n) })}</h2><p>${t('sellAllB', { n: val(total), p: Math.round(SELL_RATE * 100) })}</p>
       <button class="pill q" style="width:100%;margin-top:16px" data-a="closeSheet">${t('keepAll')}</button>`, { text: t('sellAllBtn', { n: nf(total) }), on: () => {
+      if (LIVE) return sellNow(S.gifts.map(g => g.uid), true);
       S.gifts = []; S.balance += total; log('all', { q: n, n: total }); save();
       dropSheet(); render(); syncBalance(); Haptic.note('success'); toast(t('sold', { n: nf(total) }));
     } });
   },
   count: v => { const e = cur(); e.n = +v; document.querySelectorAll('.cnt button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); syncMain(); },
   sellBatch: () => {
+    if (LIVE) return sellNow(batch.slice());
     const list = batch.map(giftBy).filter(Boolean); let sum = 0;
     for (const g of list) { const got = worthOf(g); sum += got; log('sell', { id: g.id, lk: g.lk, n: got }); }
     S.gifts = S.gifts.filter(g => !batch.includes(g.uid)); batch = []; S.balance += sum; save();
@@ -3128,6 +3223,7 @@ const DO = {
   outOne: uid => withdrawSheet([+uid]),
   sell: uid => {
     const g = giftBy(+uid); if (!g) return;
+    if (LIVE) return sellNow([+uid]);
     const got = worthOf(g);
     S.gifts = S.gifts.filter(x => x !== g); S.balance += got; log('sell', { id: g.id, lk: g.lk, n: got }); save();
     dropSheet(); render(); syncBalance(); Haptic.note('success'); toast(t('sold', { n: nf(got) }));
@@ -3171,7 +3267,7 @@ document.addEventListener('click', ev => {
   DO[b.dataset.a](b.dataset.v);
 });
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => Sound.wake(), { passive: true, capture: true });   // iPhones only accept the end of a tap
-document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.rest(); else if (Sound.ac) Sound.wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.rest(); else { if (Sound.ac) Sound.wake(); sync(); } });
 document.addEventListener('input', ev => {
   if (ev.target.id === 'nftLink') { setLink(ev.target.value); return; }
   if (ev.target.id === 'find') { homeQ = ev.target.value; $('#caseList').innerHTML = caseList(); art(); return; }
@@ -3289,7 +3385,7 @@ function usePrices() {
 // r_ is a friend's link, c_ a player's case nobody has approved yet, k_ an approved one
 function openLink() {
   const p = String(inTG && tg.initDataUnsafe && tg.initDataUnsafe.start_param || new URLSearchParams(location.search).get('startapp') || '').slice(0, 512);
-  if (/^r_\w{1,20}$/.test(p)) { if (!S.by && p.slice(2) !== meId()) { S.by = p.slice(2); save(); } return null; }
+  if (/^r_\w{1,20}$/.test(p)) { if (LIVE) return null; if (!S.by && p.slice(2) !== meId()) { S.by = p.slice(2); save(); } return null; }
   if (!/^c_|^k_[\w-]{16}_/.test(p)) return null;
   const ok = p[0] === 'k' ? p.slice(2, 18) : '', code = ok ? 'c_' + p.slice(19) : p, o = readCase(code); if (!o) return null;
   let to = S.mine.find(x => codeOf(x) === code) || S.shared.find(x => x.id === o.id);
@@ -3324,10 +3420,17 @@ addEventListener('resize', () => { fitScreen(); fitStage(); placeMain(); });
 async function boot(restarted) {
   for (const g of S.gifts) if (!Array.isArray(g.lk) || !BACKDROPS[g.lk[1]]) g.lk = look(g.id, String(g.uid));
   dropSheet(); busy = false; stack = [{ s: 'boot' }]; render();
-  const live = livePrices();
-  try { await request(); } catch (e) { stack = [{ s: 'dead' }]; render(); Haptic.note('error'); return; }
-  await Promise.race([live, wait(1500)]);
-  usePrices();
+  if (LIVE) {
+    // A free server sleeps when nobody plays and needs up to a minute to wake up
+    const slow = setTimeout(() => { const el = $('#screen > div'); if (cur().s === 'boot' && el) el.insertAdjacentHTML('beforeend', `<p class="wake" role="status">${t('svWake')}</p>`); }, 5000);
+    try { await server('state', {}, 100000); deadWhy = ''; } catch (e) { clearTimeout(slow); deadWhy = e.message; stack = [{ s: 'dead' }]; render(); Haptic.note('error'); return; }
+    clearTimeout(slow); shownBalance = S.balance;
+  } else {
+    const live = livePrices();
+    try { await request(); } catch (e) { stack = [{ s: 'dead' }]; render(); Haptic.note('error'); return; }
+    await Promise.race([live, wait(1500)]);
+    usePrices();
+  }
   S.mine.forEach(o => checkCase(o));
   lastUp = null; stack = restarted === true ? [upEntry(null)] : openLink() || [upEntry(null)]; render(true); syncMain();
   if (restarted === true) toast(t('resetDone'));
