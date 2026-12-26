@@ -12,14 +12,14 @@ HELLO = ('open.jpg', {
     'ru': ('Открыл. Улучшил. Похвастался.', '125 коллекций NFT. Все призы и шансы видны до открытия кейса.', 'Кнопка «Играть» слева внизу всегда открывает игру. Есть вопрос? Напишите сюда, поддержка ответит в этом чате.', 'Играть')})
 POSTS = [
     ('open.jpg', {
-        'en': ('What’s in the trunk?', 'A rare NFT, a simple one or a handful of BRPC. All prizes and chances are written on the case.', 'One tap, and you know.', 'Open a case'),
-        'ru': ('Что в сундуке?', 'Редкий NFT, NFT попроще или горсть BRPC. Все призы и шансы написаны на кейсе.', 'Один тап, и узнаете.', 'Открыть кейс')}),
+        'en': ('What’s in the trunk?', 'A rare NFT, a simple one or a handful of BRPT. All prizes and chances are written on the case.', 'One tap, and you know.', 'Open a case'),
+        'ru': ('Что в сундуке?', 'Редкий NFT, NFT попроще или горсть BRPT. Все призы и шансы написаны на кейсе.', 'Один тап, и узнаете.', 'Открыть кейс')}),
     ('upgrade.jpg', {
         'en': ('From teddy to crown', 'You set the chance yourself. The dearer the prize, the lower the chance.', 'Only stake what you’re fine to lose.', 'Upgrade'),
         'ru': ('Был мишка, стала корона', 'Шанс вы выбираете сами. Чем дороже приз, тем ниже шанс.', 'Ставьте только то, с чем готовы расстаться.', 'Сделать апгрейд')}),
     ('free.jpg', {
-        'en': ('Free. Every week.', 'Buy 300 BRPC or add any NFT once, and the Bare Minimum case opens for free every 7 days.', 'The alarm is already set.', 'Get the free case'),
-        'ru': ('Бесплатно. Каждую неделю.', 'Купите один раз 300 BRPC или добавьте любой NFT, и кейс «Чем богаты» открывается бесплатно раз в 7 дней.', 'Будильник уже завели.', 'К бесплатному кейсу')}),
+        'en': ('Free. Every week.', 'Buy 300 BRPT or add any NFT once, and the Bare Minimum case opens for free every 7 days.', 'The alarm is already set.', 'Get the free case'),
+        'ru': ('Бесплатно. Каждую неделю.', 'Купите один раз 300 BRPT или добавьте любой NFT, и кейс «Чем богаты» открывается бесплатно раз в 7 дней.', 'Будильник уже завели.', 'К бесплатному кейсу')}),
     ('own.jpg', {
         'en': ('Your case, your rules', 'Pick the NFTs, name the case and share the link. You get 1% of every opening by other players.', 'Available from level 3. An admin checks every case first.', 'Build a case'),
         'ru': ('Ваш кейс, ваши правила', 'Выберите NFT, придумайте название и поделитесь ссылкой. Вы получаете 1% с каждого открытия другими игроками.', 'Доступно с 3 уровня. Каждый кейс сначала проверяет админ.', 'Собрать кейс')}),

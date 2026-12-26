@@ -59,8 +59,8 @@ CONTENT = ('text', 'sticker', 'video_note', 'location', 'contact') + MEDIA     #
 
 # The commands of the admins as the bot's menu shows them
 HINT = {
-    'en': {'admin': 'My rights and commands', 'player': 'About a player: @name', 'stats': 'Players and games', 'give': 'Test BRPC: @name 500', 'block': 'Block a player: @name', 'unblock': 'Unblock a player: @name', 'admins': 'Who has rights', 'addadmin': 'Give rights: @name', 'removeadmin': 'Take rights away: @name', 'money': 'Test income and shares', 'split': 'Set shares: @a 50 @b 50', 'forget': 'Delete a player’s data: @name', 'gifts': 'All NFTs players have now'},
-    'ru': {'admin': 'Мои права и команды', 'player': 'Об игроке: @ник', 'stats': 'Игроки и игры', 'give': 'Тестовые BRPC: @ник 500', 'block': 'Заблокировать игрока: @ник', 'unblock': 'Разблокировать игрока: @ник', 'admins': 'У кого есть права', 'addadmin': 'Дать права: @ник', 'removeadmin': 'Забрать права: @ник', 'money': 'Тестовый доход и доли', 'split': 'Задать доли: @a 50 @b 50', 'forget': 'Удалить данные игрока: @ник', 'gifts': 'Все NFT, которые сейчас у игроков'}
+    'en': {'admin': 'My rights and commands', 'player': 'About a player: @name', 'stats': 'Players and games', 'give': 'Test BRPT: @name 500', 'block': 'Block a player: @name', 'unblock': 'Unblock a player: @name', 'admins': 'Who has rights', 'addadmin': 'Give rights: @name', 'removeadmin': 'Take rights away: @name', 'money': 'Test income and shares', 'split': 'Set shares: @a 50 @b 50', 'forget': 'Delete a player’s data: @name', 'gifts': 'All NFTs players have now'},
+    'ru': {'admin': 'Мои права и команды', 'player': 'Об игроке: @ник', 'stats': 'Игроки и игры', 'give': 'Тестовые BRPT: @ник 500', 'block': 'Заблокировать игрока: @ник', 'unblock': 'Разблокировать игрока: @ник', 'admins': 'У кого есть права', 'addadmin': 'Дать права: @ник', 'removeadmin': 'Забрать права: @ник', 'money': 'Тестовый доход и доли', 'split': 'Задать доли: @a 50 @b 50', 'forget': 'Удалить данные игрока: @ник', 'gifts': 'Все NFT, которые сейчас у игроков'}
 }
 TEXT = {
     'en': {

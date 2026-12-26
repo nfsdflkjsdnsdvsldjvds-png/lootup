@@ -80,7 +80,7 @@ By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button 
 Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
 
 - `core.js` holds the prices, prizes and chances. It is made from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
-- **Payments are test ones.** A top-up adds test BRPC (the unit of the game, 1 Star = 1 BRPC, TON at the market rate), an approved withdrawal sends nothing. There is no code for real payments.
+- **Payments are test ones.** A top-up adds test BRPT (the unit of the game, 1 Star = 1 BRPT, TON at the market rate), an approved withdrawal sends nothing. There is no code for real payments.
 - The data are in `lootup-game.bin`, an encrypted file in the admins' Telegram group. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read. This is enough for testing. Before real players come, a database is needed.
 
 ## Admin rights
@@ -88,7 +88,7 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 | Level | Can do |
 | --- | --- |
 | owner | everything, gives and takes rights. It is the Telegram account connected on `/setup` |
-| admin | approves withdrawals and cases, blocks players, adds test BRPC, sends posts |
+| admin | approves withdrawals and cases, blocks players, adds test BRPT, sends posts |
 | support | answers players and looks at their balance |
 
 1. Open @LootUpGame from the account that should have rights and press Start.
