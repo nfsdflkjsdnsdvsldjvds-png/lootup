@@ -3,7 +3,7 @@
 A new post: put a 1280 x 720 picture into the folder bot/ of the site and add it to POSTS.
 """
 GAME = 'https://nfsdflkjsdnsdvsldjvds-png.github.io/lootup/'
-FOOT = {'en': '18+. Demo: no real money or NFTs', 'ru': '18+. Демо: без реальных денег и NFT'}
+FOOT = {'en': '18+. Test version: no real money or NFTs', 'ru': '18+. Тестовая версия: без настоящих денег и NFT'}
 STOP = {'en': 'No more posts: /stop', 'ru': 'Не присылать такое: /stop'}
 
 # picture, then for each language: headline, line in the frame, last line, button

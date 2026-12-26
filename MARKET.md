@@ -74,3 +74,25 @@ The bot sets the Play button at the bottom left by itself and answers /start wit
 By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button → send the address of the game, then the text of the button.
 
 Бот сам ставит кнопку «Играть» слева внизу и отвечает на /start картинкой. Чтобы отправить пост всем игрокам, напишите `/post` в группе поддержки, выберите картинку и нажмите «Отправить всем игрокам». Игроки отключают посты командой /stop. Список игроков лежит в файле `lootup-players.json` в группе, не удаляйте его.
+
+## The game on the server
+
+Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
+
+- `core.js` holds the prices, prizes and chances. It is made from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
+- **Payments are test ones.** A top-up adds test Stars, an approved withdrawal sends nothing. There is no code for real payments.
+- The data are in `lootup-game.bin`, an encrypted file in the admins' Telegram group. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read. This is enough for testing. Before real players come, a database is needed.
+
+## Admin rights
+
+| Level | Can do |
+| --- | --- |
+| owner | everything, gives and takes rights. It is the Telegram account connected on `/setup` |
+| admin | approves withdrawals and cases, blocks players, adds test Stars, sends posts |
+| support | answers players and looks at their balance |
+
+1. Open @LootUpGame from the account that should have rights and press Start.
+2. Send `/admin`. The bot shows the level and the commands.
+3. The owner gives rights with `/addadmin @name` or `/addadmin @name support` and takes them away with `/removeadmin @name`.
+
+Commands work in the chat with the bot and in the admins' group. In a player's topic `/player`, `/give 500`, `/block` work without a name.

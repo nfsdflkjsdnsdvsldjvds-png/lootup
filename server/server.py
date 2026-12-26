@@ -5,6 +5,7 @@
   /setup                    one-time sign-in with a QR code, open only while no account is connected
   /case                     players' own cases: an admin approves one, everybody can check the approval
   /bot                      support inside the bot, see support.py
+  /play                     the game: results, balances, items, withdrawals, see game.py. Payments are test ones
 
 With the connected account it only looks at gifts and prices. It never buys, sells, sends or writes anything from it: messages come from the bot.
 Settings (environment variables): TG_API_ID, TG_API_HASH, SETUP_KEY, TG_SESSION, BOT_TOKEN. Never put their values into this file or on GitHub.
@@ -22,6 +23,7 @@ from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 from telethon.tl import functions as f, types as t
 
+from game import Game, No, Store, Wait
 from support import Later, Refused, Support
 
 log = logging.getLogger('market')
@@ -36,7 +38,7 @@ MIN_OFFERS = 3          # with fewer offers of a model one seller could set any 
 IDLE = 15               # seconds without work before the connection to Telegram is closed
 PER_MINUTE = 40         # requests from one address
 BLACKS = ('Black', 'Onyx Black')
-# Who can approve players' cases and answer in support: Telegram usernames without @, small letters. The account connected on /setup always can
+# The first admins: Telegram usernames without @, small letters. The account connected on /setup is the owner and adds or removes others in the bot, see game.py
 ADMINS = ('frozenboa', 'a0312x')
 BOT = 'LootUpGame'      # the bot the game opens from
 # Telegram signs who opened the game. This is its public key: core.telegram.org/bots/webapps, "Validating data for Third-Party Use"
@@ -103,16 +105,29 @@ def approval(code):
     return base64.urlsafe_b64encode(hmac.new(SETUP_KEY.encode(), b'case:' + code.encode(), hashlib.sha256).digest())[:16].decode()
 
 
-def who_is(init, bot_id, key=TELEGRAM_KEY):
-    """The Telegram user who opened the game, or None when Telegram's signature does not fit"""
+def who_is(init, bot_id, key=TELEGRAM_KEY, token=''):
+    """The Telegram user who opened the game, or None when Telegram's signature does not fit. Two ways to check, either is enough:
+    with the bot's token (core.telegram.org/bots/webapps, "Validating data received via the Mini App") and with Telegram's public key"""
     d = dict(parse_qsl(init, keep_blank_values=True))
-    sign, _ = d.pop('signature', ''), d.pop('hash', '')
+    hash_ = d.pop('hash', '')
+    if token:
+        mine = hmac.new(hmac.new(b'WebAppData', token.encode(), hashlib.sha256).digest(), '\n'.join(f'{k}={d[k]}' for k in sorted(d)).encode(), hashlib.sha256).hexdigest()
+        if hmac.compare_digest(mine.encode(), hash_.encode()):
+            return fresh_user(d)
+    sign = d.pop('signature', '')
     text = f'{bot_id}:WebAppData\n' + '\n'.join(f'{k}={d[k]}' for k in sorted(d))
     try:
         key.verify(base64.urlsafe_b64decode(sign + '=' * (-len(sign) % 4)), text.encode())
+    except (InvalidSignature, ValueError):
+        return None
+    return fresh_user(d)
+
+
+def fresh_user(d):
+    try:
         user = json.loads(d['user'])
-        return user if isinstance(user, dict) and user.get('id') and time.time() - int(d['auth_date']) < 86400 else None
-    except (InvalidSignature, ValueError, KeyError):
+        return user if isinstance(user, dict) and isinstance(user.get('id'), int) and time.time() - int(d['auth_date']) < 86400 else None
+    except (ValueError, KeyError):
         return None
 
 
@@ -472,10 +487,12 @@ class Login:
 
 
 # ---------------------------------------------------------------- web part
-def build(market=None, support=None):
+def build(market=None, support=None, game=None):
     market = market or Market(SESSION if len(SESSION) > 100 else '')
     hook = hmac.new(SETUP_KEY.encode(), b'webhook', hashlib.sha256).hexdigest() if len(SETUP_KEY) >= 12 else ''      # Telegram repeats it with every message, so nobody else can send one
-    support = support or Support(market, approval, hook, BOT, ADMINS)
+    game = game or (support.game if support else Game(market, SETUP_KEY, approval, ADMINS))
+    support = support or Support(market, approval, hook, BOT, game)
+    game.store = game.store or Store(support, SETUP_KEY)
     seen, tries, state = defaultdict(deque), deque(), {'login': None}
     open_ = {'Access-Control-Allow-Origin': '*'}
     say = lambda d, status=200, age=0: web.json_response(d, status=status, headers={**open_, 'Cache-Control': f'public, max-age={age}' if age else 'no-store'})
@@ -548,8 +565,8 @@ def build(market=None, support=None):
                     await asyncio.wait_for(support.started.wait(), 20)
                 except asyncio.TimeoutError:
                     raise Problem('busy', 503)
-            bot, me = await market.people()
-            user = who_is(init, bot)
+            bot = market.bot or (await market.people())[0]
+            user = who_is(init, bot, token=support.token)
             if not user:
                 raise Problem('open it in Telegram', 401)
             if d.get('ask'):                              # a player sends a case to support
@@ -557,19 +574,49 @@ def build(market=None, support=None):
                     raise Problem('no bot', 422)
                 try:
                     number, chat = await support.ask(user, code)
+                    await game.mark(user['id'], code, sent=True, n=number)
                     return {'sent': True, 'number': number, 'chat': chat}
                 except Refused as e:
                     log.warning('A case did not reach the admins: %s', e)
                     raise Problem('too many' if str(e) == 'many' else 'no group', 422)
                 except Later:
                     raise Problem('busy', 503)
-            if user['id'] != me and str(user.get('username') or '').lower() not in ADMINS:
+            if not await support.is_admin(user, 'admin'):
                 raise Problem('not an admin', 403)
             log.info('A case was approved')
             author = code.split('_')[1]
+            await game.mark(author, code, ok=approval(code))
             told = support.on and author.isdigit() and await support.in_game(int(author), code, user)
             return {'sign': approval(code), 'told': told}
         return await guard(work, 0)
+
+    async def play(req):
+        async def work():
+            if len(SETUP_KEY) < 12:
+                raise Problem('not set up', 422)
+            try:
+                d = json.loads(await req.text())
+                init = str(d['init'])
+            except (ValueError, KeyError, TypeError):
+                raise Problem('bad', 400)
+            if support.token:                             # after a pause the bot needs a moment to start
+                try:
+                    await asyncio.wait_for(support.started.wait(), 25)
+                except asyncio.TimeoutError:
+                    raise Problem('busy', 503)
+            user = who_is(init, market.bot or (await market.people())[0], token=support.token)
+            if not user:
+                log.info('A page came without a valid Telegram signature')
+                raise Problem('open it in Telegram', 401)
+            try:
+                return await game.play(user, d)
+            except No as e:
+                return {'error': str(e)}
+            except Wait:
+                raise Problem('busy', 503)
+        a = await guard(work, 0)
+        a.enable_compression()
+        return a
 
     async def bot(req):
         if not hook or not hmac.compare_digest(req.headers.get('X-Telegram-Bot-Api-Secret-Token', '').encode(), hook.encode()):
@@ -639,6 +686,7 @@ def build(market=None, support=None):
         yield
         for job in jobs:
             job.cancel()
+        await game.close()
         await support.close()
         if market.job:
             market.job.cancel()
@@ -648,8 +696,8 @@ def build(market=None, support=None):
 
     app = web.Application(client_max_size=262144)
     app.cleanup_ctx.append(life)
-    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/case', case), web.post('/case', approve), web.get('/bot', bot_status), web.post('/bot', bot), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
-    app['market'] = market
+    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/case', case), web.post('/case', approve), web.get('/bot', bot_status), web.post('/bot', bot), web.post('/play', play), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
+    app['market'], app['game'] = market, game
     return app
 
 

@@ -8,6 +8,8 @@ Nothing is stored on this server, so a restart loses nothing:
   the open request of a player the message the bot pinned in the player's chat
   the group                    the end of the address where Telegram sends new messages
   who gets posts               a file in the group, its message is in the same address
+  the game's data              another file there, encrypted, see game.py
+Admins also have commands, /admin lists them (game.py). Rights: owner, admin, support. Someone with "support" only answers players.
 The bot also answers /start with a picture, sets the Play button and sends posts to all players when an admin asks for it with /post (texts: posts.py).
 Setting: BOT_TOKEN from @BotFather, as an environment variable. Never put it into this file or on GitHub.
 """
@@ -17,6 +19,7 @@ from datetime import datetime, timezone
 
 from aiohttp import ClientSession, ClientTimeout, FormData
 
+from game import COMMANDS, RANK, TEXT as ADMIN
 from posts import GAME, HELLO, POSTS, caption
 
 log = logging.getLogger('support')
@@ -53,11 +56,16 @@ MEDIA = ('photo', 'video', 'animation', 'audio', 'document', 'voice')      # can
 
 CONTENT = ('text', 'sticker', 'video_note', 'location', 'contact') + MEDIA     # what an admin's answer can be
 
+# The commands of the admins as the bot's menu shows them
+HINT = {
+    'en': {'admin': 'My rights and commands', 'player': 'About a player: @name', 'stats': 'Players and games', 'give': 'Test Stars: @name 500', 'block': 'Block a player: @name', 'unblock': 'Unblock a player: @name', 'admins': 'Who has rights', 'addadmin': 'Give rights: @name', 'removeadmin': 'Take rights away: @name', 'money': 'Test income and shares', 'split': 'Set shares: @a 50 @b 50', 'forget': 'Delete a player’s data: @name'},
+    'ru': {'admin': 'Мои права и команды', 'player': 'Об игроке: @ник', 'stats': 'Игроки и игры', 'give': 'Тестовые звёзды: @ник 500', 'block': 'Заблокировать игрока: @ник', 'unblock': 'Разблокировать игрока: @ник', 'admins': 'У кого есть права', 'addadmin': 'Дать права: @ник', 'removeadmin': 'Забрать права: @ник', 'money': 'Тестовый доход и доли', 'split': 'Задать доли: @a 50 @b 50', 'forget': 'Удалить данные игрока: @ник'}
+}
 TEXT = {
     'en': {
         'play': 'Play', 'off': 'Okay, no more posts. You can turn them on again with /start.',
-        'about': 'Open NFT cases, upgrade your NFTs and build your own cases. Every prize and its chance is shown in advance.\n\nDemo: no real money or NFTs. 18+', 'short': 'NFT cases and upgrades with open chances. Demo, 18+',
-        'c_start': 'Open LootUp', 'c_support': 'Ask support', 'c_stop': 'No more posts',
+        'about': 'Open NFT cases, upgrade your NFTs and build your own cases. Every prize and its chance is shown in advance.\n\nTest version: no real money or NFTs. 18+', 'short': 'NFT cases and upgrades with open chances. Test version, 18+',
+        'c_start': 'Open LootUp', 'c_support': 'Ask support', 'c_stop': 'No more posts', 'c_terms': 'Terms',
         'p_send': 'Send to all players ({n})', 'p_next': 'Another picture', 'p_none': 'Nobody has started the bot yet, so there is no one to send this to.', 'p_go': 'Sending to {n} players…', 'p_done': 'Sent to {a} players. Not delivered: {b}.', 'p_busy': 'A post is being sent right now.', 'p_wait': 'The player list isn’t loaded yet. Try again in a minute.', 'p_where': 'Send /post in the support group.',
         'list': 'Players who get posts: {n}. The bot keeps the list in this file, please don’t delete it. {d}',
         'ask': 'Write your question in this chat. You can add a screenshot. Support will answer here.\n\nNever send passwords, login codes or seed phrases. We don’t ask for them.',
@@ -76,13 +84,13 @@ TEXT = {
         'told': 'Approved by {a}. The player got the link.', 'toldno': 'Rejected by {a}. The player got a message.', 'ended': 'Closed by {a}.',
         'game': 'Case “{c}” was approved in the game by {a}.', 'nocase': 'Open the case and approve it there.',
         'link': 'The player can’t be reached here. The link for the player:',
-        'admin': 'You are a LootUp admin. Requests from players come to your support group, each one in its own topic.', 'admin_new': 'You are a LootUp admin. One step is left: a group for requests.\n\n1. Create a private Telegram group and add the other admins.\n2. In the group settings turn on Topics.\n3. Tap the button below and choose this group.', 'add': 'Add the bot to the group',
+        'admin': 'Your LootUp rights: {l}. Send /admin to see what you can do. Requests from players come to your support group, each one in its own topic.', 'admin_new': 'Your LootUp rights: {l}. One step is left: a group for requests.\n\n1. Create a private Telegram group and add the other admins.\n2. In the group settings turn on Topics.\n3. Tap the button below and choose this group.', 'add': 'Add the bot to the group',
         'ready': 'Support works here now. Every request gets its own topic with a number.\n\nTo answer, write in the topic. A message that starts with // stays between the admins. To finish, tap “Close the request” or close the topic.\n\nTo send a picture post to all players, write /post.',
         'topics': 'Turn on Topics in the settings of this group, then send /start@{b} here.', 'rights': 'Make me an admin of this group with the right “Manage topics”, then send /start@{b} here.'},
     'ru': {
         'play': 'Играть', 'off': 'Хорошо, постов больше не будет. Включить снова: /start.',
-        'about': 'Открывайте NFT-кейсы, улучшайте свои NFT и собирайте свои кейсы. Все призы и шансы видны заранее.\n\nДемо: без реальных денег и NFT. 18+', 'short': 'NFT-кейсы и апгрейды с открытыми шансами. Демо, 18+',
-        'c_start': 'Открыть LootUp', 'c_support': 'Написать в поддержку', 'c_stop': 'Не присылать посты',
+        'about': 'Открывайте NFT-кейсы, улучшайте свои NFT и собирайте свои кейсы. Все призы и шансы видны заранее.\n\nТестовая версия: без настоящих денег и NFT. 18+', 'short': 'NFT-кейсы и апгрейды с открытыми шансами. Демо, 18+',
+        'c_start': 'Открыть LootUp', 'c_support': 'Написать в поддержку', 'c_stop': 'Не присылать посты', 'c_terms': 'Условия',
         'p_send': 'Отправить всем игрокам ({n})', 'p_next': 'Другая картинка', 'p_none': 'Бота ещё никто не запускал, отправлять некому.', 'p_go': 'Отправляю игрокам: {n}…', 'p_done': 'Отправлено игрокам: {a}. Не доставлено: {b}.', 'p_busy': 'Пост сейчас уже отправляется.', 'p_wait': 'Список игроков ещё не загружен. Попробуйте через минуту.', 'p_where': 'Отправьте /post в группе поддержки.',
         'list': 'Игроков, которые получают посты: {n}. Бот хранит список в этом файле, не удаляйте его, пожалуйста. {d}',
         'ask': 'Напишите свой вопрос в этот чат. Можно приложить скриншот. Поддержка ответит здесь.\n\nНикогда не присылайте пароли, коды входа и seed-фразы. Мы их не просим.',
@@ -101,7 +109,7 @@ TEXT = {
         'told': 'Одобрено: {a}. Игрок получил ссылку.', 'toldno': 'Отклонено: {a}. Игрок получил сообщение.', 'ended': 'Закрыто: {a}.',
         'game': 'Кейс «{c}» одобрен в игре: {a}.', 'nocase': 'Откройте кейс и одобрите его там.',
         'link': 'Написать игроку отсюда нельзя. Ссылка для игрока:',
-        'admin': 'Вы админ LootUp. Обращения игроков приходят в вашу группу поддержки, каждое в свою тему.', 'admin_new': 'Вы админ LootUp. Остался один шаг: группа для обращений.\n\n1. Создайте закрытую группу в Telegram и добавьте других админов.\n2. В настройках группы включите «Темы».\n3. Нажмите кнопку ниже и выберите эту группу.', 'add': 'Добавить бота в группу',
+        'admin': 'Ваши права в LootUp: {l}. Отправьте /admin, чтобы увидеть, что вы можете. Обращения игроков приходят в вашу группу поддержки, каждое в свою тему.', 'admin_new': 'Ваши права в LootUp: {l}. Остался один шаг: группа для обращений.\n\n1. Создайте закрытую группу в Telegram и добавьте других админов.\n2. В настройках группы включите «Темы».\n3. Нажмите кнопку ниже и выберите эту группу.', 'add': 'Добавить бота в группу',
         'ready': 'Поддержка теперь работает здесь. Каждое обращение получает свою тему с номером.\n\nЧтобы ответить, пишите в теме. Сообщение, которое начинается с //, видят только админы. Чтобы закончить, нажмите «Закрыть обращение» или закройте тему.\n\nЧтобы отправить пост с картинкой всем игрокам, напишите /post.',
         'topics': 'Включите «Темы» в настройках этой группы и отправьте сюда /start@{b}.', 'rights': 'Сделайте меня админом группы с правом «Управление темами» и отправьте сюда /start@{b}.'},
 }
@@ -143,8 +151,10 @@ def case_name(code):
 
 
 class Support:
-    def __init__(self, market, approval, secret, name, admins=(), token=TOKEN, address=ADDRESS):
-        self.market, self.approval, self.secret, self.name, self.admins, self.token, self.address = market, approval, secret, name, admins, token, address
+    def __init__(self, market, approval, secret, name, game, token=TOKEN, address=ADDRESS):
+        self.market, self.approval, self.secret, self.name, self.game, self.token, self.address = market, approval, secret, name, game, token, address
+        self.box = 0                                         # the message with the game's data
+        game.support = self
         self.state = 'starting' if token else 'off: no BOT_TOKEN'
         self.id = self.group = 0
         self.web, self.lang, self.lock, self.started = None, 'en', asyncio.Lock(), asyncio.Event()       # lang: the language of the admins
@@ -172,12 +182,12 @@ class Support:
             raise Refused(str(d.get('description', ''))[:120] if isinstance(d, dict) else 'no answer')
         return d['result']
 
-    async def upload(self, method, name, raw, **data):
+    async def upload(self, method, name, raw, kind='application/json', **data):
         """A request with a file"""
         form = FormData()
         for k, v in data.items():
             form.add_field(k, v if isinstance(v, str) else json.dumps(v))
-        form.add_field('file', raw, filename=name, content_type='application/json')
+        form.add_field('file', raw, filename=name, content_type=kind)
         try:
             async with self.web.post(f'https://api.telegram.org/bot{self.token}/{method}', data=form) as a:
                 d = await a.json(content_type=None)
@@ -197,6 +207,34 @@ class Support:
             log.warning('download: %s', type(e).__name__)
             raise Refused('no answer') from None
 
+    async def read_file(self, _, caption):
+        """The game's data from the group. A changed caption brings the message back together with its file. Empty when there is none"""
+        if not self.box:
+            return b''
+        try:
+            m = await self.api('editMessageCaption', chat_id=self.group, message_id=self.box, caption=caption)
+        except Refused as e:
+            if 'not found' not in str(e) and "can't be edited" not in str(e):
+                raise
+            log.error('The message with the game’s data is gone')
+            self.box = 0
+            return b''
+        raw = await self.download(m['document']['file_id'])
+        if not raw:
+            raise Refused('empty')
+        return raw
+
+    async def write_file(self, _, name, raw, caption):
+        if self.box:
+            try:
+                await self.upload('editMessageMedia', name, raw, 'application/octet-stream', chat_id=self.group, message_id=self.box, media={'type': 'document', 'media': 'attach://file', 'caption': caption})
+                return
+            except Refused as e:
+                if 'not found' not in str(e):
+                    raise
+        self.box = (await self.upload('sendDocument', name, raw, 'application/octet-stream', chat_id=self.group, document='attach://file', caption=caption, disable_notification=True))['message_id']
+        await self.listen()
+
     async def attempt(self, method, **data):
         """For things that are nice to have"""
         try:
@@ -206,7 +244,7 @@ class Support:
 
     async def listen(self):
         """Tells Telegram where to send new messages. The address also remembers the group"""
-        await self.api('setWebhook', url=f'{self.address}/bot' + (f'?g={self.group}' + (f'&f={self.file}' if self.file else '') if self.group else ''), secret_token=self.secret, allowed_updates=['message', 'callback_query', 'my_chat_member'])
+        await self.api('setWebhook', url=f'{self.address}/bot' + (f'?g={self.group}' + (f'&f={self.file}' if self.file else '') + (f'&d={self.box}' if self.box else '') if self.group else ''), secret_token=self.secret, allowed_updates=['message', 'callback_query', 'my_chat_member'])
 
     async def start(self):
         try:
@@ -234,7 +272,8 @@ class Support:
                     self.state = 'off: another program already answers in this bot'
                     return
                 g, x = re.search(r'[?&]g=(-\d+)(?:&|$)', now), re.search(r'&f=(\d+)(?:&|$)', now)
-                self.group, self.file = int(g[1]) if g else 0, int(x[1]) if g and x else 0
+                y = re.search(r'&d=(\d+)(?:&|$)', now)
+                self.group, self.file, self.box = int(g[1]) if g else 0, int(x[1]) if g and x else 0, int(y[1]) if g and y else 0
                 await self.listen()
                 self.id = self.market.bot = me['id']
                 self.state = 'on'
@@ -261,14 +300,15 @@ class Support:
     async def dress(self):
         """The Play button at the bottom left, the text before the first Start and the commands. Texts somebody has already written in @BotFather stay"""
         await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
-        long_, short = [not ((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]      # empty until now
+        now = [str(((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) or '') for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]
+        long_, short = [not x or re.search(r'Demo.*18\+', x) for x in now]      # empty until now, or the text this program wrote while it was a demo
         for code in ('', 'ru', 'uk', 'be', 'kk'):
             t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
             if long_:
                 await self.attempt('setMyDescription', description=t['about'], **more)
             if short:
                 await self.attempt('setMyShortDescription', short_description=t['short'], **more)
-            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'support', 'stop')], scope={'type': 'all_private_chats'}, **more)
+            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'support', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
 
     def menu(self, lang):
         return {'type': 'web_app', 'text': TEXT[lang]['play'], 'web_app': {'url': GAME}}
@@ -381,10 +421,23 @@ class Support:
         log.info('A post was sent: %s, not delivered: %s', good, bad)
         await self.attempt('sendMessage', chat_id=chat, text=TEXT[lang]['p_done'].format(a=good, b=bad))
 
-    async def is_admin(self, user):
-        if str(user.get('username') or '').lower() in self.admins:
-            return True
-        return user.get('id') == (await self.market.people())[1]
+    async def is_admin(self, user, least='support'):
+        return RANK[await self.game.level(user)] >= RANK[least]
+
+    async def greet(self, uid, text, role):
+        """Rights were given or taken away: the person hears about it, and the commands in their chat with the bot change"""
+        lang = self.game.players.get(str(uid), {}).get('l') or 'en'
+        if text:
+            await self.attempt('sendMessage', chat_id=int(uid), text=text.format(l=ADMIN[lang][role]))
+        await self.commands(int(uid), lang, role)
+
+    async def commands(self, uid, lang, role):
+        scope = {'type': 'chat', 'chat_id': uid}
+        if not role:
+            await self.attempt('deleteMyCommands', scope=scope)
+            return
+        mine = [c for c, need in COMMANDS.items() if RANK[role] >= need]
+        await self.attempt('setMyCommands', commands=[{'command': c, 'description': HINT[lang][c]} for c in mine] + [{'command': c, 'description': TEXT[lang]['c_' + c]} for c in ('start', 'support', 'stop')], scope=scope)
 
     async def missing(self, chat, forum):
         """What the group still needs before it can be used"""
@@ -402,6 +455,7 @@ class Support:
             button = await self.attempt('getChatMenuButton') or {}
             out['play button'] = button.get('text', '') if button.get('type') == 'web_app' else 'not set'
             out['posts'] = 'ready' if self.loaded else 'no player list'
+            out['game'] = 'ready' if self.game.loaded else self.game.trouble or 'waiting for the first player'
             out['group'] = {'': 'ready', 'topics': 'turn on Topics', 'rights': 'the bot needs the right Manage topics', 'group': f'not connected: open @{self.name} as an admin and press Start'}[need]
         return out
 
@@ -449,7 +503,7 @@ class Support:
                 await self.listen()
             else:
                 await self.answer(m)
-        elif (m.get('text') or '').startswith('/start') and await self.is_admin(user):
+        elif (m.get('text') or '').startswith('/start') and await self.is_admin(user, 'admin'):
             await self.connect(chat, user)
 
     async def say(self, chat, text, buttons=None, topic=None, **more):
@@ -474,11 +528,11 @@ class Support:
             return
         if status in ('left', 'kicked'):
             if chat['id'] == self.group:
-                self.group = self.file = 0
+                self.group = self.file = self.box = 0
                 self.loaded = False
                 await self.listen()
         elif chat['id'] != self.group:
-            if await self.is_admin(user):
+            if await self.is_admin(user, 'admin'):
                 await self.connect(chat, user)
             else:                                            # a stranger can't make their group the support group
                 await self.attempt('leaveChat', chat_id=chat['id'])
@@ -489,7 +543,8 @@ class Support:
         if need:
             await self.say(chat['id'], TEXT[self.lang][need].format(b=self.name))
             return
-        self.group, self.file, self.loaded = chat['id'], 0, False
+        await self.attempt_ready()                           # what is saved in the old group moves to the new one
+        self.group, self.file, self.box, self.loaded = chat['id'], 0, 0, False
         self.dirty = bool(self.people)
         self.open.clear()
         self.topics.clear()
@@ -497,6 +552,13 @@ class Support:
         await self.say(self.group, TEXT[self.lang]['ready'])
         if self.dirty:
             self.changed()
+        self.game.touch()
+
+    async def attempt_ready(self):
+        try:
+            await self.game.ready()
+        except Exception:
+            log.warning('The data of the old group could not be read')
 
     # ------------------------------------------------------------ from a player to the admins
     def busy(self, uid):
@@ -514,9 +576,11 @@ class Support:
         user, text = m['from'], m.get('text') or m.get('caption') or ''
         uid, t = user['id'], TEXT[lang_of(user)]
         if text.startswith('/start'):
-            if await self.is_admin(user):
+            role = await self.game.level(user)
+            if role:
                 self.lang = lang_of(user)
-                await self.say(uid, t['admin' if self.group else 'admin_new'], None if self.group else [[{'text': t['add'], 'url': f'https://t.me/{self.name}?startgroup=support&admin=manage_topics+pin_messages'}]])
+                await self.commands(uid, lang_of(user), role)
+                await self.say(uid, t['admin' if self.group else 'admin_new'].format(l=ADMIN[lang_of(user)][role]), None if self.group else [[{'text': t['add'], 'url': f'https://t.me/{self.name}?startgroup=support&admin=manage_topics+pin_messages'}]])
             self.know(user)
             await self.attempt('setChatMenuButton', chat_id=uid, menu_button=self.menu(lang_of(user)))
             if 'support' in text:
@@ -531,7 +595,17 @@ class Support:
             self.know(user, '')
             await self.say(uid, t['off'])
             return
-        if text.startswith('/post') and await self.is_admin(user):
+        if re.match(r'/(terms|paysupport)\b', text):
+            await self.say(uid, ADMIN[lang_of(user)]['terms' if text.startswith('/terms') else 'pay'])
+            return
+        out = await self.game.command(user, text, lang_of(user)) if text.startswith('/') else None
+        if out:
+            await self.say(uid, out)
+            return
+        if re.match(r'/(' + '|'.join(COMMANDS) + r')\b', text):             # a player tries a command for admins
+            await self.say(uid, t['ask'])
+            return
+        if text.startswith('/post') and await self.is_admin(user, 'admin'):
             await self.say(uid, t['p_where'])
             return
         if not any(k in m for k in CONTENT):
@@ -629,11 +703,17 @@ class Support:
         return 'ru' if first.endswith(' RU') else 'en'
 
     async def answer(self, m):
-        if re.match(r'/post(@|\s|$)', m.get('text') or '') and ((m.get('sender_chat') or {}).get('id') == self.group or await self.is_admin(m['from'])):
+        if re.match(r'/post(@|\s|$)', m.get('text') or '') and ((m.get('sender_chat') or {}).get('id') == self.group or await self.is_admin(m['from'], 'admin')):
             self.lang = lang_of(m['from']) if m['from'].get('language_code') else self.lang
             await self.load()
             return await (self.offer(self.group, 0, self.lang) if self.loaded else self.say(self.group, TEXT[self.lang]['p_wait']))
         n, back = m.get('message_thread_id'), m.get('reply_to_message') or {}
+        if re.match(r'/(' + '|'.join(COMMANDS) + r')(@|\s|$)', m.get('text') or ''):      # a command never goes to the player
+            here = str(self.player_of(back) or self.topics.get(n, 0) or '') if m.get('is_topic_message') else ''
+            out = await self.game.command(m['from'], m['text'], lang_of(m['from']) if m['from'].get('language_code') else self.lang, here)
+            if out:
+                await self.say(self.group, out, None, n if m.get('is_topic_message') else None)
+            return
         ended, opened = 'forum_topic_closed' in m, 'forum_topic_reopened' in m
         if not n or not m.get('is_topic_message') or not (ended or opened or any(k in m for k in CONTENT)) or (m.get('text') or '').startswith('//'):
             return
@@ -696,6 +776,18 @@ class Support:
                 self.asked = {k: v for k, v in self.asked.items() if now - v[0] < 60}
             return self.asked[uid, code][1:]
 
+    async def request(self, user, title, text, buttons, told, **more):
+        """A request the game makes for a player, for example a withdrawal. text and buttons are made for the admins' language. Returns its number and whether the player can be answered in the bot"""
+        uid = user['id']
+        async with self.lock:
+            if not self.group:
+                raise Refused('no group')
+            if self.busy(uid):
+                raise Refused('many')
+            n = await self.new(user, ADMIN[self.lang][title])
+            await self.say(self.group, head(user) + '\n\n' + text(self.lang), buttons(TEXT[self.lang]) + self.buttons(), n)
+            return n, await self.pin(uid, n, ADMIN[lang_of(user)][told].format(n=n, **more))
+
     async def tell(self, uid, code, ok, lang='en'):
         """The result goes to the player"""
         t = TEXT[lang]
@@ -718,7 +810,7 @@ class Support:
         user, m, what = q['from'], q.get('message') or {}, q.get('data')
         hush = lambda **k: self.attempt('answerCallbackQuery', callback_query_id=q['id'], **k)
         x = re.fullmatch(r'([ns]):(\d)', what or '')
-        if x and int(x[2]) < len(POSTS) and (m.get('chat') or {}).get('id') == self.group and await self.is_admin(user):
+        if x and int(x[2]) < len(POSTS) and (m.get('chat') or {}).get('id') == self.group and await self.is_admin(user, 'admin'):
             i, lang = int(x[2]), lang_of(user)
             t, n = TEXT[lang], len([1 for v in self.people.values() if v])
             if x[1] == 's' and (not n or self.sending and not self.sending.done()):
@@ -731,11 +823,30 @@ class Support:
             await self.say(self.group, t['p_go'].format(n=n))
             self.sending = asyncio.create_task(self.send_all(self.group, i, lang))
             return
-        n, uid = m.get('message_thread_id'), self.player_of(m)
-        if (m.get('chat') or {}).get('id') != self.group or not n or not uid or what not in ('ok', 'no', 'end') or not await self.is_admin(user):
+        n, uid, out = m.get('message_thread_id'), self.player_of(m), re.fullmatch(r'w([yn]):(\d{1,20}):(\d{1,9})', what or '')
+        if (m.get('chat') or {}).get('id') != self.group or not n or not uid or not (out or what in ('ok', 'no', 'end')):
+            return await hush()
+        role = await self.game.level(user)
+        if not role:
             return await hush()
         self.lang = lang_of(user)
-        t, theirs = TEXT[self.lang], self.lang_in(m)
+        t, theirs, a = TEXT[self.lang], self.lang_in(m), ADMIN[self.lang]
+        if what != 'end' and RANK[role] < RANK['admin']:
+            return await hush(text=a['low'].format(l=a['admin']), show_alert=True)
+        if out:                                              # a withdrawal
+            yes = out[1] == 'y'
+            if not await self.game.settle(out[2], int(out[3]), yes):
+                await hush(text=a['wold'], show_alert=True)
+                await self.attempt('editMessageReplyMarkup', chat_id=self.group, message_id=m['message_id'], reply_markup={'inline_keyboard': self.buttons()})
+                return
+            await hush()
+            await self.attempt('sendMessage', chat_id=int(out[2]), text=ADMIN[theirs]['pyes' if yes else 'pno'].format(n=n))
+            await self.attempt('sendMessage', chat_id=self.group, message_thread_id=n, text=a['wyes' if yes else 'wno'].format(a=sign_of(user)))
+            await self.attempt('editMessageReplyMarkup', chat_id=self.group, message_id=m['message_id'], reply_markup={'inline_keyboard': [[{'text': t['done'], 'callback_data': 'done'}]] if yes else self.buttons()})
+            if yes:
+                await self.finish(uid, n, TEXT[theirs], False)
+                await self.attempt('closeForumTopic', chat_id=self.group, message_thread_id=n)
+            return
         links = [b.get('url', '') for row in (m.get('reply_markup') or {}).get('inline_keyboard', []) for b in row]
         code = next((x[1] for u in links if (x := re.search(r'startapp=(' + CASE + ')$', u, re.ASCII))), '')
         if what != 'end' and not code:
@@ -743,6 +854,8 @@ class Support:
         if what == 'end':
             note = t['ended']
         else:
+            if what == 'ok':
+                await self.game.mark(code.split('_')[1], code, ok=self.approval(code))
             try:
                 await self.tell(uid, code, what == 'ok', theirs)
                 note = t['told' if what == 'ok' else 'toldno']
