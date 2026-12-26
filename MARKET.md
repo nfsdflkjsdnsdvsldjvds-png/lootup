@@ -99,4 +99,4 @@ Commands work in the chat with the bot and in the admins' group. In a player's t
 
 ## Withdrawals
 
-The bot makes one topic in the admins' group, "Выводы", and posts every withdrawal there: the number of the request, the amount in Stars (the price of the NFT in the game, 90% of the shop price), the NFTs and the player. Nothing has to be sent, it is a test. Approve closes the request, Reject gives the NFTs back. A Reply to such a message goes to the player. `/gifts` shows all NFTs players have now.
+The bot makes one topic in the admins' group, "Выводы", and posts every withdrawal there: the number of the request, the amount in Stars (the price of the NFT in the game, 90% of the shop price), the NFTs and the player. The NFTs are frozen. Nothing has to be sent, it is a simulator. "Remove from the profile" takes them away for good, "Give back" returns them to the player. A Reply to such a message goes to the player. `/gifts` shows all NFTs players have now.
