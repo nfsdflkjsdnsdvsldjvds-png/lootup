@@ -92,8 +92,8 @@
     }
   ],
   "foot": {
-    "en": "18+. Simulator: no real money or NFTs",
-    "ru": "18+. Симулятор: без настоящих денег и NFT"
+    "en": "18+. In-game items without money value",
+    "ru": "18+. Предметы игры без денежной ценности"
   },
   "stop": {"en": "No more posts: /stop", "ru": "Не присылать такое: /stop"}
 }

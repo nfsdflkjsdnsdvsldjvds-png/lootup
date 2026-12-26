@@ -5,7 +5,7 @@
   /setup                    one-time sign-in with a QR code, open only while no account is connected
   /case                     players' own cases: an admin approves one, everybody can check the approval
   /bot                      support inside the bot, see support.py
-  /play                     the game: results, balances, items, withdrawals, see game.py. Payments are test ones
+  /play                     the game: results, balances, items, withdrawals, see game.py. Payments are not connected yet
 
 With the connected account it only looks at gifts and prices. It never buys, sells, sends or writes anything from it: messages come from the bot.
 Settings (environment variables): TG_API_ID, TG_API_HASH, SETUP_KEY, TG_SESSION, BOT_TOKEN. Never put their values into this file or on GitHub.

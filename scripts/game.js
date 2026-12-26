@@ -377,7 +377,7 @@ function chrome() {
 /* =====================================================================
    4. State and helpers
    ===================================================================== */
-// Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are test ones there.
+// Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are not connected yet.
 // In a browser it stays a demo on this device, with the Demo menu for showing it
 const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '072e26e0fe';
 const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
@@ -747,7 +747,7 @@ function back() {
 }
 function render(anim) {
   const e = cur(), scr = $('#screen'), app = $('#app');
-  $('#bar').hidden = $('#demo-line').hidden = e.s === 'boot' || e.s === 'dead' || e.s === 'minor';
+  $('#bar').hidden = e.s === 'boot' || e.s === 'dead' || e.s === 'minor'; $('#demo-line').hidden = $('#bar').hidden || LIVE;   // the line is only for the demo in a browser
   $('#demo-line').textContent = t('demoLine'); scr.dataset.v = e.s;
   root.lang = S.lang;
   scr.innerHTML = VIEWS[e.s](e);
@@ -772,7 +772,7 @@ function renderBar() {
   $('#bar').innerHTML = `
     ${showBack ? `<button class="back" data-a="back" aria-label="${t('back')}" ${busy ? 'disabled' : ''}>${ico('i-back')}</button>` : ''}
     <div class="brand">${logo()}${showBack ? '' : '<span>LootUp</span>'}</div>
-    <button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>
+    ${LIVE ? '' : `<button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>`}
     <div class="bal"><button class="bal-n" data-a="topup" aria-label="${t('balance')}: ${S.hide.bal ? DOTS : nf(S.balance)}. ${t('topup')}">${STAR}<span id="bal">${S.hide.bal ? DOTS : nf(shownBalance)}</span></button><button class="bal-p" data-a="tab" data-v="profile" aria-label="${t('profile')}">${ava()}</button></div>`;
 }
 
@@ -1390,20 +1390,15 @@ function topupSheet(need = 0) {
   drawTopup();
 }
 function drawTopup() { openSheet(`<h2>${t('topup')}</h2><p>${t(pay.by === 'nft' ? 'topBn' : 'topB')}</p>${topHtml()}`, topMain()); syncAmount(); }
-// The payment is imitated: nothing is connected to Telegram Stars or to a TON wallet, and nobody is charged
+// Payments are not connected yet: nothing goes to Telegram Stars or a TON wallet, nobody is charged, and the player reads that here before adding BRPT.
+// When they are connected, the invoice belongs between this window and addStars(), and the server has to wait for Telegram's confirmation
 function paySheet() {
   if (busy || !gain()) return;
   if (document.activeElement) document.activeElement.blur();
   const ton = pay.by === 'ton', row = (a, b) => `<div><small>${a}</small><b>${b}</b></div>`;
-  openSheet(`<h2>${t('simT')}</h2><p>${t('simB')}</p>
-    <div class="proof">${row(t('simBuy'), val(base()))}${extra() ? row(`${pay.code}, +${PROMO[pay.code]}%`, `<span class="v">+${nf(extra())} ${STAR}</span>`) : ''}${row(t('simBy'), ton ? 'TON' : 'Telegram Stars')}${row(t('simSum'), `<span class="v">${nf(paid())} ${ton ? 'TON' : TGSTAR}</span>`)}</div>
-    <p class="kept" id="payS" role="status">${t('simNote')}</p>`, { text: t('simPay', { n: nf(paid()) + ' ' + unit() }), on: simPay });
-}
-async function simPay() {
-  if (busy) return;
-  setBusy(true); Main.set({ text: Main.cfg.text, busy: true });
-  for (const [k, ms] of pay.by === 'ton' ? [['simWait', 1000], ['simNet', 1300]] : [['simWait', 900]]) { const el = $('#payS'); if (el) el.textContent = t(k); await wait(calm ? 200 : ms); }
-  setBusy(false); addStars();
+  openSheet(`<h2>${t('payT')}</h2><p>${t('payB')}</p>
+    <div class="proof">${row(t('payGet'), val(base()))}${extra() ? row(`${pay.code}, +${PROMO[pay.code]}%`, `<span class="v">+${nf(extra())} ${STAR}</span>`) : ''}${row(t('payWith'), ton ? 'TON' : 'Telegram Stars')}${row(t('paySum'), `<span class="v">${nf(paid())} ${ton ? 'TON' : TGSTAR}</span>`)}</div>
+    <p class="kept">${t('payNote')}</p>`, { text: t('payGo', { g: nf(gain()) }), on: addStars });
 }
 async function addStars() {
   if (pay.by === 'nft' && pay.nft.exact && Date.now() - pay.nft.at > 3e5) { toast(t('nftOld')); return setLink(pay.link, true); }
@@ -1430,7 +1425,7 @@ function topped(plus, lvl) {
 }
 const langSeg = () => `<div class="seg">${[['en', 'English'], ['ru', 'Русский']].map(([v, l]) => `<button class="${v === S.lang ? 'on' : ''}" aria-pressed="${v === S.lang}" data-a="lang" data-v="${v}">${l}</button>`).join('')}</div>`;
 function demoSheet() {
-  if (LIVE) return openSheet(`<h2>${t('testT')}</h2>${t('testB').map(x => `<p class="tst">${x}</p>`).join('')}`, { text: t('gotOk'), on: closeSheet });
+  if (LIVE) return;
   const seg = (a, opts, on) => `<div class="seg">${opts.map(([v, l]) => `<button class="${v === on ? 'on' : ''}" aria-pressed="${v === on}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
   openSheet(`<h2>${t('demoT')}</h2><p>${t('demoB')}</p>
     <div class="set"><b>${t('lang')}</b>${langSeg()}</div>

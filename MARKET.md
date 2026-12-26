@@ -80,7 +80,7 @@ By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button 
 Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
 
 - `core.js` holds the rules: how prizes and chances are counted. `python tools/core.py` makes it from `scripts/game.js` and `tools/rules.js`, so don't edit it by hand: change one of those two and run the program again. It comes from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
-- **Payments are test ones.** A top-up adds test BRPT (the unit of the game, 1 Star = 1 BRPT, TON at the market rate), an approved withdrawal sends nothing. There is no code for real payments.
+- **Payments are not connected yet.** A top-up adds BRPT for free (1 Star = 1 BRPT, TON and NFTs are converted to Stars first), an approved withdrawal sends nothing. The app says so in the top-up window.
 - The data are in `lootup-game.bin`, an encrypted file in the admins' Telegram group. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read. This is enough for testing. Before real players come, a database is needed.
 
 ## Scripts of the page / Скрипты страницы
@@ -107,7 +107,7 @@ Prices, chances, cases, texts, limits and the list of first admins are in JSON f
 | Level | Can do |
 | --- | --- |
 | owner | everything, gives and takes rights. It is the Telegram account connected on `/setup` |
-| admin | approves withdrawals and cases, blocks players, adds test BRPT, sends posts |
+| admin | approves withdrawals and cases, blocks players, adds BRPT, sends posts |
 | support | answers players and looks at their balance |
 
 1. Open @LootUpGame from the account that should have rights and press Start.
@@ -118,4 +118,4 @@ Commands work in the chat with the bot and in the admins' group. In a player's t
 
 ## Withdrawals
 
-The bot makes one topic in the admins' group, "Выводы", and posts every withdrawal there: the number of the request, the amount in Stars (the price of the NFT in the game, 90% of the shop price), the NFTs and the player. The NFTs are frozen. Nothing has to be sent, it is a simulator. "Remove from the profile" takes them away for good, "Give back" returns them to the player. A Reply to such a message goes to the player. `/gifts` shows all NFTs players have now.
+The bot makes one topic in the admins' group, "Выводы", and posts every withdrawal there: the number of the request, the amount in Stars (the price of the NFT in the game, 90% of the shop price), the NFTs and the player. The NFTs are frozen. Nothing has to be sent, these are in-game items. "Remove from the profile" takes them away for good, "Give back" returns them to the player. A Reply to such a message goes to the player. `/gifts` shows all NFTs players have now.

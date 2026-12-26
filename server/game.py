@@ -3,7 +3,7 @@
 The rules, prices and chances are in core.js, the same lines the page runs (tools/core.py takes them from scripts/game.js). This file keeps the data and lets the admins in.
 Every action of a player is one call of core.js on a copy of the player's data: it either happens as a whole or not at all.
 
-PAYMENTS ARE TEST ONES. A top-up adds test BRPT, the unit of the game, and charges nobody, an approved withdrawal sends nothing. There is no code here for real payments.
+PAYMENTS ARE NOT CONNECTED YET. A top-up adds BRPT, the unit of the game, and charges nobody, an approved withdrawal sends nothing. There is no code here for real payments.
 
 Data: one encrypted file in the admins' Telegram group, lootup-game.bin, saved a few seconds after every change. The server itself has no disk.
 That is enough for testing. Before real players come, a database has to take the place of Store.
