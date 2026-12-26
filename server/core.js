@@ -667,6 +667,7 @@ const GIFT_API = link(CFG.giftApi).split('?')[0].replace(/\/+$/, '');
 const PROMO_BONUS = 5;   // percent, the same for every code
 // Bloggers' codes are listed in config.js: promoCodes: ['LOOT5', 'ANNA']
 const PROMO = Object.fromEntries((Array.isArray(CFG.promoCodes) ? CFG.promoCodes : ['LOOT5']).map(c => String(c).trim().toUpperCase()).filter(c => /^[A-Z0-9А-ЯЁІЇЄҐ_-]{2,20}$/.test(c)).map(c => [c, PROMO_BONUS]));
+const STAR_RATE = 1;   // BRPC for 1 Telegram Star. The TON rate follows the market, see tonRate
 const LIMITS = { stars: [1, 100000], ton: [0.1, 2000] };   // smallest and largest top-up
 // The bot keeps 5% on the smallest chances and a little more as the chance grows, up to 13% at 80%. The wheel always shows the real chance
 const UPGRADE_RATE = 0.95, UPGRADE_FADE = 0.1;
@@ -904,7 +905,7 @@ const ACT = {
   top({ by, amt, code, nft }) {
     let base = 0;
     if (by === 'nft') { need(nft && !S.sent.includes(nft.slug), 'sent'); base = priceGift(nft).stars; }
-    else { need(LIMITS[by] && typeof amt === 'number' && amt >= LIMITS[by][0] && amt <= LIMITS[by][1], 'bad'); base = Math.floor(amt * (by === 'ton' ? tonRate() : 1) + 1e-6); }
+    else { need(LIMITS[by] && typeof amt === 'number' && amt >= LIMITS[by][0] && amt <= LIMITS[by][1], 'bad'); base = Math.floor(amt * (by === 'ton' ? tonRate() : STAR_RATE) + 1e-6); }
     need(base > 0, 'bad');
     if (code) { need(Object.hasOwn(PROMO, code), 'no code'); need(!S.promos.includes(code), 'used code'); S.promos.push(code); }
     const n = base + Math.floor(base * (PROMO[code] || 0) / 100);
