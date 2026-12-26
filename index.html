@@ -20,8 +20,9 @@
   --line: color-mix(in srgb, var(--text) 13%, transparent);
   --soft: color-mix(in srgb, var(--text) 10%, transparent);
   --ribbon: #ff3f7f;
-  --safe-t: calc(var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
-  --safe-b: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --k: 1; --vh: calc(var(--tg-viewport-height, 100dvh) / var(--k));
+  --safe-t: calc((var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)) / var(--k));
+  --safe-b: calc(var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) / var(--k));
   --display: "Dela", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -668,6 +669,34 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
   #up > .wheel { width: min(380px, 100%, calc(100dvh - 250px)); min-width: 236px; } #up > .spd { left: 0; top: 4px; } #up::before { inset: 0 500px 0 -20px; height: auto; }
   #up > .side .slots { margin-top: 0; }
 }
+/* A computer: the page takes the whole window, its parts grow with it (--k is set by fitScreen) */
+.pc { --side: max(28px, calc((100% - 1240px) / 2)); }
+.pc #frame { zoom: var(--k); max-width: none; height: var(--vh); }
+html.pc:not(.tg) body { background: var(--bg); }
+.pc #bar { padding-left: var(--side); padding-right: var(--side); } .pc #screen { padding-left: var(--side); padding-right: var(--side); }
+.pc #screen { padding-top: 16px; } .pc .brand { font-size: 22px; } .pc .bal { font-size: 16px; }
+.pc #tabs { grid-template-columns: repeat(4, 150px); gap: 6px; } .pc #tabs button { height: 62px; font-size: 13px; } .pc #tabs button:hover { color: var(--text); }
+.pc .boxes { grid-template-columns: repeat(5, minmax(0, 1fr)); } .pc #sheet .boxes { grid-template-columns: 1fr 1fr; }
+.pc .odds, .pc .inv { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; } .pc #sheet .inv { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pc .lead .hero { min-height: 236px; } .pc .lead .hero b { font-size: 30px; }
+.pc .stage { height: min(400px, calc(var(--vh) * .46)); }
+.pc .skb .pill { display: flex; max-width: 580px; margin-left: auto; margin-right: auto; }
+.pc .fbar { grid-template-columns: 340px 1fr; }
+.pc #screen[data-v="upgrade"] > #up { max-width: 1120px; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); column-gap: 56px; }
+.pc #up > .wheel { width: min(450px, 100%, calc(var(--vh) - 220px)); } .pc #up::before { inset: 0 560px 0 -20px; }
+.pc #up .chip { height: 56px; font-size: 17px; } .pc #up .slot { padding: 14px; }
+.pc #screen[data-v="profile"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; gap: 16px; align-items: start; --side: max(28px, calc((100% - 1040px) / 2)); }
+.pc #screen[data-v="profile"] > * { max-width: none; width: 100%; margin: 0; } .pc #screen[data-v="profile"] > :is(.foot, .age, .daily) { grid-column: 1 / -1; }
+.pc #screen:is([data-v="settings"], [data-v="support"], [data-v="doc"], [data-v="topup"], [data-v="history"], [data-v="friends"], [data-v="level"], [data-v="drops"]) > * { max-width: 680px; }
+.pc #screen[data-v="topup"] { padding-top: max(16px, calc(var(--vh) * .06)); }
+.pc :is(.cnt, #screen[data-v="case"] > .lv, #screen[data-v="case"] > .two, #screen[data-v="case"] > .facts, #screen[data-v="case"] > .demo-b) { max-width: 620px; }
+.pc #sheet { max-width: 580px; }
+.pc #mb-wrap { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(var(--safe-b) + 14px); } .pc #mb-wrap > button { min-height: 56px; max-width: 580px; font-size: 18px; }
+.pc #mb-wrap.duo { max-width: 612px; } .pc #mb-wrap.duo > button { max-width: none; }
+.pc #app.has-main:not(.tabbed) { padding-bottom: calc(var(--safe-b) + 82px); } .pc #app.has-main #sheet { bottom: calc(var(--safe-b) + 82px); }
+/* On these two pages the button belongs to a column, see placeMain */
+.pc #mb-wrap.at { right: auto; bottom: auto; padding: 0; background: none; } .pc #mb-wrap.at > button { max-width: none; }
+.pc #up > .side { padding-bottom: 78px; } .pc #screen[data-v="topup"] { padding-bottom: 96px; }
 /* A phone on its side */
 @media (min-width: 560px) and (max-width: 940px) and (max-height: 480px) {
   #bar { min-height: calc(var(--safe-t) + 48px); padding-top: calc(var(--safe-t) + 2px); padding-bottom: 2px; } #tabs button { height: 46px; } #tabs svg { width: 21px; height: 21px; }
@@ -1654,6 +1683,7 @@ const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 &
 const mix = (c1, c2, t) => { const a = hex(c1), b = hex(c2); return '#' + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, '0')).join(''); };
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
 
+let stack = null;       // the open pages, the last one is on the screen
 const Main = {
   cfg: null,
   hold: 0,   // presses are ignored until this moment
@@ -1662,9 +1692,9 @@ const Main = {
   set(cfg) {
     if (cfg && LOOK === 'black') cfg.chrome = true;   // one main button style in the whole app
     this.cfg = cfg;
-    const two = !!(cfg && cfg.side), own = !inTG || (two && !duo());   // before Bot API 7.10 Telegram has one button only, so the page draws the pair itself
+    const two = !!(cfg && cfg.side), own = !inTG || root.classList.contains('pc') || (two && !duo());   // before Bot API 7.10 Telegram has one button only, so the page draws the pair itself
     $('#mb-wrap').classList.toggle('duo', two); $('#mb2').hidden = !two; if (two) $('#mb2').textContent = cfg.side.text;
-    if (inTG && duo()) { const b2 = tg.SecondaryButton; if (two) b2.setParams({ text: cfg.side.text, position: 'left', color: '#2a2d34', text_color: '#ffffff', is_visible: true, is_active: true, has_shine_effect: false }); else if (b2.isVisible) b2.hide(); }
+    if (inTG && duo()) { const b2 = tg.SecondaryButton; if (two && !own) b2.setParams({ text: cfg.side.text, position: 'left', color: '#2a2d34', text_color: '#ffffff', is_visible: true, is_active: true, has_shine_effect: false }); else if (b2.isVisible) b2.hide(); }
     if (inTG) $('#mb-wrap').hidden = !(own && cfg);
     $('#app').classList.toggle('has-main', !!cfg);
     if (inTG) {
@@ -1684,6 +1714,7 @@ const Main = {
     }
     const w = $('#mb-wrap'), el = $('#mb');
     w.hidden = !cfg;
+    if (stack) placeMain();
     if (!cfg) return;
     el.disabled = !!(cfg.off || cfg.busy);
     el.className = (cfg.shine && !cfg.off && !cfg.busy ? 'shine ' : '') + (cfg.chrome ? 'chrome' : '');
@@ -1802,7 +1833,7 @@ function loadMine() {
 }
 const refresh = () => { reprice(); setAims(); loadMine(); };
 refresh();
-let stack = [{ s: 'boot' }];
+stack = [{ s: 'boot' }];
 let sheet = null;       // { main, back }
 let busy = false;       // true while a request or a spin is running
 let skipSpin = null;    // set while an animation can be skipped
@@ -2062,7 +2093,7 @@ function render(anim) {
   renderBar(); renderTabs(); syncBack(); chrome();
   if (READY[e.s]) READY[e.s](e);
   fillGoals();
-  Main.set(sheet ? sheet.main : MAIN[e.s](e));
+  Main.set(sheet ? sheet.main : MAIN[e.s](e)); placeMain();
   if (!S.adult && !sheet && !['boot', 'dead', 'minor', 'doc', 'support'].includes(e.s)) ageSheet();
 }
 function ageSheet() {
@@ -3272,7 +3303,24 @@ function fitStage() {
   const strip = $('.stage.open .strip.done'), st = $('.stage'); if (busy || !strip || !st) return;
   const hit = strip.querySelector('.hit'); if (hit) strip.style.transform = `translateX(${st.clientWidth / 2 - hit.offsetLeft - hit.offsetWidth / 2}px)`;
 }
-addEventListener('resize', fitStage);
+// The size of everything on a computer follows the window: twice as large on a screen twice as large
+function fitScreen() {
+  const w = innerWidth, h = innerHeight, pc = w >= 1000 && h >= 560, k = pc ? clamp(Math.min(w / 1400, h / 800), .82, 3) : 1, was = root.classList.contains('pc');
+  root.style.setProperty('--k', k.toFixed(3)); root.classList.toggle('pc', pc);
+  if (was !== pc && Main.cfg) Main.set(Main.cfg);
+}
+// On a computer the main button stands under the things it belongs to, not across the whole window
+let placeOn = null; const placeEye = window.ResizeObserver ? new ResizeObserver(() => placeMain()) : null;
+function placeMain() {
+  const box = $('#mb-wrap'), v = cur().s, el = root.classList.contains('pc') && !sheet && !box.classList.contains('duo') && $(v === 'upgrade' ? '#up > .side' : v === 'topup' ? '#screen > :last-child' : '#none');
+  if (placeEye && placeOn !== el) { placeEye.disconnect(); placeOn = el; if (el) placeEye.observe(el); }
+  box.classList.toggle('at', !!el); if (!el) { box.style.cssText = ''; return; }
+  let x = 0, y = 0; for (let n = el; n && n.id !== 'frame'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+  const low = $('#app').offsetHeight - $('#tabs').offsetHeight - 66;
+  box.style.cssText = `left:${x}px;width:${el.offsetWidth}px;top:${Math.min(low, y + el.offsetHeight + (v === 'topup' ? 18 : -62) - $('#screen').scrollTop)}px`;
+}
+fitScreen();
+addEventListener('resize', () => { fitScreen(); fitStage(); placeMain(); });
 async function boot(restarted) {
   for (const g of S.gifts) if (!Array.isArray(g.lk) || !BACKDROPS[g.lk[1]]) g.lk = look(g.id, String(g.uid));
   dropSheet(); busy = false; stack = [{ s: 'boot' }]; render();

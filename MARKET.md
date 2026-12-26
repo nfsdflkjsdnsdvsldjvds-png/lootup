@@ -66,3 +66,11 @@ Admins: the Telegram account connected on /setup and the usernames in the line `
 Проверка: https://lootup-market.onrender.com/bot должен показать `"support": "on"` и `"group": "ready"`.
 
 Админы: аккаунт, подключённый на /setup, и юзернеймы в строке `ADMINS` файла `server/server.py`. Если админ сменит юзернейм, его нужно поменять и там.
+
+## The bot's chat: Play button, pictures and posts / Чат бота: кнопка «Играть», картинки и посты
+
+The bot sets the Play button at the bottom left by itself and answers /start with a picture. To send a picture post to all players, write `/post` in the support group, choose a picture and tap "Send to all players". Players turn posts off with /stop. The list of players is in the file `lootup-players.json` in the group, don't delete it. Texts and pictures: `server/posts.py` and the folder `bot/`.
+
+By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button → send the address of the game, then the text of the button.
+
+Бот сам ставит кнопку «Играть» слева внизу и отвечает на /start картинкой. Чтобы отправить пост всем игрокам, напишите `/post` в группе поддержки, выберите картинку и нажмите «Отправить всем игрокам». Игроки отключают посты командой /stop. Список игроков лежит в файле `lootup-players.json` в группе, не удаляйте его.

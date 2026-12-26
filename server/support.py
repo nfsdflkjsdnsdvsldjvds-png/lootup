@@ -7,12 +7,17 @@ Nothing is stored on this server, so a restart loses nothing:
   the player of a topic        the name it was created with, and the first line of the player's messages
   the open request of a player the message the bot pinned in the player's chat
   the group                    the end of the address where Telegram sends new messages
+  who gets posts               a file in the group, its message is in the same address
+The bot also answers /start with a picture, sets the Play button and sends posts to all players when an admin asks for it with /post (texts: posts.py).
 Setting: BOT_TOKEN from @BotFather, as an environment variable. Never put it into this file or on GitHub.
 """
-import asyncio, base64, logging, os, re, time
+import asyncio, base64, json, logging, os, re, time
 from collections import OrderedDict, defaultdict, deque
+from datetime import datetime, timezone
 
-from aiohttp import ClientSession, ClientTimeout
+from aiohttp import ClientSession, ClientTimeout, FormData
+
+from posts import GAME, HELLO, POSTS, caption
 
 log = logging.getLogger('support')
 SHAPE = r'\d{5,20}:[A-Za-z0-9_-]{30,}'
@@ -42,6 +47,7 @@ def what_is_wrong(text):
 TOKEN = find_token(os.environ.get('BOT_TOKEN', ''))
 ADDRESS = os.environ.get('RENDER_EXTERNAL_URL', '').strip().rstrip('/')
 CASE = r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}'
+SAVE = 15                   # seconds between a change of the player list and its saving
 MANY, SPAN = 15, 300        # messages from one player in this many seconds
 MEDIA = ('photo', 'video', 'animation', 'audio', 'document', 'voice')      # can carry a caption
 
@@ -49,9 +55,13 @@ CONTENT = ('text', 'sticker', 'video_note', 'location', 'contact') + MEDIA     #
 
 TEXT = {
     'en': {
-        'hello': 'Hi! This is LootUp, a demo game with NFT cases and upgrades. No real money or NFTs here.\n\nA question or a problem? Write it in this chat, and support will answer here.',
+        'play': 'Play', 'off': 'Okay, no more posts. You can turn them on again with /start.',
+        'about': 'Open NFT cases, upgrade your NFTs and build your own cases. Every prize and its chance is shown in advance.\n\nDemo: no real money or NFTs. 18+', 'short': 'NFT cases and upgrades with open chances. Demo, 18+',
+        'c_start': 'Open LootUp', 'c_support': 'Ask support', 'c_stop': 'No more posts',
+        'p_send': 'Send to all players ({n})', 'p_next': 'Another picture', 'p_none': 'Nobody has started the bot yet, so there is no one to send this to.', 'p_go': 'Sending to {n} players…', 'p_done': 'Sent to {a} players. Not delivered: {b}.', 'p_busy': 'A post is being sent right now.', 'p_wait': 'The player list isn’t loaded yet. Try again in a minute.', 'p_where': 'Send /post in the support group.',
+        'list': 'Players who get posts: {n}. The bot keeps the list in this file, please don’t delete it. {d}',
         'ask': 'Write your question in this chat. You can add a screenshot. Support will answer here.\n\nNever send passwords, login codes or seed phrases. We don’t ask for them.',
-        'play': 'Open LootUp', 'closed': 'Support isn’t available right now. Please try again later.',
+        'closed': 'Support isn’t available right now. Please try again later.',
         'many': 'That’s a lot of messages. Please wait a few minutes.',
         'opened': 'Your request #{n} is open. Everything you write here goes to support, and the answer comes to this chat.',
         'case': 'Request #{n}: your case “{c}” is with support now. The answer will come here.',
@@ -67,12 +77,16 @@ TEXT = {
         'game': 'Case “{c}” was approved in the game by {a}.', 'nocase': 'Open the case and approve it there.',
         'link': 'The player can’t be reached here. The link for the player:',
         'admin': 'You are a LootUp admin. Requests from players come to your support group, each one in its own topic.', 'admin_new': 'You are a LootUp admin. One step is left: a group for requests.\n\n1. Create a private Telegram group and add the other admins.\n2. In the group settings turn on Topics.\n3. Tap the button below and choose this group.', 'add': 'Add the bot to the group',
-        'ready': 'Support works here now. Every request gets its own topic with a number.\n\nTo answer, write in the topic. A message that starts with // stays between the admins. To finish, tap “Close the request” or close the topic.',
+        'ready': 'Support works here now. Every request gets its own topic with a number.\n\nTo answer, write in the topic. A message that starts with // stays between the admins. To finish, tap “Close the request” or close the topic.\n\nTo send a picture post to all players, write /post.',
         'topics': 'Turn on Topics in the settings of this group, then send /start@{b} here.', 'rights': 'Make me an admin of this group with the right “Manage topics”, then send /start@{b} here.'},
     'ru': {
-        'hello': 'Привет! Это LootUp, демо-игра с NFT-кейсами и апгрейдами. Без реальных денег и NFT.\n\nВопрос или проблема? Напишите в этот чат, поддержка ответит здесь.',
+        'play': 'Играть', 'off': 'Хорошо, постов больше не будет. Включить снова: /start.',
+        'about': 'Открывайте NFT-кейсы, улучшайте свои NFT и собирайте свои кейсы. Все призы и шансы видны заранее.\n\nДемо: без реальных денег и NFT. 18+', 'short': 'NFT-кейсы и апгрейды с открытыми шансами. Демо, 18+',
+        'c_start': 'Открыть LootUp', 'c_support': 'Написать в поддержку', 'c_stop': 'Не присылать посты',
+        'p_send': 'Отправить всем игрокам ({n})', 'p_next': 'Другая картинка', 'p_none': 'Бота ещё никто не запускал, отправлять некому.', 'p_go': 'Отправляю игрокам: {n}…', 'p_done': 'Отправлено игрокам: {a}. Не доставлено: {b}.', 'p_busy': 'Пост сейчас уже отправляется.', 'p_wait': 'Список игроков ещё не загружен. Попробуйте через минуту.', 'p_where': 'Отправьте /post в группе поддержки.',
+        'list': 'Игроков, которые получают посты: {n}. Бот хранит список в этом файле, не удаляйте его, пожалуйста. {d}',
         'ask': 'Напишите свой вопрос в этот чат. Можно приложить скриншот. Поддержка ответит здесь.\n\nНикогда не присылайте пароли, коды входа и seed-фразы. Мы их не просим.',
-        'play': 'Открыть LootUp', 'closed': 'Поддержка сейчас недоступна. Попробуйте позже.',
+        'closed': 'Поддержка сейчас недоступна. Попробуйте позже.',
         'many': 'Слишком много сообщений. Подождите несколько минут.',
         'opened': 'Ваше обращение №{n} открыто. Всё, что вы напишете сюда, увидит поддержка. Ответ придёт в этот чат.',
         'case': 'Обращение №{n}: ваш кейс «{c}» отправлен в поддержку. Ответ придёт сюда.',
@@ -88,7 +102,7 @@ TEXT = {
         'game': 'Кейс «{c}» одобрен в игре: {a}.', 'nocase': 'Откройте кейс и одобрите его там.',
         'link': 'Написать игроку отсюда нельзя. Ссылка для игрока:',
         'admin': 'Вы админ LootUp. Обращения игроков приходят в вашу группу поддержки, каждое в свою тему.', 'admin_new': 'Вы админ LootUp. Остался один шаг: группа для обращений.\n\n1. Создайте закрытую группу в Telegram и добавьте других админов.\n2. В настройках группы включите «Темы».\n3. Нажмите кнопку ниже и выберите эту группу.', 'add': 'Добавить бота в группу',
-        'ready': 'Поддержка теперь работает здесь. Каждое обращение получает свою тему с номером.\n\nЧтобы ответить, пишите в теме. Сообщение, которое начинается с //, видят только админы. Чтобы закончить, нажмите «Закрыть обращение» или закройте тему.',
+        'ready': 'Поддержка теперь работает здесь. Каждое обращение получает свою тему с номером.\n\nЧтобы ответить, пишите в теме. Сообщение, которое начинается с //, видят только админы. Чтобы закончить, нажмите «Закрыть обращение» или закройте тему.\n\nЧтобы отправить пост с картинкой всем игрокам, напишите /post.',
         'topics': 'Включите «Темы» в настройках этой группы и отправьте сюда /start@{b}.', 'rights': 'Сделайте меня админом группы с правом «Управление темами» и отправьте сюда /start@{b}.'},
 }
 
@@ -135,6 +149,7 @@ class Support:
         self.id = self.group = 0
         self.web, self.lang, self.lock, self.started = None, 'en', asyncio.Lock(), asyncio.Event()       # lang: the language of the admins
         self.seen, self.count, self.asked = OrderedDict(), defaultdict(deque), {}
+        self.people, self.file, self.loaded, self.dirty, self.saver, self.sending, self.pics = {}, 0, False, False, None, None, {}   # player: language, or '' for no posts
         self.open, self.topics = OrderedDict(), OrderedDict()            # player: (request, pinned message); request: player. Only to ask Telegram less often
 
     @property
@@ -157,6 +172,31 @@ class Support:
             raise Refused(str(d.get('description', ''))[:120] if isinstance(d, dict) else 'no answer')
         return d['result']
 
+    async def upload(self, method, name, raw, **data):
+        """A request with a file"""
+        form = FormData()
+        for k, v in data.items():
+            form.add_field(k, v if isinstance(v, str) else json.dumps(v))
+        form.add_field('file', raw, filename=name, content_type='application/json')
+        try:
+            async with self.web.post(f'https://api.telegram.org/bot{self.token}/{method}', data=form) as a:
+                d = await a.json(content_type=None)
+        except Exception as e:
+            log.warning('%s: %s', method, type(e).__name__)
+            raise Refused('no answer') from None
+        if not d.get('ok'):
+            raise Refused(str(d.get('description', ''))[:120])
+        return d['result']
+
+    async def download(self, file_id):
+        path = (await self.api('getFile', file_id=file_id))['file_path']
+        try:
+            async with self.web.get(f'https://api.telegram.org/file/bot{self.token}/{path}') as a:
+                return await a.read() if a.status == 200 else b''
+        except Exception as e:
+            log.warning('download: %s', type(e).__name__)
+            raise Refused('no answer') from None
+
     async def attempt(self, method, **data):
         """For things that are nice to have"""
         try:
@@ -166,7 +206,7 @@ class Support:
 
     async def listen(self):
         """Tells Telegram where to send new messages. The address also remembers the group"""
-        await self.api('setWebhook', url=f'{self.address}/bot' + (f'?g={self.group}' if self.group else ''), secret_token=self.secret, allowed_updates=['message', 'callback_query', 'my_chat_member'])
+        await self.api('setWebhook', url=f'{self.address}/bot' + (f'?g={self.group}' + (f'&f={self.file}' if self.file else '') if self.group else ''), secret_token=self.secret, allowed_updates=['message', 'callback_query', 'my_chat_member'])
 
     async def start(self):
         try:
@@ -193,20 +233,153 @@ class Support:
                 if now and now.split('?')[0] != self.address + '/bot':          # another program's address is left alone
                     self.state = 'off: another program already answers in this bot'
                     return
-                g = re.search(r'[?&]g=(-\d+)$', now)
-                self.group = int(g[1]) if g else 0
+                g, x = re.search(r'[?&]g=(-\d+)(?:&|$)', now), re.search(r'&f=(\d+)(?:&|$)', now)
+                self.group, self.file = int(g[1]) if g else 0, int(x[1]) if g and x else 0
                 await self.listen()
                 self.id = self.market.bot = me['id']
                 self.state = 'on'
                 log.info('Support works in @%s', self.name)
+                await self.dress()
+                await self.load()
                 return
             except (Refused, Later) as e:
                 self.state = 'off: ' + ('BOT_TOKEN is not valid' if str(e) in ('Unauthorized', 'Not Found') else 'Telegram did not answer')
                 await asyncio.sleep(pause)
 
     async def close(self):
+        if self.saver:
+            self.saver.cancel()
+        if self.dirty:
+            try:
+                await asyncio.wait_for(self.save(), 5)
+            except Exception:
+                pass
         if self.web:
             await self.web.close()
+
+    # ------------------------------------------------------------ how the bot looks
+    async def dress(self):
+        """The Play button at the bottom left, the text before the first Start and the commands. Texts somebody has already written in @BotFather stay"""
+        await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
+        long_, short = [not ((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]      # empty until now
+        for code in ('', 'ru', 'uk', 'be', 'kk'):
+            t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
+            if long_:
+                await self.attempt('setMyDescription', description=t['about'], **more)
+            if short:
+                await self.attempt('setMyShortDescription', short_description=t['short'], **more)
+            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'support', 'stop')], scope={'type': 'all_private_chats'}, **more)
+
+    def menu(self, lang):
+        return {'type': 'web_app', 'text': TEXT[lang]['play'], 'web_app': {'url': GAME}}
+
+    async def post(self, chat, post, lang, stop=False, buttons=None):
+        """A picture with a text and a button that opens the game"""
+        rows = buttons or [[{'text': post[1][lang][3], 'web_app': {'url': GAME}, 'style': 'danger'}]]
+        text, name = caption(post, lang, stop), post[0]
+        try:
+            m = await self.api('sendPhoto', chat_id=chat, photo=self.pics.get(name) or GAME + 'bot/' + name, caption=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
+            if m.get('photo'):
+                self.pics[name] = m['photo'][-1]['file_id']      # Telegram has the picture now, no need to fetch it again
+        except Refused as e:
+            if 'photo' not in str(e).lower() and 'file' not in str(e).lower() and 'http' not in str(e).lower() and 'web' not in str(e).lower():
+                raise
+            await self.api('sendMessage', chat_id=chat, text=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
+
+    # ------------------------------------------------------------ who gets posts
+    def know(self, user, lang=None):
+        """Remembers a player. lang '' means no posts"""
+        uid, lang = str(user['id']), lang_of(user) if lang is None else lang
+        if self.people.get(uid) != lang:
+            self.people[uid] = lang
+            self.changed()
+
+    def forget(self, uid):
+        if self.people.pop(str(uid), None) is not None:
+            self.changed()
+
+    def changed(self):
+        self.dirty = True
+        if not self.saver or self.saver.done():
+            self.saver = asyncio.create_task(self.later())
+
+    async def later(self):
+        await asyncio.sleep(SAVE)
+        try:
+            await self.save()
+        except (Refused, Later) as e:
+            log.warning('The player list was not saved: %s', e)
+
+    def about_list(self):
+        return TEXT[self.lang]['list'].format(n=len([1 for v in self.people.values() if v]), d=datetime.now(timezone.utc).strftime('%d.%m %H:%M:%S'))
+
+    async def load(self):
+        """Reads the list back after a restart. Without it nothing is written, so a failure can't empty the list"""
+        if self.loaded or not self.group:
+            return
+        if self.file:
+            try:                                             # a changed caption brings the message back together with its file
+                m = await self.api('editMessageCaption', chat_id=self.group, message_id=self.file, caption=self.about_list())
+                old = json.loads(await self.download(m['document']['file_id']))
+                self.people = {**{str(k): v for k, v in old.items() if v in ('en', 'ru', '')}, **self.people}
+            except Refused as e:
+                if 'not found' not in str(e) and "can't be edited" not in str(e):
+                    log.warning('The player list was not loaded: %s', e)
+                    return
+                self.file = 0                                # somebody deleted the message
+            except (Later, ValueError, KeyError, TypeError) as e:
+                log.warning('The player list was not loaded: %s', type(e).__name__)
+                return
+        self.loaded = True
+
+    async def save(self):
+        await self.load()
+        if not self.loaded or not self.dirty or not self.group:
+            return
+        raw, self.dirty = json.dumps(self.people).encode(), False
+        try:
+            if self.file:
+                try:
+                    await self.upload('editMessageMedia', 'lootup-players.json', raw, chat_id=self.group, message_id=self.file, media={'type': 'document', 'media': 'attach://file', 'caption': self.about_list()})
+                    return
+                except Refused as e:
+                    if 'not found' not in str(e):
+                        raise
+            self.file = (await self.upload('sendDocument', 'lootup-players.json', raw, chat_id=self.group, document='attach://file', caption=self.about_list(), disable_notification=True))['message_id']
+            await self.listen()
+        except (Refused, Later):
+            self.dirty = True
+            raise
+
+    # ------------------------------------------------------------ posts to all players
+    async def offer(self, chat, i, lang):
+        t = TEXT[lang]
+        n = len([1 for v in self.people.values() if v])
+        await self.post(chat, POSTS[i], lang, True, [[{'text': POSTS[i][1][lang][3], 'url': self.app()}], [{'text': t['p_send'].format(n=n), 'callback_data': f's:{i}', 'style': 'success'}], [{'text': t['p_next'], 'callback_data': f'n:{(i + 1) % len(POSTS)}'}]])
+
+    async def send_all(self, chat, i, lang):
+        """One post to every player, slowly enough for Telegram"""
+        good = bad = 0
+        for uid, theirs in list(self.people.items()):
+            if not theirs:
+                continue
+            for _ in range(5):
+                try:
+                    await self.post(int(uid), POSTS[i], theirs, True)
+                    good += 1
+                    break
+                except Later:
+                    await asyncio.sleep(5)
+                except Refused as e:
+                    bad += 1
+                    if 'blocked' in str(e) or 'deactivated' in str(e) or 'chat not found' in str(e):
+                        self.forget(uid)
+                    break
+            else:
+                bad += 1
+            await asyncio.sleep(.05)
+        log.info('A post was sent: %s, not delivered: %s', good, bad)
+        await self.attempt('sendMessage', chat_id=chat, text=TEXT[lang]['p_done'].format(a=good, b=bad))
 
     async def is_admin(self, user):
         if str(user.get('username') or '').lower() in self.admins:
@@ -290,11 +463,16 @@ class Support:
     async def moved(self, j):
         """The bot was added to a group, got new rights or was removed"""
         chat, user, status = j['chat'], j['from'], (j.get('new_chat_member') or {}).get('status')
+        if chat.get('type') == 'private':
+            if status == 'kicked':                           # the player has blocked the bot
+                self.forget(chat['id'])
+            return
         if chat.get('type') not in ('group', 'supergroup'):
             return
         if status in ('left', 'kicked'):
             if chat['id'] == self.group:
-                self.group = 0
+                self.group = self.file = 0
+                self.loaded = False
                 await self.listen()
         elif chat['id'] != self.group:
             if await self.is_admin(user):
@@ -308,11 +486,14 @@ class Support:
         if need:
             await self.say(chat['id'], TEXT[self.lang][need].format(b=self.name))
             return
-        self.group = chat['id']
+        self.group, self.file, self.loaded = chat['id'], 0, False
+        self.dirty = bool(self.people)
         self.open.clear()
         self.topics.clear()
         await self.listen()
         await self.say(self.group, TEXT[self.lang]['ready'])
+        if self.dirty:
+            self.changed()
 
     # ------------------------------------------------------------ from a player to the admins
     def busy(self, uid):
@@ -333,10 +514,27 @@ class Support:
             if await self.is_admin(user):
                 self.lang = lang_of(user)
                 await self.say(uid, t['admin' if self.group else 'admin_new'], None if self.group else [[{'text': t['add'], 'url': f'https://t.me/{self.name}?startgroup=support&admin=manage_topics+pin_messages'}]])
-            await self.say(uid, t['ask' if 'support' in text else 'hello'], [[{'text': t['play'], 'url': self.app()}]])
+            self.know(user)
+            await self.attempt('setChatMenuButton', chat_id=uid, menu_button=self.menu(lang_of(user)))
+            if 'support' in text:
+                await self.say(uid, t['ask'])
+            else:
+                await self.post(uid, HELLO, lang_of(user))
+            return
+        if text.startswith('/support'):
+            await self.say(uid, t['ask'])
+            return
+        if text.startswith('/stop'):
+            self.know(user, '')
+            await self.say(uid, t['off'])
+            return
+        if text.startswith('/post') and await self.is_admin(user):
+            await self.say(uid, t['p_where'])
             return
         if not any(k in m for k in CONTENT):
             return
+        if str(uid) not in self.people:
+            self.know(user)
         over = self.busy(uid)
         if over:
             if over == 1:
@@ -428,6 +626,10 @@ class Support:
         return 'ru' if first.endswith(' RU') else 'en'
 
     async def answer(self, m):
+        if re.match(r'/post(@|\s|$)', m.get('text') or '') and ((m.get('sender_chat') or {}).get('id') == self.group or await self.is_admin(m['from'])):
+            self.lang = lang_of(m['from']) if m['from'].get('language_code') else self.lang
+            await self.load()
+            return await (self.offer(self.group, 0, self.lang) if self.loaded else self.say(self.group, TEXT[self.lang]['p_wait']))
         n, back = m.get('message_thread_id'), m.get('reply_to_message') or {}
         ended, opened = 'forum_topic_closed' in m, 'forum_topic_reopened' in m
         if not n or not m.get('is_topic_message') or not (ended or opened or any(k in m for k in CONTENT)) or (m.get('text') or '').startswith('//'):
@@ -512,6 +714,20 @@ class Support:
         """The buttons in a request: Approve, Reject, Close"""
         user, m, what = q['from'], q.get('message') or {}, q.get('data')
         hush = lambda **k: self.attempt('answerCallbackQuery', callback_query_id=q['id'], **k)
+        x = re.fullmatch(r'([ns]):(\d)', what or '')
+        if x and int(x[2]) < len(POSTS) and (m.get('chat') or {}).get('id') == self.group and await self.is_admin(user):
+            i, lang = int(x[2]), lang_of(user)
+            t, n = TEXT[lang], len([1 for v in self.people.values() if v])
+            if x[1] == 's' and (not n or self.sending and not self.sending.done()):
+                return await hush(text=t['p_busy' if n else 'p_none'], show_alert=True)
+            await hush()
+            await self.attempt('editMessageReplyMarkup', chat_id=self.group, message_id=m['message_id'], reply_markup={'inline_keyboard': []})      # so that one post can't be sent twice
+            if x[1] == 'n':
+                await self.attempt('deleteMessage', chat_id=self.group, message_id=m['message_id'])
+                return await self.offer(self.group, i, lang)
+            await self.say(self.group, t['p_go'].format(n=n))
+            self.sending = asyncio.create_task(self.send_all(self.group, i, lang))
+            return
         n, uid = m.get('message_thread_id'), self.player_of(m)
         if (m.get('chat') or {}).get('id') != self.group or not n or not uid or what not in ('ok', 'no', 'end') or not await self.is_admin(user):
             return await hush()
