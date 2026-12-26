@@ -399,6 +399,9 @@ class Support:
         if self.on:
             chat = self.group and await self.attempt('getChat', chat_id=self.group)
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'
+            button = await self.attempt('getChatMenuButton') or {}
+            out['play button'] = button.get('text', '') if button.get('type') == 'web_app' else 'not set'
+            out['posts'] = 'ready' if self.loaded else 'no player list'
             out['group'] = {'': 'ready', 'topics': 'turn on Topics', 'rights': 'the bot needs the right Manage topics', 'group': f'not connected: open @{self.name} as an admin and press Start'}[need]
         return out
 
