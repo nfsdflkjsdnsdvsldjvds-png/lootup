@@ -404,6 +404,7 @@ class Support:
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'
             button = await self.attempt('getChatMenuButton') or {}
             out['play button'] = button.get('text', '') if button.get('type') == 'web_app' else 'not set'
+            out['version'] = self.game.build      # changes with every change of the rules or the shared data files
             out['posts'] = 'ready' if self.loaded else 'no player list'
             out['game'] = 'ready' if self.game.loaded else self.game.trouble or 'waiting for the first player'
             out['withdrawals'] = 'ready' if self.outs else 'no topic yet'
