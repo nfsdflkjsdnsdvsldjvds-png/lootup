@@ -3,16 +3,20 @@
   /?gift=DurovsGlasses-716  model, backdrop and today's lowest prices of one NFT, in Stars
   /prices                   lowest price of every gift collection, in Stars
   /setup                    one-time sign-in with a QR code, open only while no account is connected
+  /case                     players' own cases: an admin approves one, everybody can check the approval
 
 It only looks at gifts and prices. It never buys, sells, sends or writes anything.
 Settings (environment variables): TG_API_ID, TG_API_HASH, SETUP_KEY, TG_SESSION. Never put their values into this file or on GitHub.
 """
-import asyncio, hmac, html, logging, os, re, secrets, time
+import asyncio, base64, hashlib, hmac, html, json, logging, os, re, secrets, time
 from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timezone
+from urllib.parse import parse_qsl
 
 import segno
 from aiohttp import ClientSession, ClientTimeout, web
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 from telethon.tl import functions as f, types as t
@@ -29,6 +33,11 @@ MIN_OFFERS = 3          # with fewer offers of a model one seller could set any 
 IDLE = 15               # seconds without work before the connection to Telegram is closed
 PER_MINUTE = 40         # requests from one address
 BLACKS = ('Black', 'Onyx Black')
+# Who can approve players' cases: Telegram usernames without @, small letters. The account connected on /setup always can
+ADMINS = ()
+BOT = 'LootUpGame'      # the bot the game opens from
+# Telegram signs who opened the game. This is its public key: core.telegram.org/bots/webapps, "Validating data for Third-Party Use"
+TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex('e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d'))
 # Every collection in the game
 NAMES = (
     "Plush Pepe|Intelligence Cup|Algorithm Cup|Heart Locket|Resistance Dog|Durov's Cap|Precious Peach|Scared Cat|Durov's Glasses|"
@@ -86,6 +95,24 @@ def key_of(name):
     return re.sub(r'[^a-z0-9]', '', (name or '').lower())
 
 
+def approval(code):
+    """The mark that turns a player's case into an approved one. Only this server can make it, and it fits only this exact case"""
+    return base64.urlsafe_b64encode(hmac.new(SETUP_KEY.encode(), b'case:' + code.encode(), hashlib.sha256).digest())[:16].decode()
+
+
+def who_is(init, bot_id, key=TELEGRAM_KEY):
+    """The Telegram user who opened the game, or None when Telegram's signature does not fit"""
+    d = dict(parse_qsl(init, keep_blank_values=True))
+    sign, _ = d.pop('signature', ''), d.pop('hash', '')
+    text = f'{bot_id}:WebAppData\n' + '\n'.join(f'{k}={d[k]}' for k in sorted(d))
+    try:
+        key.verify(base64.urlsafe_b64decode(sign + '=' * (-len(sign) % 4)), text.encode())
+        user = json.loads(d['user'])
+        return user if isinstance(user, dict) and user.get('id') and time.time() - int(d['auth_date']) < 86400 else None
+    except (InvalidSignature, ValueError, KeyError):
+        return None
+
+
 class Cache(OrderedDict):
     def __init__(self, size):
         super().__init__()
@@ -113,6 +140,7 @@ class Market:
         self.parts, self.trouble = {}, {}  # collection number: its models and backdrops by name; collection: why it has no price
         self.rate = 0.0           # Stars for 1 TON, learned from offers that show both prices
         self.pause = 0.0          # Telegram asked to wait until this moment
+        self.me = self.bot = 0    # numbers of the connected account and of the bot
 
     @property
     def ready(self):
@@ -162,6 +190,15 @@ class Market:
             if self.client and time.monotonic() - self.used > IDLE:
                 async with self.lock:
                     await self.close()
+
+    async def people(self):
+        """The numbers of the bot and of the connected account, asked once"""
+        if not self.bot:
+            r = await self.call(f.contacts.ResolveUsernameRequest(username=BOT))
+            self.bot = next((u.id for u in r.users if u.bot), 0)
+        if not self.me:
+            self.me = next((u.id for u in await self.call(f.users.GetUsersRequest(id=[t.InputUserSelf()]))), 0)
+        return self.bot, self.me
 
     def stars(self, gift):
         """What a buyer pays for this offer, in Stars."""
@@ -480,6 +517,37 @@ def build(market=None):
             return await market.prices()
         return await guard(work, 0)
 
+    def the_code(x):
+        if len(SETUP_KEY) < 12:
+            raise Problem('not set up', 422)
+        if not isinstance(x, str) or not re.fullmatch(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', x, re.ASCII):
+            raise Problem('not a case', 400)
+        return x
+
+    async def case(req):
+        async def work():
+            slow_down(req)
+            return {'ok': hmac.compare_digest(approval(the_code(req.query.get('c'))).encode(), req.query.get('s', '').encode())}
+        return await guard(work, 0)
+
+    async def approve(req):
+        async def work():
+            slow_down(req)
+            try:
+                d = json.loads(await req.text())
+                code, init = the_code(d['c']), str(d['init'])
+            except (ValueError, KeyError, TypeError):
+                raise Problem('not a case', 400)
+            bot, me = await market.people()
+            user = who_is(init, bot)
+            if not user:
+                raise Problem('open it in Telegram', 401)
+            if user['id'] != me and str(user.get('username') or '').lower() not in ADMINS:
+                raise Problem('not an admin', 403)
+            log.info('A case was approved')
+            return {'sign': approval(code)}
+        return await guard(work, 0)
+
     async def health(req):
         return web.Response(text='ok')
 
@@ -540,7 +608,7 @@ def build(market=None):
 
     app = web.Application(client_max_size=8192)
     app.cleanup_ctx.append(life)
-    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
+    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/case', case), web.post('/case', approve), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
     app['market'] = market
     return app
 

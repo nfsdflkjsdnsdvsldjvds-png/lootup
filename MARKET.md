@@ -36,3 +36,13 @@ Keep `api_hash`, `SETUP_KEY` and `TG_SESSION` secret. They belong only in Render
 6. **Пришлите Claude адрес сервера**, например `https://lootup-market.onrender.com`. Он впишется в `giftApi` в `config.js`.
 
 `api_hash`, `SETUP_KEY` и `TG_SESSION` держите в секрете: только в Render, не на GitHub и не в чатах.
+
+## Players' own cases: who approves them / Кто одобряет кейсы игроков
+
+A case built by a player can't be opened until an admin approves it. The player taps "Send for approval" and sends the message to your support chat. You open the link from the message, look at the case and tap "Approve", then "Send the link to the author". The server checks through Telegram that you really are an admin.
+
+Admins: the Telegram account connected on /setup and the usernames in the line `ADMINS = ()` of `server/server.py`, for example `ADMINS = ('anna', 'max')`. `supportLink` in `config.js` must be a person or a group, because players can't write to a channel.
+
+Кейс игрока нельзя открыть, пока его не одобрит админ. Игрок нажимает «Отправить на проверку» и отправляет сообщение в чат поддержки. Вы открываете ссылку из сообщения, смотрите кейс, нажимаете «Одобрить», затем «Отправить ссылку автору». Сервер через Telegram проверяет, что вы действительно админ.
+
+Админы: аккаунт Telegram, подключённый на /setup, и юзернеймы в строке `ADMINS = ()` файла `server/server.py`. `supportLink` в `config.js` должен вести на человека или группу: в канал игроки писать не могут.

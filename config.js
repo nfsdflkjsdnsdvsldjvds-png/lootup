@@ -1,6 +1,6 @@
 // LootUp settings. Edit this file, not index.html. Leave '' for anything you don't have yet.
 window.LOOTUP_CONFIG = {
-  // Link to your Mini App from @BotFather. Friends' links, shared cases and battles use it.
+  // Link to your Mini App from @BotFather. Friends' links and shared cases use it.
   miniAppLink: 'https://t.me/LootUpGame',
 
   // Bloggers' promo codes. Each one gives the player +5% to a top-up, one time per player.
