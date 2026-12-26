@@ -4,9 +4,10 @@
   /prices                   lowest price of every gift collection, in Stars
   /setup                    one-time sign-in with a QR code, open only while no account is connected
   /case                     players' own cases: an admin approves one, everybody can check the approval
+  /bot                      support inside the bot, see support.py
 
-It only looks at gifts and prices. It never buys, sells, sends or writes anything.
-Settings (environment variables): TG_API_ID, TG_API_HASH, SETUP_KEY, TG_SESSION. Never put their values into this file or on GitHub.
+With the connected account it only looks at gifts and prices. It never buys, sells, sends or writes anything from it: messages come from the bot.
+Settings (environment variables): TG_API_ID, TG_API_HASH, SETUP_KEY, TG_SESSION, BOT_TOKEN. Never put their values into this file or on GitHub.
 """
 import asyncio, base64, hashlib, hmac, html, json, logging, os, re, secrets, time
 from collections import OrderedDict, defaultdict, deque
@@ -21,6 +22,8 @@ from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 from telethon.tl import functions as f, types as t
 
+from support import Later, Refused, Support
+
 log = logging.getLogger('market')
 API_ID = int(re.sub(r'\D', '', os.environ.get('TG_API_ID', '')) or 0)
 API_HASH = os.environ.get('TG_API_HASH', '').strip()
@@ -33,8 +36,8 @@ MIN_OFFERS = 3          # with fewer offers of a model one seller could set any 
 IDLE = 15               # seconds without work before the connection to Telegram is closed
 PER_MINUTE = 40         # requests from one address
 BLACKS = ('Black', 'Onyx Black')
-# Who can approve players' cases: Telegram usernames without @, small letters. The account connected on /setup always can
-ADMINS = ()
+# Who can approve players' cases and answer in support: Telegram usernames without @, small letters. The account connected on /setup always can
+ADMINS = ('frozenboa', 'a0312x')
 BOT = 'LootUpGame'      # the bot the game opens from
 # Telegram signs who opened the game. This is its public key: core.telegram.org/bots/webapps, "Validating data for Third-Party Use"
 TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex('e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d'))
@@ -193,7 +196,7 @@ class Market:
 
     async def people(self):
         """The numbers of the bot and of the connected account, asked once"""
-        if not self.bot:
+        if not self.bot:                                  # the bot's token tells it too, see support.py
             r = await self.call(f.contacts.ResolveUsernameRequest(username=BOT))
             self.bot = next((u.id for u in r.users if u.bot), 0)
         if not self.me:
@@ -469,8 +472,10 @@ class Login:
 
 
 # ---------------------------------------------------------------- web part
-def build(market=None):
+def build(market=None, support=None):
     market = market or Market(SESSION if len(SESSION) > 100 else '')
+    hook = hmac.new(SETUP_KEY.encode(), b'webhook', hashlib.sha256).hexdigest() if len(SETUP_KEY) >= 12 else ''      # Telegram repeats it with every message, so nobody else can send one
+    support = support or Support(market, approval, hook, BOT, ADMINS)
     seen, tries, state = defaultdict(deque), deque(), {'login': None}
     open_ = {'Access-Control-Allow-Origin': '*'}
     say = lambda d, status=200, age=0: web.json_response(d, status=status, headers={**open_, 'Cache-Control': f'public, max-age={age}' if age else 'no-store'})
@@ -538,14 +543,47 @@ def build(market=None):
                 code, init = the_code(d['c']), str(d['init'])
             except (ValueError, KeyError, TypeError):
                 raise Problem('not a case', 400)
+            if support.token:                             # after a pause the bot needs a moment to start
+                try:
+                    await asyncio.wait_for(support.started.wait(), 20)
+                except asyncio.TimeoutError:
+                    raise Problem('busy', 503)
             bot, me = await market.people()
             user = who_is(init, bot)
             if not user:
                 raise Problem('open it in Telegram', 401)
+            if d.get('ask'):                              # a player sends a case to support
+                if not support.on:
+                    raise Problem('no bot', 422)
+                try:
+                    number, chat = await support.ask(user, code)
+                    return {'sent': True, 'number': number, 'chat': chat}
+                except Refused as e:
+                    log.warning('A case did not reach the admins: %s', e)
+                    raise Problem('too many' if str(e) == 'many' else 'no group', 422)
+                except Later:
+                    raise Problem('busy', 503)
             if user['id'] != me and str(user.get('username') or '').lower() not in ADMINS:
                 raise Problem('not an admin', 403)
             log.info('A case was approved')
-            return {'sign': approval(code)}
+            author = code.split('_')[1]
+            told = support.on and author.isdigit() and await support.in_game(int(author), code, user)
+            return {'sign': approval(code), 'told': told}
+        return await guard(work, 0)
+
+    async def bot(req):
+        if not hook or not hmac.compare_digest(req.headers.get('X-Telegram-Bot-Api-Secret-Token', '').encode(), hook.encode()):
+            raise web.HTTPForbidden()
+        try:
+            done = await support.update(json.loads(await req.text()))
+        except (ValueError, AttributeError):
+            done = True
+        return web.Response(status=200 if done else 503)      # after 503 Telegram sends the message again a little later
+
+    async def bot_status(req):
+        async def work():
+            slow_down(req)
+            return await support.status()
         return await guard(work, 0)
 
     async def health(req):
@@ -597,18 +635,20 @@ def build(market=None):
         return web.json_response({'ok': True})
 
     async def life(app):
-        job = asyncio.create_task(market.tidy())
+        jobs = [asyncio.create_task(market.tidy()), asyncio.create_task(support.start())]
         yield
-        job.cancel()
+        for job in jobs:
+            job.cancel()
+        await support.close()
         if market.job:
             market.job.cancel()
         if state['login']:
             await state['login'].drop()
         await market.close()
 
-    app = web.Application(client_max_size=8192)
+    app = web.Application(client_max_size=262144)
     app.cleanup_ctx.append(life)
-    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/case', case), web.post('/case', approve), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
+    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/case', case), web.post('/case', approve), web.get('/bot', bot_status), web.post('/bot', bot), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
     app['market'] = market
     return app
 

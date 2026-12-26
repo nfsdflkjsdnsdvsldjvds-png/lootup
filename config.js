@@ -11,8 +11,8 @@ window.LOOTUP_CONFIG = {
   // With it the game finds the model, the backdrop and the price of an NFT by itself, from Telegram Market inside the Telegram app
   giftApi: 'https://lootup-market.onrender.com',
 
-  // Where the Support button goes: a person, a group or a bot
-  supportLink: 'https://t.me/flipupsupport',
+  // Where the Support button goes. This link opens the chat with the bot, support answers there (how it works: MARKET.md)
+  supportLink: 'https://t.me/LootUpGame?start=support',
 
   // Channel with top drops, for example 'https://t.me/your_channel'
   channelLink: '',

@@ -37,12 +37,32 @@ Keep `api_hash`, `SETUP_KEY` and `TG_SESSION` secret. They belong only in Render
 
 `api_hash`, `SETUP_KEY` и `TG_SESSION` держите в секрете: только в Render, не на GitHub и не в чатах.
 
-## Players' own cases: who approves them / Кто одобряет кейсы игроков
+## Support inside the bot / Поддержка внутри бота
 
-A case built by a player can't be opened until an admin approves it. The player taps "Send for approval" and sends the message to your support chat. You open the link from the message, look at the case and tap "Approve", then "Send the link to the author". The server checks through Telegram that you really are an admin.
+Players write to @LootUpGame. Every request becomes a topic with its own number in your private Telegram group, and the whole correspondence stays in that topic. Players' cases come there too, with the buttons Approve and Reject.
 
-Admins: the Telegram account connected on /setup and the usernames in the line `ADMINS = ()` of `server/server.py`, for example `ADMINS = ('anna', 'max')`. `supportLink` in `config.js` must be a person or a group, because players can't write to a channel.
+Setup, one time:
 
-Кейс игрока нельзя открыть, пока его не одобрит админ. Игрок нажимает «Отправить на проверку» и отправляет сообщение в чат поддержки. Вы открываете ссылку из сообщения, смотрите кейс, нажимаете «Одобрить», затем «Отправить ссылку автору». Сервер через Telegram проверяет, что вы действительно админ.
+1. @BotFather → /mybots → @LootUpGame → API Token → copy it. Never show it to anyone, also not on a screenshot.
+2. Render → lootup-market → Environment → Add variable. Key: `BOT_TOKEN`, value: the token. Choose "Save, rebuild, and deploy".
+3. Create a private group in Telegram, add the other admins, turn on Topics in the group settings.
+4. Open @LootUpGame from an admin account, press Start, tap "Add the bot to the group" and choose the group.
 
-Админы: аккаунт Telegram, подключённый на /setup, и юзернеймы в строке `ADMINS = ()` файла `server/server.py`. `supportLink` в `config.js` должен вести на человека или группу: в канал игроки писать не могут.
+Check: https://lootup-market.onrender.com/bot must say `"support": "on"` and `"group": "ready"`.
+
+How to work: write in a topic, and the player gets the answer. A message that starts with `//` stays between the admins. "Close the request" ends it, the next message from the player opens a new one.
+
+Admins: the Telegram account connected on /setup and the usernames in the line `ADMINS` of `server/server.py`. If an admin changes their username, change it there too.
+
+Игроки пишут в @LootUpGame. Каждое обращение становится темой со своим номером в вашей закрытой группе, вся переписка остаётся в этой теме. Кейсы игроков приходят туда же с кнопками «Одобрить» и «Отклонить».
+
+Настройка, один раз:
+
+1. @BotFather → /mybots → @LootUpGame → API Token → скопируйте. Никому его не показывайте, на скриншотах тоже.
+2. Render → lootup-market → Environment → Add variable. Key: `BOT_TOKEN`, value: токен. Выберите «Save, rebuild, and deploy».
+3. Создайте закрытую группу в Telegram, добавьте других админов, включите «Темы» в настройках группы.
+4. Откройте @LootUpGame с аккаунта админа, нажмите «Старт», затем «Добавить бота в группу» и выберите группу.
+
+Проверка: https://lootup-market.onrender.com/bot должен показать `"support": "on"` и `"group": "ready"`.
+
+Админы: аккаунт, подключённый на /setup, и юзернеймы в строке `ADMINS` файла `server/server.py`. Если админ сменит юзернейм, его нужно поменять и там.
