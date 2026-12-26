@@ -1,0 +1,53 @@
+# Constants of LootUp
+
+The bot and the game read these files once when they start. After a change on GitHub the page has it in a minute or two, and the bot restarts by itself in about three minutes. Until both have the same files, players see "LootUp is being updated".
+
+A mistake (a missing comma, a wrong number, chances that don't add up) stops the start: Render keeps the old bot running and writes the file and the reason in its log. The game shows "being updated" until the mistake is fixed.
+
+**Never put tokens or keys here.** This repository is public. They belong in Environment on Render.
+
+| File | What is inside | Read by |
+| --- | --- | --- |
+| `settings.json` | prices, chances, limits, levels, rewards, times | bot and game |
+| `gifts.json` | NFT collections, models, backdrops, rare models | bot and game |
+| `prices.json` | prices to start with, until Telegram Market answers | bot and game |
+| `cases.json` | all cases: names, prizes, colors | bot and game |
+| `texts.json` | texts of the game, `en` and `ru`. `inTelegram` replaces some of them inside Telegram | game |
+| `documents.json` | user agreement, privacy policy, fairness, questions | game |
+| `bot.json` | bot name, address of the game, first admins, limits | bot |
+| `bot-texts.json` | texts of the bot. Keep the words in `{}` | bot |
+| `posts.json` | the answer to /start and the posts for /post. Their pictures are one folder up, in `assets/` | bot |
+| `gift-ids.json` | Telegram's numbers of the collections | bot |
+
+## settings.json
+
+| Key | Meaning |
+| --- | --- |
+| `prices.starUsd` | what one Star is worth when prices are counted, in dollars |
+| `prices.markup` | the shop's price above the market, 0.07 = 7% |
+| `prices.sellRate` | the price an NFT sells for, part of the shop's price |
+| `prices.blackCut` | taken off the backdrop's lowest price when an NFT on Black or Onyx Black is added |
+| `topUp.brptPerStar` | BRPT for one Star |
+| `topUp.limits` | smallest and largest top-up |
+| `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
+| `cases.topPrize` | the best prize is worth this many case prices |
+| `cases.topChance` | its chance in percent |
+| `cases.winShare` | percent of openings with a prize worth more than the case |
+| `cases.averageReturn`, `maxReturn` | what a case returns on average, and the most it may return before it is hidden |
+| `cases.winSteps`, `winWeights`, `lossSteps`, `brptSteps`, `cheapBrpt` | the steps of the prizes as parts of the case price, and how the chances are shared |
+| `cases.nftOnlyFrom` | from this price a case has only NFTs |
+| `cases.pricedAt` | the rates at which the case prices in `cases.json` were set |
+| `freeCase` | BRPT needed once, days between openings, chance of the NFT and `[BRPT, chance]`. All chances together are 100 |
+| `upgrade.rate`, `fade` | the player's share of a fair chance, and how it falls for high multipliers |
+| `upgrade.maxChance`, `minChance`, `maxNfts` | limits of the wheel |
+| `upgrade.quickButtons`, `multipliers` | three percentages and three multipliers, and the range for own multipliers |
+| `levels` | `[level, BRPT]` from low to high |
+| `ownCases` | level needed, `[fewest, most]` NFTs, cases per player |
+| `rewards` | share of a friend's top-up, and share of an opening for the author of a case |
+| `withdrawals` | NFTs in one request, requests waiting at a time |
+| `history` | operations kept per player |
+| `times` | length of the animations in milliseconds |
+| `casesShown` | cases of a group before "Show all" |
+| `demo` | what a visitor has in the browser demo |
+
+The chances under the prizes always come from these numbers, so players see what really counts. Some texts and the documents name numbers too (90%, 300 BRPT, 7 days, 1%). When you change one of those, change the text as well.

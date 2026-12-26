@@ -8,6 +8,12 @@
 <!-- Official Telegram Mini Apps SDK. It has to load before every other script: https://core.telegram.org/bots/webapps -->
 <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <!-- Your links and names. The game also runs without this file -->
+<script>
+// The constants of the game (prices, chances, cases, texts) are in JSON files, see assets/data/README.md. They start loading before the rest of the page
+window.LOOTUP_FILES = ['settings', 'gifts', 'prices', 'cases', 'texts', 'documents'];
+window.LOOTUP_LOAD = () => Promise.all(LOOTUP_FILES.map(n => fetch('assets/data/' + n + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject(new Error(n + ' ' + r.status)))));
+window.LOOTUP_FIRST = LOOTUP_LOAD(); LOOTUP_FIRST.catch(() => {});
+</script>
 <script src="config.js"></script>
 <!-- Pictures of the things around the cases -->
 <script src="pics.js" async></script>
@@ -783,7 +789,7 @@ const propUrl = p => p[5] || (p[5] = blobOf(p[4]));
 </script>
 
 <script>
-(() => {
+window.LOOTUP_RUN = () => {
 'use strict';
 
 /* =====================================================================
@@ -791,48 +797,46 @@ const propUrl = p => p[5] || (p[5] = blobOf(p[4]));
    ===================================================================== */
 // Every Telegram gift collection sold on Fragment: [name, issued, floor now, floor on 4 Nov 2026], floors in GRAM (formerly TON).
 // Floors: "Telegram gifts floor prices, Baltic Assets, https://balticassets.eu", CC BY 4.0. Issued counts: salestracker.tg.
-const NFTS = [
-  ["Plush Pepe", 2825, 9999, 7500], ["Intelligence Cup", 153, 3499, 3099], ["Algorithm Cup", 170, 3000, 3450], ["Heart Locket", 1951, 1778, 1444],
-  ["Resistance Dog", 14305, 720, 638], ["Durov's Cap", 4710, 640, 463], ["Precious Peach", 3010, 400, 295], ["Scared Cat", 19289, 380, 299],
-  ["Durov's Glasses", 4005, 300, 150], ["Heroic Helmet", 3441, 260, 195], ["Westside Sign", 11523, 221, 128], ["Loot Bag", 14435, 200, 150],
-  ["Astral Shard", 5715, 198, 147], ["Hoarse Horse", 5665, 190, 0], ["Nail Bracelet", 4696, 190, 149], ["Mighty Arm", 3834, 189, 137],
-  ["Ion Gem", 4537, 149, 85], ["Mini Oscar", 4897, 122, 115], ["Artisan Brick", 6297, 120, 83], ["Low Rider", 23557, 120, 70],
-  ["Perfume Bottle", 4445, 110, 95], ["Gem Signet", 6274, 105, 72], ["Magic Potion", 4871, 100, 75], ["Voodoo Doll", 26845, 98, 44],
-  ["Kissed Frog", 14095, 95, 67], ["Sharp Tongue", 8154, 88, 59], ["Swiss Watch", 26149, 85, 75], ["Vintage Cigar", 26923, 70, 50],
-  ["Eternal Rose", 32264, 68, 33], ["Bonded Ring", 7848, 67, 49], ["Diamond Ring", 32316, 64, 37], ["Neko Helmet", 15602, 60, 42],
-  ["Signet Ring", 17015, 60, 37], ["Genie Lamp", 6615, 58, 40], ["Toy Bear", 56296, 50, 37], ["Electric Skull", 9238, 49, 35],
-  ["Sky Stilettos", 52695, 48, 20], ["Khabib's Papakha", 28677, 45, 29], ["Bling Binky", 9436, 44, 29], ["Rare Bird", 13129, 44, 34],
-  ["Cupid Charm", 30489, 36, 27], ["Trapped Heart", 25175, 35, 18], ["UFC Strike", 58950, 30, 19], ["Ionic Dryer", 21063, 28, 18],
-  ["Love Potion", 29215, 27, 16], ["Snoop Cigar", 117721, 27, 19], ["Crystal Ball", 26867, 25, 15], ["Valentine Box", 35803, 24, 14],
-  ["Record Player", 35652, 22, 13], ["Sleigh Bell", 23244, 22, 12], ["Skull Flower", 22126, 21, 13], ["Flying Broom", 24878, 20, 15],
-  ["Lucky Locket", 39558, 20, 17], ["Mad Pumpkin", 19866, 20, 21], ["Love Candle", 24815, 19, 13], ["Berry Box", 53847, 18, 10],
-  ["Hanging Star", 47808, 18, 11], ["Joyful Bundle", 86115, 18, 11], ["Top Hat", 34421, 18, 12], ["Bunny Muffin", 54983, 17, 10],
-  ["Jelly Bunny", 109414, 17, 10], ["Myth Mask", 159864, 17, 0], ["Sakura Flower", 88365, 17, 12], ["Evil Eye", 75005, 16, 10],
-  ["Fine Pen", 40341, 15, 9], ["Jingle Bells", 69991, 15, 12], ["Jolly Chimp", 118441, 15, 8], ["Snow Globe", 56189, 14, 8],
-  ["Lush Bouquet", 113614, 13, 7], ["Snow Mittens", 40903, 13, 10], ["Eternal Candle", 45194, 12, 7], ["Input Key", 136419, 12, 8],
-  ["Light Sword", 125493, 12, 7], ["Moon Pendant", 102854, 12, 7], ["Santa Hat", 72449, 12, 7], ["Spy Agaric", 86962, 12, 7],
-  ["Bow Tie", 56815, 11, 7], ["Faith Amulet", 143308, 11, 7], ["Liberty Figure", 272924, 11, 6], ["Snoop Dogg", 582908, 11, 6],
-  ["Spring Basket", 187413, 11, 6], ["Surge Board", 33418, 11, 7], ["Clover Pin", 236210, 10, 6], ["Cookie Heart", 203163, 10, 6],
-  ["Desk Calendar", 264293, 10, 7], ["Ginger Cookie", 153450, 10, 6], ["Mousse Cake", 182840, 10, 6], ["Pretty Posy", 135936, 10, 6],
-  ["Restless Jar", 104111, 10, 7], ["Swag Bag", 232525, 10, 6], ["Timeless Book", 89815, 10, 5], ["Winter Wreath", 78850, 10, 6],
-  ["Witch Hat", 82994, 10, 9], ["B-Day Candle", 272383, 9, 6], ["Big Year", 79064, 9, 5], ["Candy Cane", 234184, 9, 5],
-  ["Chill Flame", 451320, 9, 5], ["Fresh Socks", 167562, 9, 5], ["Happy Brownie", 228776, 9, 5], ["Hex Pot", 57334, 9, 7],
-  ["Holiday Drink", 91617, 9, 6], ["Homemade Cake", 180925, 9, 6], ["Hypno Lollipop", 85150, 9, 6], ["Ice Cream", 329626, 9, 5],
-  ["Instant Ramen", 393300, 9, 5], ["Jack-in-the-Box", 96275, 9, 6], ["Jester Hat", 145827, 9, 5], ["Lol Pop", 435634, 9, 5],
-  ["Mirage Lamp", 129375, 9, 6], ["Money Pot", 75320, 9, 6], ["Mood Pack", 185581, 9, 6], ["Party Sparkler", 191982, 9, 6],
-  ["Pet Snake", 196055, 9, 5], ["Pool Float", 230195, 9, 5], ["Spiced Wine", 110144, 9, 6], ["Star Notepad", 74696, 9, 6],
-  ["Stellar Rocket", 138843, 9, 6], ["Tama Gadget", 109594, 9, 5], ["Victory Medal", 108183, 9, 6], ["Xmas Stocking", 235429, 9, 5],
-  ["Easter Egg", 164311, 8, 5], ["Lunar Snake", 204270, 8, 5], ["Snake Box", 192790, 8, 5], ["Vice Cream", 446697, 8, 5],
-  ["Whip Cupcake", 286790, 8, 5]
-];
+// The constants of the game come from the JSON files in assets/data. The page gets them at the start (see the end of this file), the bot's server reads the same files
+const D = window.LOOTUP_DATA;
+// A typing mistake in those files must not turn into wrong prices or chances: then neither the page nor the server starts
+(function check() {
+  const { settings: s, gifts: g, prices: p, cases: c } = D, bad = (where, what) => { throw new Error(`assets/data/${where}: ${what}`); };
+  const at = (o, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], o);
+  const num = (o, file, path, lo, hi, whole) => { const v = at(o, path); if (typeof v !== 'number' || !(v >= lo && v <= hi) || whole && !Number.isInteger(v)) bad(file, `${path} must be a${whole ? ' whole' : ''} number from ${lo} to ${hi}, now it is ${JSON.stringify(v)}`); return v; };
+  const S = (...a) => num(s, 'settings.json', ...a), list = (o, file, path, ok, what) => { const v = at(o, path); if (!Array.isArray(v) || !v.length || !v.every(ok)) bad(file, `${path} must be a list of ${what}`); return v; };
+  const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
+  S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('prices.blackCut', 0, .9); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true);
+  for (const k of ['stars', 'ton']) { const l = at(s, 'topUp.limits.' + k); if (!Array.isArray(l) || !(l[0] > 0 && l[1] > l[0])) bad('settings.json', `topUp.limits.${k} must be [smallest, largest]`); }
+  S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
+  for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
+  S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
+  if (Math.abs(s.freeCase.brpt.reduce((n, x) => n + x[1], s.freeCase.nftChance) - 100) > 1e-6) bad('settings.json', 'the chances of freeCase must add up to 100');
+  S('upgrade.rate', .1, .99); S('upgrade.fade', 0, .9); S('upgrade.maxChance', 1, 95); S('upgrade.minChance', .001, 1); S('upgrade.maxNfts', 1, 50, true); list(s, 'settings.json', 'upgrade.quickButtons', plus, 'six numbers above 0'); list(s, 'settings.json', 'upgrade.multipliers', plus, 'two numbers above 0');
+  if (s.upgrade.quickButtons.length !== 6 || s.upgrade.multipliers.length !== 2) bad('settings.json', 'upgrade.quickButtons needs six numbers and upgrade.multipliers two');
+  list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, BRPT], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
+  if (!s.levels.some(x => x[0] === S('ownCases.fromLevel', 1, 1e6))) bad('settings.json', 'ownCases.fromLevel must be one of the levels');
+  list(s, 'settings.json', 'ownCases.nfts', plus, 'two numbers'); if (s.ownCases.nfts.length !== 2 || s.ownCases.nfts[0] > s.ownCases.nfts[1]) bad('settings.json', 'ownCases.nfts must be [fewest, most]');
+  S('ownCases.perPlayer', 1, 100, true); S('rewards.friend', 0, .5); S('rewards.author', 0, .1); S('withdrawals.maxNfts', 1, 50, true); S('withdrawals.maxWaiting', 1, 50, true); S('history', 10, 500, true); S('times.upgrade.normal', 500, 60000); S('times.upgrade.fast', 500, 60000); S('times.case', 1500, 60000); S('casesShown', 1, 200, true); S('demo.balance', 0, 1e9, true);
+  num(p, 'prices.json', 'coinUsd', .001, 1e5); if (!p.stars || !Object.values(p.stars).every(plus)) bad('prices.json', 'stars must be prices above 0');
+  list(g, 'gifts.json', 'collections', x => Array.isArray(x) && typeof x[0] === 'string' && plus(x[2]), '[name, how many exist, price, older price]'); for (const k of ['backdrops', 'black']) list(g, 'gifts.json', k, x => Array.isArray(x) && x.length === 3 && x.every(y => typeof y === 'string'), '[name, color, color]');
+  const ids = new Set(g.collections.map(x => x[0].toLowerCase().replace(/[^a-z]/g, ''))), known = (id, where) => { if (!ids.has(id)) bad(where, `there is no gift "${id}" in gifts.json`); };
+  for (const id of ids) if (!Array.isArray(g.models && g.models[id]) || !g.models[id].length) bad('gifts.json', `models of "${id}" are missing`);
+  g.rareModels.forEach(x => { known(x[0], 'gifts.json, rareModels'); if (!plus(x[2])) bad('gifts.json', 'rareModels: the third value is a price multiple'); }); Object.keys(p.stars).forEach(id => known(id, 'prices.json'));
+  s.demo.gifts.forEach(x => known(x.id, 'settings.json, demo'));
+  const all = [c.free, ...c.cases, ...c.single, ...c.cheap], seen = new Set();
+  for (const x of all) { const id = x.id || x.face; if (seen.has(id)) bad('cases.json', `"${id}" is there twice`); seen.add(id); if (!c.colors[x.box] || !c.glow[x.box]) bad('cases.json', `"${id}": there is no trunk "${x.box}"`); if (!x.en || !x.ru) bad('cases.json', `"${id}" needs a name in en and ru`); if (x.face) known(x.face, `cases.json, "${id}"`); (x.cheap || []).forEach(i => known(i, `cases.json, "${id}"`)); (x.mono || []).forEach(m => { if (!plus(m[1]) || m[0] && m[0][0] === '*' && !g.black.some(b => '*' + b[0] === m[0])) bad('cases.json', `"${id}": check ${JSON.stringify(m)}`); }); if (x !== c.free && !plus(x.price)) bad('cases.json', `"${id}" needs a price`); }
+  for (const id in c.themes) { if (!seen.has(id)) bad('cases.json', `the theme "${id}" has no case`); c.themes[id].list.forEach(x => { if (x[0]) known(x[0], `cases.json, theme "${id}"`); if (!plus(x[2])) bad('cases.json', `theme "${id}": the third value is a price multiple`); }); }
+})();
+const NFTS = D.gifts.collections;
 // Snapshot of 24 Dec 2026, replaced by the live file below when it loads
-const MARKET = { date: '2026-12-24', usd: 0.7379 };
+const MARKET = { date: D.prices.date, usd: D.prices.coinUsd };
 // Lowest prices on Telegram Market in Stars, seen on the date below. Fresher ones come from the market server while the game is open
-const MARKET_SEEN = {"date": "2026-12-26", "stars": {"plushpepe": 442077, "intelligencecup": 73679, "algorithmcup": 109144, "heartlocket": 86927, "resistancedog": 33647, "durovscap": 28489, "preciouspeach": 17336, "scaredcat": 17189, "durovsglasses": 12034, "heroichelmet": 11691, "westsidesign": 10315, "lootbag": 10069, "astralshard": 8691, "hoarsehorse": 8349, "nailbracelet": 8693, "mightyarm": 8792, "iongem": 5526, "minioscar": 4956, "artisanbrick": 5413, "lowrider": 5870, "perfumebottle": 5403, "gemsignet": 4582, "magicpotion": 4479, "voodoodoll": 4421, "kissedfrog": 4175, "sharptongue": 3677, "swisswatch": 4323, "vintagecigar": 3374, "eternalrose": 2284, "bondedring": 3207, "diamondring": 2898, "nekohelmet": 2898, "signetring": 2660, "genielamp": 2849, "toybear": 2357, "electricskull": 2309, "skystilettos": 2161, "khabibspapakha": 2161, "blingbinky": 2014, "rarebird": 2161, "cupidcharm": 1844, "trappedheart": 1375, "ufcstrike": 1473, "ionicdryer": 1228, "lovepotion": 1322, "snoopcigar": 1270, "crystalball": 1125, "valentinebox": 1178, "recordplayer": 1056, "sleighbell": 1227, "skullflower": 1031, "flyingbroom": 965, "luckylocket": 949, "madpumpkin": 933, "lovecandle": 932, "berrybox": 811, "hangingstar": 763, "joyfulbundle": 782, "tophat": 879, "bunnymuffin": 810, "jellybunny": 776, "mythmask": 746, "sakuraflower": 820, "evileye": 701, "finepen": 704, "jinglebells": 771, "jollychimp": 673, "snowglobe": 706, "lushbouquet": 545, "snowmittens": 682, "eternalcandle": 566, "inputkey": 538, "lightsword": 589, "moonpendant": 586, "santahat": 683, "spyagaric": 539, "bowtie": 491, "faithamulet": 513, "libertyfigure": 491, "snoopdogg": 530, "springbasket": 485, "surgeboard": 540, "cloverpin": 463, "cookieheart": 486, "deskcalendar": 455, "gingercookie": 540, "moussecake": 467, "prettyposy": 457, "restlessjar": 456, "swagbag": 477, "timelessbook": 437, "winterwreath": 491, "witchhat": 483, "bdaycandle": 406, "bigyear": 385, "candycane": 423, "chillflame": 382, "freshsocks": 344, "happybrownie": 412, "hexpot": 437, "holidaydrink": 491, "homemadecake": 439, "hypnolollipop": 402, "icecream": 383, "instantramen": 387, "jackinthebox": 416, "jesterhat": 409, "lolpop": 388, "miragelamp": 393, "moneypot": 437, "moodpack": 393, "partysparkler": 465, "petsnake": 415, "poolfloat": 380, "spicedwine": 417, "starnotepad": 439, "stellarrocket": 427, "tamagadget": 388, "victorymedal": 417, "xmasstocking": 402, "easteregg": 391, "lunarsnake": 382, "snakebox": 388, "vicecream": 387, "whipcupcake": 379}};
-const LIVE_URL = 'https://raw.githubusercontent.com/Atlannn/telegram-gifts-floor-price/main/docs/api/v1/latest.json';
-const STAR_USD = 0.013;   // what the bot itself gets for one Star. Players pay about 0.015, so prices counted at that rate would eat the whole margin
-const MARKUP = 0.07;        // the shop sells NFTs this much above the market
-const SELL_RATE = 0.9;      // everywhere else an NFT is shown at the price it sells for: 90% of the shop price
+const MARKET_SEEN = { date: D.prices.seen, stars: D.prices.stars };
+const LIVE_URL = D.settings.links.coinPrice;
+const STAR_USD = D.settings.prices.starUsd;   // what the bot itself gets for one Star. Players pay about 0.015, so prices counted at that rate would eat the whole margin
+const MARKUP = D.settings.prices.markup;        // the shop sells NFTs this much above the market
+const SELL_RATE = D.settings.prices.sellRate;      // everywhere else an NFT is shown at the price it sells for: 90% of the shop price
 let DAYKEY = '', SKEW = 0;   // the server's day and how far this device's clock is from the server's
 const today = () => DAYKEY || new Date().toISOString().slice(0, 10);
 const saleOf = full => Math.max(1, Math.floor(full * SELL_RATE + 1e-9));
@@ -851,7 +855,7 @@ function reprice() {
   for (const id in GIFTS) { const g = GIFTS[id]; g.full = Math.max(1, Math.round(g.gram * MARKET.usd / STAR_USD * (1 + MARKUP))); g.v = saleOf(g.full); }
   ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
   // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
-  const k = MARKET.usd / 0.7379 * 0.015 / STAR_USD * SELL_RATE, taken = [];
+  const k = MARKET.usd / D.settings.cases.pricedAt.coinUsd * D.settings.cases.pricedAt.starUsd / STAR_USD * SELL_RATE, taken = [];
   for (const c of CASES) if (c.price && !c.mono && !c.cheap && !THEMES[c.id]) {
     c.base = c.base || c.price;
     const want = c.base * k * TOP_X, V = id => GIFTS[id].v;
@@ -899,7 +903,7 @@ function cheapPrizes(c) {
   if (c.prizes[0].v < c.price * TOP_X || !sold.length) c.off = true;
 }
 // Upgrades also offer rare models at their real prices, so there is a fitting prize for every stake and no holes between two NFTs
-const RARE = [["signetring", "Sakura Gold", 1.245], ["eternalrose", "Golden Shine", 1.166], ["electricskull", "Gentleman", 1.866], ["vintagecigar", "The Shocker", 1.639], ["gemsignet", "Black Lotus", 1.239], ["voodoodoll", "Toxicity", 1.377], ["toybear", "Dark Knight", 2.82], ["swisswatch", "Royal Purple", 1.867], ["artisanbrick", "Firestarter", 1.408], ["nekohelmet", "Princess", 2.967], ["diamondring", "Black Thorn", 3.264], ["kissedfrog", "Icefrog", 2.445], ["perfumebottle", "Golden Elixir", 2.267], ["mightyarm", "Dragonborn", 1.472], ["iongem", "Jamaica", 1.942], ["astralshard", "Nectarite", 1.607], ["minioscar", "Emerald", 2.703], ["bondedring", "Asteroid", 5.073], ["heroichelmet", "Frozen Aegis", 1.364], ["lootbag", "Sakura", 2.108], ["magicpotion", "Error Elixir", 4.484], ["heroichelmet", "Cyberpunk", 1.818], ["westsidesign", "Gold Ruby", 2.28], ["lootbag", "Pink Pulsar", 2.703], ["minioscar", "Blue Lagoon", 4.73], ["durovsglasses", "Splinter Cell", 2.063], ["durovsglasses", "TON Vision", 2.27], ["preciouspeach", "Gleam Bite", 1.905], ["nailbracelet", "Pepe Band", 4.299], ["mightyarm", "Silver Knight", 4.601], ["nailbracelet", "Rose Gold", 4.884], ["preciouspeach", "Rich Green", 2.439], ["lowrider", "First Class", 8.413], ["nailbracelet", "Cat Person", 5.732], ["astralshard", "Eve’s Apple", 5.833], ["preciouspeach", "Angelic", 3.049], ["scaredcat", "Garfield", 3.333], ["lootbag", "Miranda", 7.027], ["preciouspeach", "Ruby Slice", 3.659], ["scaredcat", "Nebula", 4.362], ["scaredcat", "Azuki Siam", 4.95], ["scaredcat", "Salem", 5.329], ["heartlocket", "Luna", 1.194], ["heartlocket", "Comic Book", 1.25], ["heartlocket", "Reactor", 1.312], ["heartlocket", "Acorn Hunter", 1.406], ["heartlocket", "Pepperoni", 1.812], ["heartlocket", "Valentine", 1.875], ["heartlocket", "Gem Shards", 2.145], ["heartlocket", "Royal Heart", 2.45], ["heartlocket", "Heartwood", 2.688], ["heartlocket", "Shaman", 3.333], ["heartlocket", "Angelic Pink", 4.861]];
+const RARE = D.gifts.rareModels;
 let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare model, its name and price multiple
 const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k, v: worth(id, k) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
 const aimOf = key => AIMS.find(a => a.key === key);
@@ -924,19 +928,19 @@ const PICTURES = '';
    - On average a case gives back 82% of its price, counted in what the prizes sell for. That leaves the bot about 15% even if every NFT is withdrawn.
    - The chances are fixed. They don't change after wins or losses, and the same ones decide the result.
    - In cases under 1 000 a low step without a fitting NFT is plain Stars. */
-const TOP_X = 4;             // best prize = price x 4
+const TOP_X = D.settings.cases.topPrize;             // best prize = price x 4
 // No backup picture exists for these, so cases skip them
-const NO_ART = ['resistancedog', 'hoarsehorse', 'luckylocket', 'mythmask', 'finepen', 'miragelamp'];
-const TOP_ODDS = 0.2;      // its chance before rounding, in percent
-const PAYBACK = 36;        // percent of openings where the prize sells for more than the case costs
+const NO_ART = D.gifts.noPicture;
+const TOP_ODDS = D.settings.cases.topChance;      // its chance before rounding, in percent
+const PAYBACK = D.settings.cases.winShare;        // percent of openings where the prize sells for more than the case costs
 const SHOW_ODDS = true;    // the drop chance under every prize
-const RETURN = 0.80;       // what a case returns on average, counted in selling prices. Lower it for a bigger profit
-const MAX_RETURN = 0.925;  // a case that would return more than this is hidden: an NFT costs the bot about 4% more than its selling price
-const WIN_AT = [1.1, 1.2, 1.3, 1.4, 1.5, 1.65, 1.8, 2, 2.2, 2.5, 2.8, 3.2, 3.6];
-const WIN_ODDS = [12, 9, 7, 5, 3.6, 2.6, 1.9, 1.4, 1, 0.7, 0.5, 0.4, 0.3];
-const LOSS_AT = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
-const STARS_AT = [0.6, 0.4, 0.2];   // the only steps that may pay plain Stars
-const NFT_ONLY = 1000;
+const RETURN = D.settings.cases.averageReturn;       // what a case returns on average, counted in selling prices. Lower it for a bigger profit
+const MAX_RETURN = D.settings.cases.maxReturn;  // a case that would return more than this is hidden: an NFT costs the bot about 4% more than its selling price
+const WIN_AT = D.settings.cases.winSteps;
+const WIN_ODDS = D.settings.cases.winWeights;
+const LOSS_AT = D.settings.cases.lossSteps;
+const STARS_AT = D.settings.cases.brptSteps;   // the only steps that may pay plain Stars
+const NFT_ONLY = D.settings.cases.nftOnlyFrom;
 // Splits total between the weights in tenths of a percent, so the sum is exact
 function share(weights, total) {
   const sum = weights.reduce((a, b) => a + b, 0), out = weights.map(w => Math.max(1, Math.round(w / sum * total * 10)));
@@ -991,576 +995,68 @@ function ladder(c) {
   if (c.price < NFT_ONLY || !fits(false)) fits(true);
   return c.prizes;
 }
-const GLOW = { pearl: '#ff8fb8', red: '#ff9a7a', black: '#b9ff6a', teal: '#7be9ff', plum: '#ffd27a', noir: '#ffd98a', royal: '#9db8ff' };
+const GLOW = D.cases.glow;
 // NFT on the front, rough price (the exact one is a quarter of the best prize), trunk, colour turn in degrees, names, and for dear cases a rare model as the best prize with its price in multiples of the collection's lowest
 // The free case: chance of the cheapest NFT, then Stars and their chances. All together 100.
 // It opens once every FREE_TIME, and only for players who topped up FREE_DEP Stars in total or any NFT
-const FREE_DEP = 300, FREE_TIME = 7 * 864e5;
-const DAILY_NFT = 3;
-const DAILY_STARS = [[50, 2], [40, 3], [30, 5], [25, 6], [20, 8], [15, 11], [10, 15], [5, 18], [3, 14], [1, 15]];
+const FREE_DEP = D.settings.freeCase.needBrpt, FREE_TIME = D.settings.freeCase.everyDays * 864e5;
+const DAILY_NFT = D.settings.freeCase.nftChance;
+const DAILY_STARS = D.settings.freeCase.brpt;
 // Themed cases: every NFT inside shows what the case is named after, whatever collection it comes from.
 // [gift, model, price as a multiple of the collection's lowest]. No model means any model, null as the gift means Stars (a share of the case price).
 // Every picture was checked by eye. Prices of models: github.com/ssamy2/TG_Photos, 17 Dec 2026
-const THEMES = {
-  intelligencecup: { ru: "из самых дорогих коллекций", en: "from the dearest collections", list: [["intelligencecup", null, 1], ["algorithmcup", null, 1], ["heartlocket", null, 1], ["scaredcat", "Garfield", 3.333], ["nailbracelet", "Cat Person", 5.732], ["scaredcat", "Bubblegum", 2.7], ["preciouspeach", "Cold Iron", 2.262], ["heroichelmet", "Gladiator", 3.182], ["resistancedog", null, 1], ["durovscap", null, 1], ["nailbracelet", "Moon Cat", 2.804], ["preciouspeach", null, 1], ["durovsglasses", null, 1], ["heroichelmet", null, 1], ["hoarsehorse", null, 1]] },
-  petsnake: { ru: "змеи", en: "snakes", list: [["petsnake", "Dracula", 2.361], ["petsnake", "Rainy Day", 2.005], ["petsnake", "Dobby", 1.874], ["lunarsnake", "Arctic Viper", 1.803], ["snakebox", "Ice Cube", 1.686], ["petsnake", "Hooded", 1.311], ["petsnake", "Lollipop", 1.173], ["happybrownie", "Rattlesnake", 1.057], ["snakebox", "Pixel Cobra", 1.049], ["lunarsnake", "Blue Boa", 1], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  moneypot: { ru: "горшки и котлы", en: "pots and cauldrons", list: [["moneypot", "Conspiracy", 3.477], ["moneypot", "Pax Romana", 2.968], ["moneypot", "Mouse Hunt", 2.452], ["moneypot", "Sauron", 2.065], ["hexpot", "Bubble Bath", 1.95], ["moneypot", "Kitsune", 1.745], ["hexpot", "Fire Storm", 1.538], ["hexpot", "Mad Eye", 1.415], ["moneypot", "Bank Heist", 1.303], ["candycane", "Hex Pot", 1.225], ["hexpot", "Banana Split", 1.096], ["moneypot", "Mailbox", 1.014], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  surgeboard: { ru: "доски, надувные круги и море", en: "boards, pool floats and the sea", list: [["poolfloat", "Pool Pepe", 4.282], ["surgeboard", "Titanic", 2.317], ["surgeboard", "Carpe Diem", 2.124], ["jellybunny", "Jellyfish", 1.229], ["tophat", "Submarine", 1.024], ["surgeboard", "Akoya Pearl", 1.417], ["snowglobe", "Fish Tank", 1.062], ["jesterhat", "Aquarium", 1.349], ["surgeboard", "Tiger Mask", 1.021], ["whipcupcake", "Starfish", 1.118], ["vicecream", "Mermaid", 1.004], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  spyagaric: { ru: "грибы", en: "mushrooms", list: [["spyagaric", "Amour Touch", 3.085], ["spyagaric", "Acid Trip", 2.682], ["spyagaric", "Pepe Mania", 2.184], ["spyagaric", "Nitrous", 1.947], ["jinglebells", "Mushrooms", 1.307], ["spyagaric", "Emerald Trip", 1.493], ["spyagaric", "Safari Glam", 1.359], ["spyagaric", "Polka Dot", 1.274], ["spyagaric", "Tiger’s Eye", 1.169], ["prettyposy", "Moon Shrooms", 1.289], ["spyagaric", "Camo", 1], ["homemadecake", "Mario Cake", 1.073], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  evileye: { ru: "глаза", en: "eyes", list: [["evileye", "Ice Sight", 2.129], ["chillflame", "Eye of Sauron", 2.581], ["evileye", "HAL 9000", 1.319], ["moneypot", "Sauron", 2.065], ["evileye", "Blink", 1.05], ["hexpot", "Mad Eye", 1.415], ["jesterhat", "Evil Eye", 1.296], ["hypnolollipop", "Monster Eye", 1.179], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  tophat: { ru: "зайцы и шляпы", en: "bunnies and hats", list: [["tophat", "Hypnosis", 2.711], ["tophat", "Brainiac", 2.41], ["jellybunny", "Firefruit", 2.275], ["bunnymuffin", "Telegram", 2.012], ["jellybunny", "Gelatin Girl", 1.793], ["springbasket", "Cash Bunny", 2.447], ["jellybunny", "Reindeer", 1.449], ["bunnymuffin", "Party Clown", 1.291], ["joyfulbundle", "Mia Bunny", 1.157], ["tophat", "Maestro", 1.027], ["springbasket", "Midas Bunny", 1.489], ["cookieheart", "Kawaii Bunny", 1.431], ["springbasket", "Choco Bunny", 1.047], ["petsnake", "Pink Bunny", 1.154], ["poolfloat", "Air Bunny", 1.03], ["vicecream", "Vintage Bunny", 1.041], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  flyingbroom: { ru: "мётлы", en: "brooms", list: [["flyingbroom", "Hufflepuff", 2.71], ["flyingbroom", "Sub-Zero", 1.762], ["flyingbroom", "Fire Flight", 1.485], ["flyingbroom", "Butterflight", 1.355], ["flyingbroom", "Red Rotation", 1.192], ["flyingbroom", "Warm Oak", 1.133], ["flyingbroom", "Vineyard", 1.027], [null, null, 0.6], [null, null, 0.4], [null, null, 0.2]] },
-  recordplayer: { ru: "музыка и пластинки", en: "music and records", list: [["recordplayer", "Winter", 3.003], ["recordplayer", "High-End", 2.452], ["recordplayer", "Yin-Yang", 2.097], ["recordplayer", "High Voltage", 1.924], ["recordplayer", "Happy Clown", 1.651], ["snoopcigar", "Record Label", 1.186], ["recordplayer", "Red Mirage", 1.376], ["snoopcigar", "Vinyl Vibes", 1.002], ["recordplayer", "Golden Record", 1.151], ["recordplayer", "Mangosteen", 1.048], ["recordplayer", "Blueberry Hill", 1], ["bigyear", "Emo Music", 2.048], ["cloverpin", "Vinyl Record", 1.242], ["moussecake", "Sweet Music", 1.101], ["hypnolollipop", "Classic Vinyl", 1.017], ["vicecream", "Disco Funk", 1.004]] },
-  lovepotion: { ru: "любовь и сердца", en: "love and hearts", list: [["electricskull", "Twisted Heart", 1.399], ["signetring", "Hearts", 1.051], ["ufcstrike", "UFC Love", 1.777], ["cupidcharm", "Burning Love", 1.297], ["lushbouquet", "Love Potion", 3.156], ["trappedheart", "Sweetheart", 1.091], ["crystalball", "Broken Heart", 1.365], ["tamagadget", "Heartbeat", 3.472], ["lovepotion", "Fairy Pollen", 1.043], ["bunnymuffin", "With Love", 1.53], ["berrybox", "Valentine", 1.372], ["joyfulbundle", "Lovesick", 1.203], ["starnotepad", "Love Affair", 2.281], ["timelessbook", "Love Story", 1.876], ["gingercookie", "Sweetheart", 1.591], ["homemadecake", "Valentine", 1.573], ["snowmittens", "Two Hearts", 1], ["snakebox", "Love Nest", 1.406], ["lolpop", "Romance", 1.094], ["snakebox", "Heart Box", 1.021]] },
-  rarebird: { ru: "птицы", en: "birds", list: [["rarebird", "Fiscal Hawk", 4.578], ["minioscar", "Pigeon", 1.297], ["rarebird", "Gargoyle", 3.294], ["bondedring", "Duckling", 1.839], ["rarebird", "Royal Pavo", 2.41], ["rarebird", "Manticore", 2.12], ["lovepotion", "Durov Duck", 3.082], ["rarebird", "Dark Prince", 1.722], ["snowglobe", "Cherry Duck", 4.927], ["rarebird", "Fire Rooster", 1.47], ["rarebird", "Golden Falcon", 1.389], ["rarebird", "Copper Quack", 1.241], ["easteregg", "Chicken", 1.821], ["springbasket", "Trash Pigeon", 1.041], ["jinglebells", "White Owl", 2.901], ["bowtie", "The Raven", 1.089]] },
-  electricskull: { ru: "черепа и кости", en: "skulls and bones", list: [["electricskull", "Half Alive", 1.959], ["electricskull", "Frost Wraith", 1.728], ["skullflower", "Black Cat", 3.581], ["electricskull", "Wild Desire", 1.379], ["electricskull", "Bubblegum", 1.175], ["blingbinky", "Tribal Skull", 1.169], ["electricskull", "Brass Fossil", 1], ["skullflower", "Jack Sparrow", 1.956], ["skullflower", "Chromium", 1.845], ["skullflower", "Leopard", 1.8], ["hangingstar", "Skeleton", 1.799], ["skullflower", "Hypercolor", 1.422], ["skullflower", "Dark Carnival", 1.356], ["crystalball", "Skullberry", 1.015], ["skullflower", "Blue Bull", 1.059], ["skullflower", "Early Green", 1], ["winterwreath", "Crossbones", 1.556], ["eternalcandle", "Sugar Skull", 1.192]] },
-  diamondring: { ru: "кольца", en: "rings", list: [["signetring", "Ring of Power", 8.621], ["gemsignet", "Bubble Queen", 4.504], ["signetring", "Crypto Boom", 7.088], ["gemsignet", "Dragon Soul", 2.815], ["diamondring", "Black Hole", 3.655], ["bondedring", "Froge Ring", 3.1], ["bondedring", "Hourglass", 3.018], ["diamondring", "Diamond", 2.797], ["gemsignet", "El Dorado", 1.576], ["gemsignet", "Blood Opal", 1.509], ["diamondring", "Velvet Rose", 2.238], ["diamondring", "Cobalt Rose", 1.865], ["bondedring", "Neo Matrix", 1.631], ["signetring", "Black Noir", 1.652], ["diamondring", "Cold Desire", 1.34], ["signetring", "Blued Steel", 1.226], ["signetring", "Mood Ring", 1.034]] },
-  vintagecigar: { ru: "сигары", en: "cigars", list: [["vintagecigar", "Oil Baron", 5.574], ["vintagecigar", "Short Fuse", 2.966], ["vintagecigar", "Psychonaut", 2.867], ["vintagecigar", "Silver Bullet", 2.264], ["vintagecigar", "Ice Cold", 2.014], ["vintagecigar", "Super Swirls", 1.768], ["vintagecigar", "The Shocker", 1.639], ["vintagecigar", "Golden Hour", 1.481], ["vintagecigar", "Vaporwave", 1.304], ["vintagecigar", "Red Devil", 1.17], ["vintagecigar", "Mirror Finish", 1.035], ["snoopcigar", "Doggystyle", 1.67], ["snoopcigar", "Dolla Rolla", 1.391], ["snoopcigar", "Smoke Dogg", 1.054]] },
-  swisswatch: { ru: "время и деньги", en: "time and money", list: [["jinglebells", "Cash Bags", 20.718], ["swisswatch", "Galactic Year", 3.295], ["swisswatch", "Gold Band", 3.051], ["swisswatch", "El Dorado", 2.623], ["bondedring", "Hourglass", 3.018], ["stellarrocket", "Bitcoin", 18.59], ["swisswatch", "Chromatic", 1.829], ["swisswatch", "Sean Connery", 1.651], ["swisswatch", "Secret Agent", 1.464], ["swisswatch", "Xenowatch", 1.342], ["swisswatch", "Salvador", 1.157], ["swisswatch", "Gameboy", 1.074], ["swisswatch", "DeLorean", 1], ["surgeboard", "Bitcoin", 5.907], ["partysparkler", "Bitcoin", 5.54], ["jinglebells", "Cash Machine", 2.836]] },
-  kissedfrog: { ru: "лягушки", en: "frogs", list: [["kissedfrog", "Prince Ribbit", 2.262], ["kissedfrog", "Tree Frog", 1.947], ["cupidcharm", "Pepe Love", 3.979], ["kissedfrog", "Pond Fairy", 1.406], ["icecream", "Cryo Pepe", 13.535], ["kissedfrog", "Ectobloom", 1.125], ["kissedfrog", "Peach", 1.015], ["moodpack", "Pepe Unleashed", 9.804], ["bunnymuffin", "Froggy", 4.788], ["snowglobe", "Pepe Frost", 5.235], ["tamagadget", "Pepe Feels", 7.639], ["winterwreath", "Festive Pepe", 6.11], ["toybear", "Toady Bear", 1.183], ["restlessjar", "Pepe Pod", 5.12], ["poolfloat", "Pool Pepe", 4.282], ["joyfulbundle", "Pepe Bag", 2.034], ["gingercookie", "Pepe Pryanik", 2.601], ["jinglebells", "Ribbit", 1.409], ["partysparkler", "Le Pepe", 1.717], ["cookieheart", "Kawaii Frog", 1.185]] },
-  minioscar: { ru: "награды", en: "awards", list: [["minioscar", "Action Film", 2.432], ["minioscar", "Cobalt", 2.162], ["minioscar", "Electric", 1.959], ["minioscar", "Finest Fish", 1.689], ["minioscar", "Golden Sky", 1.524], ["minioscar", "Chieftain", 1.324], ["victorymedal", "King Troll", 15.956], ["minioscar", "Obsidian", 1.126], ["minioscar", "Banana", 1], ["victorymedal", "Noble Prize", 12.76], ["victorymedal", "First Finisher", 9.766], ["khabibspapakha", "Champion Belt", 1.533], ["victorymedal", "Gem Holder", 5.729], ["victorymedal", "Good Boy", 4.973], ["victorymedal", "Master Of Luck", 3.776], ["victorymedal", "Gold", 2.419]] },
-  astralshard: { ru: "звёзды и космос", en: "stars and space", list: [["astralshard", "Dark Soul", 2.205], ["astralshard", "Elven Might", 1.726], ["astralshard", "Black Diamond", 1.488], ["astralshard", "Jurassic", 1.369], ["astralshard", "Crystal Punk", 1.19], ["astralshard", "Red Ruby", 1.093], ["trappedheart", "Stardust", 5.472], ["magicpotion", "Star Power", 1.793], ["magicpotion", "Starsurge", 1.463], ["hangingstar", "Minion", 7.194], ["voodoodoll", "Starry Night", 1.2], ["gingercookie", "Universe", 9.762], ["sharptongue", "Galaxy", 1.078], ["nekohelmet", "Starry Sky", 1.175], ["signetring", "Little Star", 1.015], ["hangingstar", "Snowman", 2.878], ["hangingstar", "Comrade", 2.374], ["tophat", "Green Stars", 1.747]] },
-  durovsglasses: { ru: "очки и розовые вещи", en: "glasses and pink things", list: [["durovsglasses", "Splinter Cell", 2.063], ["lootbag", "Pink Pulsar", 2.703], ["preciouspeach", "Pink Cupid", 1.22], ["preciouspeach", "Glossy Pink", 1.069], ["durovsglasses", "Cat Core", 1.156], ["iongem", "Shocking Pink", 1.553], ["diamondring", "Pink Diamond", 3.264], ["sharptongue", "Pink Mamba", 2.158], ["magicpotion", "Mad Magenta", 1.674], ["diamondring", "Velvet Rose", 2.238], ["sakuraflower", "Sakura", 6.605], ["gemsignet", "Pink Quartz", 1], ["swisswatch", "Pink Cycle", 1.004], ["signetring", "Sakura Gold", 1.245], ["cupidcharm", "Pink Glass", 1.297], ["skullflower", "Neon Pink", 1.621]] },
-  durovscap: { ru: "шляпы, шапки и шлемы", en: "hats, caps and helmets", list: [["durovscap", null, 1], ["heroichelmet", "Watermelon", 2.182], ["khabibspapakha", "Legendary Item", 11.674], ["heroichelmet", "King Midas", 1.782], ["heroichelmet", "Mercurial", 1.546], ["tophat", "Pixel Perfect", 20.482], ["heroichelmet", "Phoenix", 1.252], ["heroichelmet", "Hard Hat", 1.1], ["heroichelmet", "Unicorn", 1.014], ["khabibspapakha", "29-0 Record", 4.537], ["nekohelmet", "White Rabbit", 3.229], ["khabibspapakha", "Black Diamond", 3.837], ["nekohelmet", "Kawaii", 2.531], ["nekohelmet", "Formula One", 2.269], ["tophat", "Solar System", 6.358], ["santahat", "Yule Hat", 9.294], ["nekohelmet", "Sky Diver", 1.52], ["santahat", "Sweet Cane", 6.506], ["tophat", "Snowstorm", 3.548], ["jesterhat", "Inverse", 5.405], ["jesterhat", "Hellscape", 3.961]] },
-  heroichelmet: { ru: "герои и шлемы", en: "heroes and helmets", list: [["heroichelmet", "Gladiator", 3.182], ["heroichelmet", "Watermelon", 2.182], ["heroichelmet", "Hard Rock", 2.018], ["mightyarm", "Jade Titan", 2.454], ["heroichelmet", "Atlantis", 1.591], ["heroichelmet", "Praetorian", 1.432], ["heroichelmet", "Neon Legion", 1.337], ["heroichelmet", "Aegean Sea", 1.159], ["heroichelmet", "Blue Parrot", 1.114], ["heroichelmet", "Unicorn", 1.014], ["mightyarm", "Bone Warrior", 1.227], ["minioscar", "Dark Knight", 1.815], ["mightyarm", "Hercules", 1.042], ["minioscar", "Viking", 1.365], ["toybear", "Dark Knight", 2.82], ["rarebird", "Dark Knight", 1.296]] },
-  scaredcat: { ru: "коты", en: "cats", list: [["scaredcat", "Garfield", 3.333], ["nailbracelet", "Cat Person", 5.732], ["scaredcat", "Bubblegum", 2.7], ["scaredcat", "Yolkster", 2.331], ["scaredcat", "Esmeralda", 1.998], ["scaredcat", "Purrrple", 1.674], ["scaredcat", "Blitzo", 1.5], ["nailbracelet", "Moon Cat", 2.804], ["scaredcat", "Niko", 1.29], ["scaredcat", "Creeper", 1.17], ["scaredcat", "Voodoo", 1.063], ["scaredcat", "Instacat", 1], ["durovsglasses", "Cat Core", 1.156], ["genielamp", "Liquid Cat", 3.568], ["bondedring", "Cat Bed", 2.159], ["minioscar", "Catwoman", 1], ["nekohelmet", "Maneki Neko", 1.633], ["electricskull", "Dead Kitty", 1.382]] }
-};
+const THEMES = D.cases.themes;
 // Cases with one collection: the same gift in different models, plus Black and Onyx Black backdrops. Black is the best prize.
 // [model, price as a multiple of the collection's lowest price]. A star means a common model on that backdrop, null means Stars (a share of the case price).
 // Prices of models and backdrops: github.com/ssamy2/TG_Photos, 17 Dec 2026
 // Cheap cases: a fixed price, a few NFTs as rare prizes, and Stars for the rest, because no NFT on the market costs this little
-const CHEAP_STARS = [3, 2, 1.5, 1.2, 0.8, 0.6, 0.45, 0.3, 0.2, 0.1];
-const CHEAP = [
-  { id: 'x_pocket', box: 'black', hue: 0, price: 50, ru: 'Карманная мелочь', en: 'Pocket Change', cheap: ["easteregg", "snakebox", "lunarsnake", "icecream", "jesterhat"] },
-  { id: 'x_snow', box: 'pearl', hue: 45, price: 65, ru: 'Всего понемножку', en: 'Bits and Bobs', cheap: ["finepen", "restlessjar", "cloverpin", "freshsocks", "moodpack", "starnotepad", "miragelamp"] },
-  { id: 'x_sweet', box: 'red', hue: 335, price: 75, ru: 'Сладкоежка', en: 'Sweet Tooth', cheap: ["lolpop", "homemadecake", "whipcupcake", "cookieheart", "moussecake"] },
-  { id: 'x_tree', box: 'red', hue: 32, price: 90, ru: 'Кот наплакал', en: 'Kitty Fund', cheap: ["joyfulbundle", "mythmask", "moonpendant", "faithamulet", "deskcalendar", "happybrownie", "hypnolollipop"] },
-  { id: 'x_party', box: 'red', hue: 285, price: 110, ru: 'Гулять так гулять', en: 'Party Mode', cheap: ["partysparkler", "bdaycandle", "jackinthebox", "spicedwine", "sakuraflower"] },
-  { id: 'x_horse', box: 'black', hue: 0, price: 150, ru: 'Тёмная лошадка', en: 'Dark Horse', cheap: ["stellarrocket", "petsnake", "tamagadget", "spyagaric", "evileye"] },
-  { id: 'x_tale', box: 'plum', hue: 0, price: 190, ru: 'Сказка на ночь', en: 'Bedtime Story', cheap: ["luckylocket", "witchhat", "hexpot", "timelessbook", "snakebox", "flyingbroom"] },
-  { id: 'x_trip', box: 'teal', hue: 350, price: 220, ru: 'Отпускные', en: 'Holiday Pay', cheap: ["surgeboard", "poolfloat", "springbasket", "jollychimp", "bunnymuffin"] },
-  { id: 'x_stash', box: 'noir', hue: 0, price: 300, ru: 'Заначка', en: 'Rainy Day Fund', cheap: ["moneypot", "victorymedal", "swagbag", "lushbouquet", "tophat", "lovecandle", "crystalball"] }
-];
-const MONO = [
-  { id: 'm_instantramen', face: 'instantramen', box: 'black', hue: 0, price: 1, ru: 'Лапша по-чёрному', en: 'Black Broth',
-    mono: [["*Black", 5.493], ["Bitcoins", 2.251], ["*Onyx Black", 1.592], ["Golden Vault", 1.252], ["First Date", 1.118], ["Homemade", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_easteregg', face: 'easteregg', box: 'pearl', hue: 60, price: 1, ru: 'Яйца курицу учат', en: 'Good Egg',
-    mono: [["*Black", 6.441], ["Cryptid", 6.162], ["Creeper", 2.937], ["Dogel Mogel", 2.225], ["*Onyx Black", 1.889], ["Chicken", 1.821], ["Red Whelp", 1.538], ["Early Bird", 1.261], ["Khokhloma", 1.008], [null, 0.4], [null, 0.2]] },
-  { id: 'm_jellybunny', face: 'jellybunny', box: 'pearl', hue: 280, price: 1, ru: 'За двумя зайцами', en: 'Bunny Money',
-    mono: [["*Black", 5.274], ["Guava Gel", 3.793], ["Frosted", 2.62], ["*Onyx Black", 2.483], ["Snowman", 1.914], ["Burnt Cream", 1.586], ["Sticky Red", 1.411], ["Diver", 1.25], ["Sir Wobbleton", 1.124], ["Mushroom", 1]] },
-  { id: 'm_jinglebells', face: 'jinglebells', box: 'red', hue: 0, price: 1, ru: 'Слышал звон', en: 'Saved by the Bell',
-    mono: [["*Black", 6.566], ["Lucky Bell", 5.525], ["Yule Bells", 4.834], ["Duality", 4.144], ["Jam Jar", 3.315], ["White Owl", 2.901], ["Krampus", 2.762], ["*Onyx Black", 2.415], ["Peonies", 2.279], ["Bumblebell", 2.002], ["Classic Cane", 1.796], ["Fire and Ice", 1.574], ["Orchestra", 1.285], ["Blue Chrome", 1]] },
-  { id: 'm_tophat', face: 'tophat', box: 'plum', hue: 0, price: 1, ru: 'По Сеньке шапка', en: 'Hats Off',
-    mono: [["*Black", 9.006], ["Solar System", 6.358], ["Alien Invasion", 5.301], ["Mr. Whiskers", 4.682], ["Polygon", 3.976], ["Snowstorm", 3.548], ["*Onyx Black", 2.656], ["Brainiac", 2.41], ["Abracadabra", 2.048], ["Sceleritas Fel", 1.771], ["Blackjack", 1.504], ["Performer", 1.226], ["Burned Brass", 1]] },
-  { id: 'm_toybear', face: 'toybear', box: 'red', hue: 28, price: 1, ru: 'Шкура неубитого медведя', en: 'Bear Market',
-    mono: [["*Black", 6.289], ["Golden Cub", 4.816], ["Angel", 3.827], ["Matrix", 2.993], ["Dark Knight", 2.82], ["*Onyx Black", 2.126], ["The Devil", 1.738], ["Panda", 1.495], ["Tuxedo", 1.246], ["Alter Ego", 1]] },
-  { id: 'm_kissedfrog', face: 'kissedfrog', box: 'teal', hue: 310, price: 1, ru: 'Из грязи в князи', en: 'Frog Prince',
-    mono: [["*Black", 6.54], ["Brewtoad", 4.279], ["Lucifrog", 4.034], ["*Onyx Black", 3.667], ["Sweet Dream", 3.178], ["Rocky Hopper", 2.873], ["Puddles", 2.689], ["Prince Ribbit", 2.262], ["Melty Butter", 1.895], ["Tesla Frog", 1.577], ["Silver", 1.318], ["Frogwave", 1]] },
-  { id: 'm_swisswatch', face: 'swisswatch', box: 'royal', hue: 0, price: 1, ru: 'Час пик', en: 'Rush Hour',
-    mono: [["*Black", 10.166], ["Rockefeller", 7.969], ["Day Trader", 5.943], ["Sputnik", 3.515], ["*Onyx Black", 3.173], ["Iced Out", 2.441], ["Full Tint", 2.075], ["Platinum", 1.77], ["Xenowatch", 1.342], ["DeLorean", 1]] },
-  { id: 'm_plushpepe', face: 'plushpepe', box: 'red', hue: 118, price: 1, ru: 'Пепельница', en: 'Pepe Talk',
-    mono: [["*Black", 8.402], ["*Onyx Black", 5], ["Spectrum", 4.365], ["Leonardo", 3.571], ["Louis Vuittoad", 3.175], ["Santa Pepe", 2.857], ["Frozen", 2.521], ["Polka Dots", 2.241], ["Raphael", 1.979], ["Eggplant", 1.665], ["Red Pepple", 1.471], ["Marble", 1.245], ["Amalgam", 1]] },
-  { id: 'm_heartlocket', face: 'heartlocket', box: 'red', hue: 330, price: 1, ru: 'Сердце на замке', en: 'Heart to Get',
-    mono: [["*Black", 28.125], ["Mirror", 9.375], ["Neptune", 6.127], ["Angelic Pink", 4.861], ["Shaman", 3.333], ["*Onyx Black", 2.688], ["Gem Shards", 2.145], ["Koi Pond", 1]] },
-  { id: 'm_preciouspeach', face: 'preciouspeach', box: 'red', hue: 20, price: 1, ru: 'Сочный куш', en: 'Peachy Keen',
-    mono: [["*Black", 6.677], ["Cutout", 4.482], ["Airy Bright", 3.506], ["*Onyx Black", 3.049], ["Saint Nickel", 2.744], ["Cold Iron", 2.262], ["Bronze", 2.067], ["Blizzard", 1.793], ["Berry Pit", 1.524], ["Smooth Touch", 1.244], ["Cozy Warmth", 1]] },
-  { id: 'm_scaredcat', face: 'scaredcat', box: 'black', hue: 0, price: 1, ru: 'Не всё коту масленица', en: 'Nine Lives',
-    mono: [["*Black", 28.503], ["Obelisk", 11.701], ["Salem", 5.329], ["Nebula", 4.362], ["*Onyx Black", 3.75], ["Garfield", 3.333], ["Esmeralda", 1.998], ["Instacat", 1]] },
-  { id: 'm_heroichelmet', face: 'heroichelmet', box: 'noir', hue: 0, price: 1, ru: 'Со щитом', en: 'Use Your Head',
-    mono: [["*Onyx Black", 3.648], ["Gladiator", 3.182], ["Pickelhaube", 3.031], ["Watermelon", 2.182], ["Cyberpunk", 1.818], ["Atlantis", 1.591], ["Giraffe", 1.477], ["Son of Ares", 1.273], ["Hard Hat", 1.1], ["Aphrodite", 1], [null, 0.8], [null, 0.6], [null, 0.4], [null, 0.2]] },
-  { id: 'm_westsidesign', face: 'westsidesign', box: 'red', hue: 14, price: 1, ru: 'Запад есть Запад', en: 'Go West',
-    mono: [["*Black", 5.483], ["Big Fan", 2.394], ["*Onyx Black", 2.18], ["Gospel Vibe", 2.029], ["Most Wanted", 1.596], ["Signature", 1.453], ["Gin and Juice", 1.279], ["Sapphire", 1.14], ["Bible Of Love", 1]] },
-  { id: 'm_lootbag', face: 'lootbag', box: 'plum', hue: 0, price: 1, ru: 'Держи карман шире', en: 'In the Bag',
-    mono: [["Money Bag", 6.216], ["Rose Tyrien", 5.405], ["Black Purrse", 5.135], ["*Black", 3.973], ["Boulevard", 3.71], ["Pepe Bag", 3.179], ["Silver Gator", 2.708], ["Nightmare", 2.517], ["Ombre", 2.162], ["*Onyx Black", 1.946], ["Travel Bag", 1.676], ["Faubourg", 1.486], ["Tangerine", 1.265], ["Circus", 1]] },
-  { id: 'm_astralshard', face: 'astralshard', box: 'royal', hue: 0, price: 1, ru: 'Осколки счастья', en: 'Shard to Beat',
-    mono: [["*Black", 9.911], ["Eve’s Apple", 5.833], ["*Onyx Black", 3.161], ["Dark Soul", 2.205], ["Elven Might", 1.726], ["Nectarite", 1.607], ["Amethyst", 1.31], ["Fractured", 1]] },
-  { id: 'm_nailbracelet', face: 'nailbracelet', box: 'noir', hue: 0, price: 1, ru: 'Ковать железо', en: 'Hard as Nails',
-    mono: [["*Black", 11.178], ["Blue Velvet", 8.598], ["Cat Person", 5.732], ["Rose Gold", 4.884], ["Pepe Band", 4.299], ["Carrot Bunny", 4.013], ["*Onyx Black", 3.525], ["Black Panther", 2.922], ["Diamond", 2.58], ["Hachikō", 2.105], ["Hypno Kaa", 1.834], ["Crypto Gem", 1.376], ["Candle Wax", 1]] },
-  { id: 'm_mightyarm', face: 'mightyarm', box: 'red', hue: 14, price: 1, ru: 'Сила есть', en: 'Up in Arms',
-    mono: [["*Black", 8.558], ["Genie", 6.135], ["Overlord", 3.988], ["*Onyx Black", 3.681], ["Jade Titan", 2.454], ["Gold Dragon", 2.055], ["Heisenberg", 1.84], ["Fatality", 1.534], ["Pizza Pump", 1.258], ["Ex Machina", 1]] },
-  { id: 'm_iongem', face: 'iongem', box: 'royal', hue: 0, price: 1, ru: 'Не всё то золото', en: 'Hidden Gem',
-    mono: [["*Black", 14.078], ["Energon", 6.796], ["Anime Battle", 4.883], ["*Onyx Black", 3.883], ["Fireworks", 3.301], ["Girl Power", 2.913], ["Paper Plane", 2.094], ["Live Wire", 1.553], ["Blue Zircon", 1]] },
-  { id: 'm_minioscar', face: 'minioscar', box: 'noir', hue: 0, price: 1, ru: 'Без дублей', en: 'And the Winner Is',
-    mono: [["*Black", 8.108], ["Solid Bronze", 6.622], ["Blue Lagoon", 4.73], ["Dracula", 3.974], ["Fading Flare", 3.577], ["Producer", 3.243], ["*Onyx Black", 2.972], ["Action Film", 2.432], ["Cobalt", 2.162], ["Mars Attacks", 1.914], ["Finest Fish", 1.689], ["Christmas", 1.457], ["Pink Guard", 1.254], ["Banana", 1]] },
-  { id: 'm_artisanbrick', face: 'artisanbrick', box: 'red', hue: 10, price: 1, ru: 'Кирпичик к кирпичику', en: 'Brick by Brick',
-    mono: [["*Black", 9.793], ["USBrick", 7.141], ["Brick 3310", 6.019], ["Fight Club", 3.978], ["Cherry Ruby", 3.33], ["Ice Mammoth", 2.948], ["*Onyx Black", 2.645], ["Pearl", 2.22], ["Big Cubus", 1.938], ["Emerald", 1.622], ["Harlequin", 1.306], ["Concrete", 1]] },
-  { id: 'm_lowrider', face: 'lowrider', box: 'red', hue: 285, price: 1, ru: 'Тише едешь', en: 'Low and Slow',
-    mono: [["First Class", 8.413], ["*Black", 5.281], ["Silent Hill", 2.337], ["Road Ape", 1.963], ["*Onyx Black", 1.916], ["Hippie", 1.757], ["Gigahorse", 1.477], ["Mothership", 1.225], ["Brown Sugar", 1]] },
-  { id: 'm_perfumebottle', face: 'perfumebottle', box: 'pearl', hue: 330, price: 1, ru: 'Тонкий нюх', en: 'Common Scents',
-    mono: [["*Black", 8.478], ["Blizzard", 5.299], ["*Onyx Black", 2.505], ["Golden Elixir", 2.267], ["Dark Essence", 1.927], ["Noir", 1.696], ["Grape Juice", 1.446], ["№5 L’eau", 1.228], ["Azure Plum", 1]] },
-  { id: 'm_gemsignet', face: 'gemsignet', box: 'plum', hue: 0, price: 1, ru: 'Печать судьбы', en: 'Sealed Deal',
-    mono: [["*Black", 11.598], ["Feral Rage", 9.042], ["Night King", 8.577], ["Pixel Emerald", 6.756], ["Eternal Life", 5.509], ["Arabica", 5.067], ["Bubble Queen", 4.504], ["Love Seal", 3.941], ["*Onyx Black", 3.069], ["Sunstone", 1.969], ["Blood Opal", 1.509], ["Helios", 1]] },
-  { id: 'm_magicpotion', face: 'magicpotion', box: 'red', hue: 270, price: 1, ru: 'Без побочек', en: 'Potion in Motion',
-    mono: [["*Black", 11.358], ["Error Elixir", 4.484], ["*Onyx Black", 3.537], ["Turning Blue", 1.89], ["Emerald Elixir", 1.463], ["Angry Amethyst", 1]] },
-  { id: 'm_voodoodoll', face: 'voodoodoll', box: 'plum', hue: 0, price: 1, ru: 'Сглазили', en: 'Voodoo You Love',
-    mono: [["*Black", 8.154], ["Scribble Stab", 3.782], ["Royal Gold", 3.026], ["*Onyx Black", 2.744], ["Disco Doll", 2.521], ["Pink Needle", 2.3], ["Far Galaxy", 1.891], ["Layer One", 1.649], ["Emo Curse", 1.513], ["Magma Ooze", 1.21], ["Bumblebee", 1]] },
-  { id: 'm_sharptongue', face: 'sharptongue', box: 'red', hue: 318, price: 1, ru: 'Язык без костей', en: 'Slip of the Tongue',
-    mono: [["*Black", 8.993], ["*Onyx Black", 4.173], ["Zombie Bite", 3.022], ["Spicy Mint", 2.878], ["Succubus", 2.338], ["Glamour", 2.158], ["Rainbow", 1.871], ["Sweety", 1.726], ["High Voltage", 1.302], ["Daring Kiss", 1]] },
-  { id: 'm_vintagecigar', face: 'vintagecigar', box: 'red', hue: 14, price: 1, ru: 'Дым столбом', en: 'Holy Smoke',
-    mono: [["*Black", 8.122], ["Oil Baron", 5.574], ["*Onyx Black", 3.404], ["Psychonaut", 2.867], ["Saturn V", 2.342], ["The Gentleman", 2.23], ["El Classico", 1.839], ["The Shocker", 1.639], ["Subtle Purple", 1.433], ["Pink Panther", 1.21], ["Green Gas", 1]] },
-  { id: 'm_eternalrose', face: 'eternalrose', box: 'red', hue: 335, price: 1, ru: 'Роза ветров', en: 'Rose to the Top',
-    mono: [["*Black", 6.243], ["Moonstone", 2.975], ["*Onyx Black", 2.632], ["Smooch", 1.857], ["Inferno", 1.666], ["Fallout", 1.428], ["Quantum", 1.214], ["Halftone", 1]] },
-  { id: 'm_bondedring', face: 'bondedring', box: 'noir', hue: 0, price: 1, ru: 'Два конца, два кольца', en: 'Strong Bond',
-    mono: [["*Black", 9.788], ["Asteroid", 5.073], ["Ring of Roots", 4.568], ["*Onyx Black", 3.874], ["Hourglass", 3.018], ["Goldsmith", 2.757], ["Cat Bed", 2.159], ["Stratosphere", 1.876], ["Moon Dust", 1.599], ["Fireball", 1.295], ["Duo Vision", 1]] },
-  { id: 'm_diamondring', face: 'diamondring', box: 'pearl', hue: 200, price: 1, ru: 'Сто карат', en: 'Carat Top',
-    mono: [["Nightshade", 5.306], ["Sapphire", 3.73], ["*Onyx Black", 3.357], ["Inferno", 2.742], ["Velvet Rose", 2.238], ["Cobalt Rose", 1.865], ["Clam Shell", 1.554], ["Glamour", 1.427], ["Emerald", 1.28], ["Arabian Night", 1.152], ["Honeydew", 1]] },
-  { id: 'm_nekohelmet', face: 'nekohelmet', box: 'pearl', hue: 300, price: 1, ru: 'Коту под хвост', en: 'Purrfect Fit',
-    mono: [["*Black", 6.178], ["*Onyx Black", 3.399], ["Princess", 2.967], ["Kawaii", 2.531], ["Astronaut", 2.129], ["Glitch", 1.868], ["Love Ghost", 1.67], ["Blackout", 1.483], ["Disco Ball", 1.222], ["Hothead", 1]] },
-  { id: 'm_signetring', face: 'signetring', box: 'royal', hue: 0, price: 1, ru: 'С печатью', en: 'Signed and Sealed',
-    mono: [["*Black", 6.893], ["*Onyx Black", 3.793], ["Jade Lord", 1.897], ["Black Noir", 1.652], ["Silverscreen", 1.32], ["Black Opal", 1]] },
-  { id: 'm_genielamp', face: 'genielamp', box: 'teal', hue: 60, price: 1, ru: 'Три желания', en: 'Three Wishes',
-    mono: [["Thunder", 9.099], ["Monstrous", 4.55], ["Cat Spirit", 3.64], ["Star Dust", 3.094], ["*Onyx Black", 2.968], ["Piggy Bank", 2.498], ["Goldfish", 1.82], ["Arabian Night", 1.456], ["Chrome", 1]] },
-  { id: 'm_electricskull', face: 'electricskull', box: 'teal', hue: 0, price: 1, ru: 'Без башни', en: 'Head Rush',
-    mono: [["*Black", 10.662], ["Starman", 9.601], ["Terminator", 4.495], ["Ink Skull", 3.456], ["*Onyx Black", 3.295], ["Party Soul", 2.765], ["Hellfire", 2.304], ["Half Alive", 1.959], ["Starborn", 1.659], ["Dead Apple", 1.325], ["Brass Fossil", 1]] },
-  { id: 'm_skystilettos', face: 'skystilettos', box: 'pearl', hue: 330, price: 1, ru: 'Высокий полёт', en: 'Head Over Heels',
-    mono: [["*Black", 7.223], ["Fortuna", 3.466], ["*Onyx Black", 2.757], ["Fluffy Cloud", 1.878], ["White Rose", 1.546], ["Frozen", 1.271], ["Diaethria", 1]] },
-  { id: 'm_khabibspapakha', face: 'khabibspapakha', box: 'black', hue: 0, price: 1, ru: 'Горная порода', en: 'Mountain High',
-    mono: [["*Black", 6.721], ["Ring King", 5.814], ["29-0 Record", 4.537], ["Modesty", 4.186], ["Tradition", 3.488], ["*Onyx Black", 3.093], ["Headgear", 2.326], ["Pile Of Hats", 1.977], ["Monument", 1.826], ["Steel Chin", 1.581], ["Precious", 1.302], ["Autumn", 1]] },
-  { id: 'm_blingbinky', face: 'blingbinky', box: 'pearl', hue: 0, price: 1, ru: 'С младых ногтей', en: 'Born Rich',
-    mono: [["*Black", 7.783], ["Star Fighter", 4.847], ["*Onyx Black", 4.151], ["Leopard", 2.201], ["Poison Apple", 1.797], ["Christmas", 1.616], ["Brass Knuckles", 1.393], ["Gem Seeker", 1.216], ["Bullet", 1]] },
-  { id: 'm_rarebird', face: 'rarebird', box: 'teal', hue: 310, price: 1, ru: 'Птица высокого полёта', en: 'Early Bird',
-    mono: [["*Black", 7.295], ["Fiscal Hawk", 4.578], ["*Onyx Black", 3.494], ["Gargoyle", 3.294], ["Royal Pavo", 2.41], ["Manticore", 2.12], ["Apex Drone", 1.928], ["Dark Prince", 1.722], ["Golden Falcon", 1.389], ["Jade Jay", 1]] },
-  { id: 'm_cupidcharm', face: 'cupidcharm', box: 'red', hue: 330, price: 1, ru: 'Прямо в сердце', en: 'Struck by Cupid',
-    mono: [["*Black", 5.143], ["Pepe Love", 3.979], ["*Onyx Black", 2.452], ["Gothic Core", 2.115], ["Titanic", 1.503], ["Ruby Red", 1.444], ["Glamour", 1.179], ["Obsidian", 1.075], ["Bubbles", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_trappedheart', face: 'trappedheart', box: 'red', hue: 345, price: 1, ru: 'Сердцу не прикажешь', en: 'Caught Feelings',
-    mono: [["Stardust", 5.472], ["PXL PNK", 4.261], ["*Onyx Black", 2.568], ["Jinx", 2.186], ["Valentine", 1.861], ["Glitch", 1.675], ["Bloodvine", 1.488], ["Iron Pulse", 1.313], ["Silver", 1.154], ["Bejeweled", 1]] },
-  { id: 'm_ufcstrike', face: 'ufcstrike', box: 'black', hue: 0, price: 1, ru: 'Нокаут', en: 'Knockout',
-    mono: [["*Black", 7.272], ["Gold Topuria", 3.279], ["Gold Chimaev", 2.787], ["*Onyx Black", 2.505], ["Ult Fighting", 2.265], ["Gold Adesanya", 1.952], ["Ultimate Ult", 1.672], ["C. Oliveira", 1.324], ["A. Pantoja", 1]] },
-  { id: 'm_ionicdryer', face: 'ionicdryer', box: 'teal', hue: 0, price: 1, ru: 'Ветер в голове', en: 'Blown Away',
-    mono: [["*Black", 5.637], ["Plumbus", 2.292], ["*Onyx Black", 1.997], ["Simpsonic", 1.669], ["Scorchwing", 1.562], ["Catwalk", 1.333], ["Wet Styling", 1.166], ["Ace Machine", 1]] },
-  { id: 'm_lovepotion', face: 'lovepotion', box: 'red', hue: 318, price: 1, ru: 'Приворот', en: 'Love Buzz',
-    mono: [["*Black", 6.244], ["Durov Duck", 3.082], ["Espresso", 2.788], ["No Signal", 2.449], ["Cherry Wine", 2.041], ["*Onyx Black", 1.836], ["White Ink", 1.714], ["Juliet", 1.505], ["Starry Night", 1.256], ["Copper Sulfate", 1]] },
-  { id: 'm_crystalball', face: 'crystalball', box: 'plum', hue: 0, price: 1, ru: 'Как в воду глядел', en: 'Crystal Clear',
-    mono: [["*Black", 7.505], ["Incubus", 2.672], ["Druid Circle", 2.048], ["*Onyx Black", 1.829], ["Femme Fatale", 1.727], ["Broken Heart", 1.365], ["Crash Test", 1]] },
-  { id: 'm_valentinebox', face: 'valentinebox', box: 'red', hue: 325, price: 1, ru: 'Валентинка', en: 'Be Mine',
-    mono: [["*Black", 6.453], ["Toncoin", 3.442], ["Hitman", 2.868], ["Resistance", 2.343], ["*Onyx Black", 2.055], ["Vampire", 1.911], ["Snow Queen", 1.791], ["Kitten", 1.457], ["Lavender", 1.242], ["Fuse Box", 1]] },
-  { id: 'm_recordplayer', face: 'recordplayer', box: 'noir', hue: 0, price: 1, ru: 'Сменить пластинку', en: 'For the Record',
-    mono: [["*Black", 7.207], ["Sunset Beach", 5.005], ["Iceberg", 4.004], ["*Onyx Black", 3.003], ["High-End", 2.452], ["Hellfire", 2.202], ["Pink Chrome", 1.942], ["Misfits", 1.663], ["Golden Blues", 1.301], ["Blueberry Hill", 1]] },
-  { id: 'm_sleighbell', face: 'sleighbell', box: 'red', hue: 0, price: 1, ru: 'Готовь сани летом', en: 'Sleigh It',
-    mono: [["*Black", 7.379], ["Holy Grenade", 6.594], ["Stuart", 4.548], ["Disco Blast", 3.425], ["Stellar Map", 2.953], ["Soap Bubble", 2.605], ["*Onyx Black", 2.142], ["Dracula", 1.713], ["Confetti", 1.358], ["Argentum", 1]] },
-  { id: 'm_skullflower', face: 'skullflower', box: 'red', hue: 110, price: 1, ru: 'Это ещё цветочки', en: 'Dead Pretty',
-    mono: [["*Black", 8.105], ["Ghost Rider", 7.395], ["Frozen Violet", 6.149], ["Vector", 4.192], ["Black Cat", 3.581], ["*Onyx Black", 2.235], ["Sand Goldbud", 1.952], ["Leopard", 1.8], ["Tim Burton", 1.529], ["Joyful Duck", 1.23], ["Early Green", 1]] },
-  { id: 'm_flyingbroom', face: 'flyingbroom', box: 'plum', hue: 0, price: 1, ru: 'Подмётано', en: 'Broom for Improvement',
-    mono: [["*Black", 6.721], ["*Onyx Black", 2.92], ["Hufflepuff", 2.71], ["Sub-Zero", 1.762], ["Nimbus", 1.572], ["Magic Mop", 1.301], ["Dusk Duster", 1]] },
-  { id: 'm_madpumpkin', face: 'madpumpkin', box: 'red', hue: 28, price: 1, ru: 'Тыква в полночь', en: 'Pumpkin Spice',
-    mono: [["*Black", 7.49], ["Dark Dipsy", 6.025], ["Creepy Po", 4.881], ["*Onyx Black", 3.796], ["The Joker", 2.278], ["Cheshire Cat", 2.104], ["Frostbite", 1.772], ["Squashbuckler", 1.589], ["Johnny Bravo", 1.417], ["Disco Ball", 1.188], ["Cucurbita", 1]] },
-  { id: 'm_lovecandle', face: 'lovecandle', box: 'red', hue: 340, price: 1, ru: 'Горю желанием', en: 'Old Flame',
-    mono: [["Blood Burner", 5.577], ["*Black", 5.131], ["Pure Lavender", 3.904], ["North Pole", 2.486], ["Vivid Foam", 2.175], ["*Onyx Black", 1.952], ["Cyberpunk", 1.673], ["Gothic Tears", 1.534], ["Vibrant Trio", 1.339], ["Afterglow", 1.154], ["Mykonos", 1]] },
-  { id: 'm_berrybox', face: 'berrybox', box: 'red', hue: 350, price: 1, ru: 'Ягодка опять', en: 'Berry Nice',
-    mono: [["*Black", 6.447], ["Luxury", 6.173], ["Sweet Star", 3.429], ["Noir", 2.606], ["Fresh", 2.401], ["Nature Box", 1.989], ["*Onyx Black", 1.708], ["Manga", 1.509], ["Eiffel 95", 1.235], ["Foraged", 1]] },
-  { id: 'm_hangingstar', face: 'hangingstar', box: 'royal', hue: 0, price: 1, ru: 'Звезда на ниточке', en: 'Star Struck',
-    mono: [["*Black", 10.353], ["Minion", 7.194], ["Patrick", 4.964], ["Super Star", 4.029], ["Pajamas", 3.597], ["Snowman", 2.878], ["*Onyx Black", 2.518], ["Comrade", 2.374], ["Azure Lagoon", 2.014], ["Advice Dog", 1.583], ["Flame Boy", 1.339], ["Fusion", 1]] },
-  { id: 'm_joyfulbundle', face: 'joyfulbundle', box: 'teal', hue: 0, price: 1, ru: 'Полные штаны радости', en: 'Bundle of Joy',
-    mono: [["*Black", 3.857], ["Neko Love", 3.014], ["Bull Run", 2.166], ["Love Letter", 1.964], ["*Onyx Black", 1.699], ["Silver", 1.543], ["Teddy Bears", 1.355], ["Mia Bunny", 1.157], ["Axolotl Sven", 1.051], [null, 0.8], [null, 0.6], [null, 0.4], [null, 0.2]] },
-  { id: 'm_bunnymuffin', face: 'bunnymuffin', box: 'pearl', hue: 40, price: 1, ru: 'С пылу с жару', en: 'Muffin to Lose',
-    mono: [["*Black", 5.442], ["Froggy", 4.788], ["Airy Souffle", 4.164], ["Snowman", 3.742], ["Diamond", 3.213], ["Droplet", 2.776], ["Little Sister", 2.336], ["Gothic", 2.221], ["Iceberry", 1.915], ["*Onyx Black", 1.797], ["Meow Meow", 1.672], ["Orchid", 1.522], ["Frosted", 1.312], ["Silent Film", 1.167], ["Sour Drop", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_sakuraflower', face: 'sakuraflower', box: 'pearl', hue: 0, price: 1, ru: 'Цвет сезона', en: 'Petal to the Metal',
-    mono: [["*Black", 20.216], ["Sakura", 6.605], ["Dark Loader", 5.285], ["Luminosia", 4.65], ["Sunflower", 3.966], ["Dog Flower", 2.88], ["*Onyx Black", 2.83], ["Silveria", 1.915], ["Allamanda", 1]] },
-  { id: 'm_evileye', face: 'evileye', box: 'teal', hue: 30, price: 1, ru: 'Глаз-алмаз', en: 'Eye Candy',
-    mono: [["*Black", 9.943], ["*Onyx Black", 2.699], ["Ice Sight", 2.129], ["Morphing", 1.989], ["Tesla Coil", 1.285], ["Do Not Disturb", 1.136], ["Baltic Amber", 1]] },
-  { id: 'm_jollychimp', face: 'jollychimp', box: 'red', hue: 25, price: 1, ru: 'Мартышкин труд', en: 'Monkey Business',
-    mono: [["*Black", 7.95], ["Golden Monkey", 6.187], ["Tired Primate", 3.731], ["Chimpool", 3.5], ["Bank Robber", 2.784], ["*Onyx Black", 1.908], ["Olympia", 1.87], ["Gravity Bangs", 1.667], ["Chimp Imp", 1.431], ["Alarm Ape", 1.217], ["Bellboy", 1]] },
-  { id: 'm_snowglobe', face: 'snowglobe', box: 'teal', hue: 0, price: 1, ru: 'Буря в стакане', en: 'Shake It Up',
-    mono: [["*Black", 6.467], ["Pepe Frost", 5.235], ["Piggy Bank", 2.987], ["*Onyx Black", 2.386], ["House of Cards", 2.071], ["Winter", 1.811], ["Party Cat", 1.417], ["Midas Manor", 1.189], ["Inversion", 1]] },
-  { id: 'm_lushbouquet', face: 'lushbouquet', box: 'red', hue: 325, price: 1, ru: 'Букет чувств', en: 'Flower Power',
-    mono: [["*Black", 4.889], ["Wildfire", 3.888], ["Chamomile", 3.411], ["Butterflies", 2.619], ["Silvershade", 2.251], ["*Onyx Black", 2.074], ["Cable Mess", 1.899], ["Happy Toys", 1.752], ["Artichoke", 1.47], ["Dandelions", 1.356], ["Lobsters", 1.159], ["Crocodile", 1.092], ["Cabbage", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_snowmittens', face: 'snowmittens', box: 'teal', hue: 10, price: 1, ru: 'Ежовые рукавицы', en: 'Hand in Glove',
-    mono: [["*Black", 6.773], ["*Onyx Black", 3.034], ["Kitten-Mittens", 2.707], ["Fortune", 2.453], ["Frost Fingers", 2.092], ["Telegram", 1.923], ["Blizzard", 1.587], ["Dinosaurs", 1.281], ["Gold Thread", 1]] },
-  { id: 'm_eternalcandle', face: 'eternalcandle', box: 'noir', hue: 0, price: 1, ru: 'Игра стоит свеч', en: 'Worth the Candle',
-    mono: [["*Black", 6.504], ["Silver Spark", 5.304], ["*Onyx Black", 2.867], ["Baphomet", 2.609], ["Satin Bow", 2.174], ["Proposal", 1.765], ["Pinstripe", 1.401], ["Cherry Burn", 1.192], ["Blue Steel", 1]] },
-  { id: 'm_inputkey', face: 'inputkey', box: 'black', hue: 0, price: 1, ru: 'Нажми на кнопку', en: 'Key to Success',
-    mono: [["*Black", 8.875], ["Submit Button", 4.438], ["*Onyx Black", 3.686], ["Love Button", 3.116], ["X-Ray", 2.833], ["Black Hole", 2.311], ["Ban Hammer", 2.081], ["Snoop Dogg", 1.822], ["Joker", 1.662], ["Blockchain", 1.275], ["Countdown", 1]] },
-  { id: 'm_lightsword', face: 'lightsword', box: 'royal', hue: 0, price: 1, ru: 'Обоюдоострый', en: 'Cutting Edge',
-    mono: [["Jedi Luke", 4.455], ["Steve", 4], ["Master Yoda", 3.645], ["Doom Slayer", 3.182], ["*Onyx Black", 2.517], ["Love Samurai", 1.515], ["Police Droid", 1.273], ["Crystal Queen", 1.211], ["Sensei", 1.073], ["Gaslight", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_santahat', face: 'santahat', box: 'red', hue: 0, price: 1, ru: 'В хорошем списке', en: 'Nice List',
-    mono: [["*Black", 7.435], ["Sweet Cane", 6.506], ["Let It Go", 3.594], ["Fireball", 3.23], ["Creamy", 2.973], ["*Onyx Black", 2.509], ["Lollipop", 1.626], ["Bubbly", 1.321], ["Aurora Borealis", 1]] },
-  { id: 'm_spyagaric', face: 'spyagaric', box: 'red', hue: 350, price: 1, ru: 'Грибной дождь', en: 'Shroom Service',
-    mono: [["*Black", 7.959], ["Nosferatu", 6.468], ["Radiance", 4.975], ["Amour Touch", 3.085], ["Acid Trip", 2.682], ["*Onyx Black", 2.584], ["Pepe Mania", 2.184], ["Ghost Jelly", 1.89], ["Zebra Cap", 1.629], ["RoboCap", 1.443], ["D’oh! Shroom", 1.194], ["Camo", 1]] },
-  { id: 'm_bowtie', face: 'bowtie', box: 'plum', hue: 0, price: 1, ru: 'При параде', en: 'Fit to Be Tied',
-    mono: [["*Black", 13.889], ["Batwing", 8.227], ["Firefly", 5.784], ["Dracarys", 5.395], ["Velvet Gold", 4.816], ["*Onyx Black", 4.137], ["Dark Lord", 3.111], ["Baby Yoda", 2.563], ["Spider Sense", 1.989], ["Union Jack", 1.528], ["Mistletoe", 1]] },
-  { id: 'm_faithamulet', face: 'faithamulet', box: 'noir', hue: 0, price: 1, ru: 'Вера, надежда', en: 'Leap of Faith',
-    mono: [["*Black", 6.435], ["Ocean Glass", 2.636], ["*Onyx Black", 1.994], ["Golden Lace", 1.792], ["Ruby Drop", 1.488], ["Lightwoven", 1.263], ["Luminous", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_libertyfigure', face: 'libertyfigure', box: 'teal', hue: 320, price: 1, ru: 'Воля вольная', en: 'Taking Liberties',
-    mono: [["*Black", 7.108], ["iFather", 3.703], ["Marilyn", 2.769], ["*Onyx Black", 2.127], ["Rose Quartz", 1.604], ["Aquamarine", 1.296], ["Earhart", 1]] },
-  { id: 'm_snoopdogg', face: 'snoopdogg', box: 'black', hue: 0, price: 1, ru: 'Собаку съел', en: 'Top Dog',
-    mono: [["*Black", 6.022], ["Goldizzle", 3.054], ["King Snoop", 2.146], ["*Onyx Black", 1.954], ["Sapphire", 1.354], ["Black Gold", 1.203], ["Club Dawg", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_springbasket', face: 'springbasket', box: 'red', hue: 110, price: 1, ru: 'Все яйца в корзине', en: 'Basket Case',
-    mono: [["*Black", 5.735], ["Fire Fox", 3.402], ["Bastet", 2.66], ["*Onyx Black", 2.222], ["Pudel Lux", 1.947], ["Magician", 1.733], ["Midas Bunny", 1.489], ["Chihuahua", 1.383], ["Dom Pingouin", 1.195], ["Daisy Skunk", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_surgeboard', face: 'surgeboard', box: 'teal', hue: 0, price: 1, ru: 'На волне', en: 'Making Waves',
-    mono: [["*Black", 7.191], ["Bitcoin", 5.907], ["Duke", 4.44], ["*Onyx Black", 2.218], ["Golden Siren", 2.046], ["Divinity", 1.64], ["Onyx Gold", 1.349], ["Celestial", 1]] },
-  { id: 'm_cloverpin', face: 'cloverpin', box: 'red', hue: 115, price: 1, ru: 'На удачу', en: 'Luck of the Draw',
-    mono: [["*Black", 7.726], ["Kelly Green", 4.859], ["Sakura", 2.8], ["*Onyx Black", 2.079], ["Verdant Plaid", 1.6], ["Ruby Clover", 1.314], ["Berry Waffle", 1]] },
-  { id: 'm_cookieheart', face: 'cookieheart', box: 'red', hue: 20, price: 1, ru: 'Сладкая парочка', en: 'Smart Cookie',
-    mono: [["*Black", 5.694], ["Nyam Cat", 4.152], ["Lucky Charm", 3.009], ["Superstar", 2.358], ["Bloodlust", 2.076], ["*Onyx Black", 1.637], ["Red Rose", 1.542], ["Toasted", 1.305], ["Red Apple", 1.151], ["Fairy Tale", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_deskcalendar', face: 'deskcalendar', box: 'royal', hue: 0, price: 1, ru: 'День в день', en: 'Save the Date',
-    mono: [["*Black", 6.938], ["TON Core", 6.203], ["Loki’s Day", 5.502], ["Óðinsdagr", 4.976], ["Frjádagr", 3.529], ["Pepe Plans", 3.16], ["Count Dracula", 2.727], ["First Date", 2.392], ["Þórsdagr", 2.033], ["Royal Flush", 1.819], ["Mánadagr", 1.663], ["*Onyx Black", 1.658], ["July", 1.316], ["Blue Sky", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_gingercookie', face: 'gingercookie', box: 'red', hue: 22, price: 1, ru: 'Пряник без кнута', en: 'Tough Cookie',
-    mono: [["*Black", 6.446], ["Frostbite", 5.257], ["Telegram", 3.666], ["Rose Gold", 3.129], ["Eve", 2.879], ["*Onyx Black", 2.501], ["Snowman", 2.309], ["Sugar Star", 1.94], ["Santa Claus", 1.726], ["Cooking...", 1.478], ["Berry Button", 1.25], ["Mint Fringe", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_moussecake', face: 'moussecake', box: 'pearl', hue: 0, price: 1, ru: 'Вишенка на торте', en: 'Piece of Cake',
-    mono: [["*Black", 6.634], ["Still Alive", 5.308], ["Hollow Night", 2.943], ["Crypto Chips", 2.801], ["Monster Cake", 2.186], ["Romance", 1.881], ["*Onyx Black", 1.809], ["Velvet Crown", 1.486], ["Gemstones", 1.242], ["Ice Cream", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_prettyposy', face: 'prettyposy', box: 'pearl', hue: 290, price: 1, ru: 'Цветы жизни', en: 'Full Bloom',
-    mono: [["*Black", 6.362], ["Aubergines", 3.924], ["Teddy Luxe", 3.165], ["Lotus Pay", 2.803], ["Payday", 2.635], ["Semki", 2.226], ["Fresh Cash", 1.844], ["*Onyx Black", 1.578], ["Croissant", 1.481], ["Sea Shanty", 1.233], ["Art Therapy", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_restlessjar', face: 'restlessjar', box: 'teal', hue: 45, price: 1, ru: 'Банка с сюрпризом', en: 'Jar of Nerves',
-    mono: [["*Black", 6.207], ["Kittens", 5.767], ["Utya Duck", 5.015], ["Gift Holder", 3.813], ["Piggy Bank", 2.615], ["*Onyx Black", 2.505], ["Frundles", 2.157], ["Cold Mint", 1.852], ["Happy Pills", 1.493], ["Silver Moths", 1.275], ["Aquarium", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_swagbag', face: 'swagbag', box: 'red', hue: 265, price: 1, ru: 'Не с пустыми руками', en: 'Bagged It',
-    mono: [["*Black", 5.692], ["Missionary", 4.306], ["Happy Herbs", 3.66], ["*Onyx Black", 2.906], ["Cashback", 2.691], ["Gin & Jewels", 2.26], ["Bulk Order", 1.83], ["Darkness", 1.533], ["Leopard", 1.362], ["Golden Nugs", 1.178], ["Muffins", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_timelessbook', face: 'timelessbook', box: 'noir', hue: 0, price: 1, ru: 'За семью печатями', en: 'By the Book',
-    mono: [["*Black", 8.377], ["Rebel Dog", 7.28], ["Token Vault", 6.617], ["Tom’s Diary", 5.109], ["Evidence", 3.831], ["*Onyx Black", 2.866], ["Love Story", 1.876], ["Monster Book", 1.723], ["Ice Nine", 1.388], ["Dragon Age", 1.19], ["Academic", 1]] },
-  { id: 'm_winterwreath', face: 'winterwreath', box: 'red', hue: 118, price: 1, ru: 'На лаврах', en: 'Wreath of Fresh Air',
-    mono: [["*Black", 7.778], ["Festive Pepe", 6.11], ["Telegram", 4.411], ["Snowman", 2.722], ["*Onyx Black", 2.343], ["Neon Sign", 1.833], ["Happy Santa", 1.589], ["Butterfly", 1.416], ["Seashell", 1.198], ["Barbie Core", 1]] },
-  { id: 'm_witchhat', face: 'witchhat', box: 'plum', hue: 0, price: 1, ru: 'Дело тёмное', en: 'Which Witch',
-    mono: [["*Black", 7.273], ["Phantom", 4.967], ["Arctic", 2.98], ["*Onyx Black", 2.591], ["Cherub", 2.208], ["Dark Side", 1.921], ["Black Magic", 1.753], ["Freyja", 1.544], ["Hat Shot", 1.369], ["Little Wizard", 1.189], ["Ethereal", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_bdaycandle', face: 'bdaycandle', box: 'red', hue: 320, price: 1, ru: 'Загадай и задуй', en: 'Make a Wish',
-    mono: [["*Black", 4.987], ["On Fire", 4.188], ["Happy Meows", 3.796], ["Winter Fun", 2.5], ["Purr Magic", 2.356], ["Bubbly", 2.08], ["*Onyx Black", 1.702], ["Stay Cool", 1.334], ["Small Gifts", 1.196], ["Princess", 1.101], ["Bright Side", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_bigyear', face: 'bigyear', box: 'noir', hue: 0, price: 1, ru: 'С новым счастьем', en: 'Year We Go',
-    mono: [["*Black", 6.879], ["Cyberpunk", 3.255], ["*Onyx Black", 2.489], ["Pavel Durov", 1.969], ["Cheshire Cat", 1.546], ["Gold Mine", 1.266], ["Picasso", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_candycane', face: 'candycane', box: 'red', hue: 0, price: 1, ru: 'Сладкий крюк', en: 'Raising Cane',
-    mono: [["*Black", 6.247], ["Designer", 2.706], ["*Onyx Black", 1.796], ["Grinch", 1.647], ["Goldium", 1.347], ["Cherry Charm", 1.138], ["Blue Bliss", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_chillflame', face: 'chillflame', box: 'teal', hue: 0, price: 1, ru: 'Лёд и пламя', en: 'Cool Burn',
-    mono: [["*Black", 5.864], ["Eye of Sauron", 2.581], ["*Onyx Black", 1.826], ["Pixel Art", 1.263], ["Skyrim", 1.119], ["Carousel", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_freshsocks', face: 'freshsocks', box: 'teal', hue: 25, price: 1, ru: 'Левой пяткой', en: 'Sock It to Me',
-    mono: [["*Black", 5.477], ["Mad Scientist", 3.441], ["Spike", 2.524], ["*Onyx Black", 1.932], ["Billie Jean", 1.738], ["Adventure", 1.418], ["Dark Power", 1.286], ["Foundation", 1.137], ["Barry Allen", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_happybrownie', face: 'happybrownie', box: 'red', hue: 16, price: 1, ru: 'Сладкая жизнь', en: 'Brownie Points',
-    mono: [["*Black", 5.824], ["Cat Scat", 2.985], ["Kawaii", 1.987], ["*Onyx Black", 1.877], ["Holy Shit", 1.588], ["Golgothan", 1.323], ["Raphael", 1.167], ["Cactus", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_hexpot', face: 'hexpot', box: 'red', hue: 100, price: 1, ru: 'Каша из топора', en: 'Pot Stirrer',
-    mono: [["*Black", 6.699], ["Pikabrew", 3.514], ["Amortentia", 2.894], ["*Onyx Black", 2.6], ["Holiday Spirit", 1.998], ["Beholder", 1.827], ["Fire Storm", 1.538], ["Gummy Worm", 1.255], ["Blue Inferno", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_holidaydrink', face: 'holidaydrink', box: 'red', hue: 345, price: 1, ru: 'По усам текло', en: 'Good Spirits',
-    mono: [["*Black", 6.264], ["Gold Dust", 5.517], ["Honolulu", 3.663], ["Fish Basket", 2.251], ["*Onyx Black", 1.816], ["Mr. Freeze", 1.379], ["Ogre Latte", 1.149], ["Apple Mousse", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_homemadecake', face: 'homemadecake', box: 'pearl', hue: 20, price: 1, ru: 'Как у бабушки', en: 'Take the Cake',
-    mono: [["*Black", 5.098], ["Cherry Kiss", 4.83], ["Interstellar", 3.923], ["Fire Blast", 3.141], ["Volcano", 2.552], ["Naughty", 2.257], ["Telegram", 2.173], ["Candy Cane", 1.842], ["*Onyx Black", 1.636], ["Valentine", 1.573], ["Sugar Bows", 1.357], ["Frosty Mocha", 1.178], ["Paradise", 1.086], ["Cream Dream", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_hypnolollipop', face: 'hypnolollipop', box: 'red', hue: 290, price: 1, ru: 'Глаза в кучку', en: 'Sweet Trance',
-    mono: [["*Black", 6.159], ["Shirtless", 2.781], ["*Onyx Black", 2.456], ["Telegram", 2.252], ["Amphibian", 1.801], ["Ginger Man", 1.695], ["Cinematic", 1.42], ["Moon Candy", 1.208], ["Dark Side", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_icecream', face: 'icecream', box: 'pearl', hue: 310, price: 1, ru: 'Тает во рту', en: 'The Inside Scoop',
-    mono: [["*Black", 5.755], ["Golden Drake", 5.24], ["Resistance", 4.145], ["*Onyx Black", 1.825], ["Divine Justice", 1.551], ["Cupid Aim", 1.268], ["Bubbles", 1.128], ["Berry Split", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_jackinthebox', face: 'jackinthebox', box: 'plum', hue: 0, price: 1, ru: 'Чёртик из табакерки', en: 'Pop Goes the Prize',
-    mono: [["*Black", 5.699], ["Sponge Box", 4.357], ["Cat House", 3.712], ["Shy Pepe", 2.941], ["Money Safe", 2.484], ["Haunted House", 2.284], ["*Onyx Black", 1.907], ["Pennywise", 1.698], ["Toasted", 1.52], ["Maneki Neko", 1.369], ["Splash", 1.176], ["Super Block", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_jesterhat', face: 'jesterhat', box: 'red', hue: 265, price: 1, ru: 'Шут с ним', en: 'Jest for Fun',
-    mono: [["*Black", 7.23], ["Pepe Hop", 6.081], ["Ghost", 4.73], ["Wanna Play?", 3.514], ["Neon White", 2.703], ["*Onyx Black", 2.428], ["Arlequin", 2.297], ["Neon Night", 2.027], ["Sketchy", 1.638], ["Marshmallow", 1.336], ["Forest Stream", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_lolpop', face: 'lolpop', box: 'red', hue: 330, price: 1, ru: 'Сделать конфетку', en: 'Sucker Punch',
-    mono: [["*Black", 6.127], ["Mortal Sin", 2.394], ["*Onyx Black", 1.799], ["Blood Ember", 1.637], ["Andromeda", 1.338], ["Glowstick", 1.185], ["Choco Pop", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_moneypot', face: 'moneypot', box: 'red', hue: 110, price: 1, ru: 'Куры не клюют', en: 'Crock of Gold',
-    mono: [["*Black", 6.258], ["Conspiracy", 3.477], ["Pax Romana", 2.968], ["Mouse Hunt", 2.452], ["*Onyx Black", 2.065], ["Kitsune", 1.745], ["Ammunition", 1.671], ["Leprechaun", 1.381], ["Aquarium", 1.194], ["Broadside", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_moodpack', face: 'moodpack', box: 'teal', hue: 0, price: 1, ru: 'Семь пятниц', en: 'Mood Swings',
-    mono: [["*Black", 5.993], ["Net Worth", 4.996], ["Battle Royale", 2.875], ["Rare Drop", 2.472], ["*Onyx Black", 2.092], ["Bank Vault", 1.805], ["Infernal Goat", 1.697], ["Void Beast", 1.373], ["Goth Gir", 1.175], ["Aquarium", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_partysparkler', face: 'partysparkler', box: 'noir', hue: 0, price: 1, ru: 'С огоньком', en: 'Bright Spark',
-    mono: [["*Black", 6.688], ["Bitcoin", 5.54], ["Premium", 2.702], ["*Onyx Black", 2.268], ["La Bomba", 1.899], ["Mad Chemist", 1.804], ["Privacy", 1.522], ["Crystal", 1.268], ["Azurite", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_petsnake', face: 'petsnake', box: 'red', hue: 95, price: 1, ru: 'Змей-искуситель', en: 'Hiss Story',
-    mono: [["*Black", 5.987], ["Domination", 4.552], ["Dragon", 3.332], ["Spooky", 2.967], ["Dracula", 2.361], ["*Onyx Black", 2], ["Banana", 1.74], ["Pure Gold", 1.574], ["Pink Leo", 1.337], ["Durov’s Cap", 1.165], ["Wiggly", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_poolfloat', face: 'poolfloat', box: 'teal', hue: 350, price: 1, ru: 'На плаву', en: 'Float On',
-    mono: [["*Black", 6.082], ["Pool Pepe", 4.282], ["*Onyx Black", 1.794], ["Nessie", 1.451], ["Disco", 1.179], ["Khokhloma", 1.014], [null, 0.4], [null, 0.2]] },
-  { id: 'm_spicedwine', face: 'spicedwine', box: 'red', hue: 340, price: 1, ru: 'Истина в вине', en: 'Mulled Over',
-    mono: [["*Black", 5.422], ["Magenta Mist", 3.372], ["Taurus-tini", 2.41], ["*Onyx Black", 2.107], ["Purplexed", 1.795], ["Blue Burn", 1.639], ["Vin Virgo", 1.53], ["Cancer Collins", 1.298], ["Hazmat", 1.145], ["Birthday Parfait", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_starnotepad', face: 'starnotepad', box: 'royal', hue: 0, price: 1, ru: 'На заметку', en: 'Noted',
-    mono: [["*Black", 7.217], ["North Pole", 6.337], ["Pepe Diary", 5.952], ["Alien Script", 4.436], ["Trade Ledger", 3.601], ["Death Note", 3.169], ["*Onyx Black", 2.497], ["Snow White", 2.228], ["Snow Globe", 1.905], ["Inferno", 1.608], ["Color Switch", 1.305], ["Daybook", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_stellarrocket', face: 'stellarrocket', box: 'royal', hue: 0, price: 1, ru: 'Поехали!', en: 'Rocket Science',
-    mono: [["*Black", 7.05], ["To The Moon", 4.173], ["Space Veggie", 3.515], ["Soap Bubbles", 2.136], ["*Onyx Black", 1.994], ["Mega Death", 1.692], ["Planet Express", 1.386], ["Banana", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_tamagadget', face: 'tamagadget', box: 'teal', hue: 320, price: 1, ru: 'Не забудь покормить', en: 'Pixel Pet',
-    mono: [["*Black", 6.149], ["Nyan Cat", 5], ["Furby", 4.16], ["Heartbeat", 3.472], ["Portal", 3.183], ["Nokia 3310", 2.729], ["*Onyx Black", 2.417], ["Puck Man", 2.219], ["R2D2", 1.736], ["Alien Attack", 1.667], ["Mecha Fight", 1.389], ["Bondi Blue", 1.181], ["Amber", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_victorymedal', face: 'victorymedal', box: 'noir', hue: 0, price: 1, ru: 'Грудь в медалях', en: 'Worth a Medal',
-    mono: [["*Black", 7.539], ["Gem Holder", 5.729], ["Good Boy", 4.973], ["Master Of Luck", 3.776], ["Crown of Grace", 2.549], ["*Onyx Black", 2.38], ["Grandmaster", 1.69], ["Dealmaker", 1.284], ["Candy King", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_xmasstocking', face: 'xmasstocking', box: 'red', hue: 0, price: 1, ru: 'Набить чулок', en: 'Stocking Up',
-    mono: [["*Black", 5.404], ["Morgenstern", 4.085], ["*Onyx Black", 1.69], ["Emo Love", 1.517], ["Gold Mine", 1.268], ["Abandoned", 1.128], ["Circus", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_lunarsnake', face: 'lunarsnake', box: 'teal', hue: 10, price: 1, ru: 'Новый виток', en: 'Full Circle',
-    mono: [["*Black", 5.393], ["Synthwave", 4.225], ["Dragon Ball", 3.244], ["Arctic Viper", 1.803], ["*Onyx Black", 1.686], ["Soul Eater", 1.408], ["Ender Snake", 1.268], ["Diamondback", 1.127], ["Blue Boa", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_snakebox', face: 'snakebox', box: 'red', hue: 100, price: 1, ru: 'Ящик Пандоры', en: 'Snake It Easy',
-    mono: [["*Black", 5.423], ["Love Naga", 3.944], ["Claw Crane", 2.676], ["Jackbox", 2.068], ["Aquarium", 1.831], ["*Onyx Black", 1.618], ["Gummy Worms", 1.518], ["Snake Wok", 1.239], ["Berry Box", 1.125], ["Copper", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_vicecream', face: 'vicecream', box: 'pearl', hue: 300, price: 1, ru: 'Маленькие слабости', en: 'Vice Versa',
-    mono: [["*Black", 5.577], ["*Onyx Black", 1.662], ["Love Glazed", 1.263], ["Tralashark", 1.069], ["Chilly Bones", 1], [null, 0.4], [null, 0.2]] },
-  { id: 'm_whipcupcake', face: 'whipcupcake', box: 'pearl', hue: 20, price: 1, ru: 'Сливки общества', en: 'Whip It Up',
-    mono: [["*Black", 5.602], ["Maneki Neko", 2.57], ["*Onyx Black", 1.627], ["Cream Scream", 1.476], ["Jolly Roger", 1.283], ["Fast Charge", 1.133], ["Cloud Nine", 1], [null, 0.4], [null, 0.2]] }
-];
-const CASES = [
-  { id: 'daily', face: 'easteregg', box: 'pearl', hue: 0, price: 0, en: 'Bare Minimum', ru: 'Чем богаты', den: 'Free once a week: Stars or an NFT.', dru: 'Бесплатно раз в неделю: звёзды или NFT.' }
-].concat([
-  ['petsnake', 300, 'red', 105, 'Змею пригрел', 'Snake Eyes'],
-  ['instantramen', 350, 'red', 0, 'Лапша на уши', 'Send Noodles'],
-  ['moneypot', 400, 'black', 0, 'Горшочек, вари!', 'Pot Luck'],
-  ['surgeboard', 450, 'teal', 0, 'Сухим из воды', 'High and Dry'],
-  ['spyagaric', 500, 'red', 340, 'Грибное место', 'Fungi to Be With'],
-  ['lightsword', 550, 'royal', 0, 'Гром среди ясного неба', 'Out of the Blue'],
-  ['evileye', 600, 'teal', 40, 'Видели глаза', 'Eye Told You So'],
-  ['tophat', 650, 'black', 0, 'Кролик из шляпы', 'Hat Trick'],
-  ['flyingbroom', 700, 'red', 265, 'Новая метла', 'Clean Sweep'],
-  ['lovecandle', 750, 'plum', 0, 'Свет клином сошёлся', 'Shot in the Dark'],
-  ['recordplayer', 800, 'pearl', 0, 'Заезженная пластинка', 'Broken Record'],
-  ['crystalball', 850, 'teal', 85, 'Вилами по воде', 'Crystal Unclear'],
-  ['lovepotion', 900, 'red', 318, 'Любовь зла', 'Love at First Sip'],
-  ['ufcstrike', 1000, 'black', 0, 'Ниже пояса', 'Low Blow'],
-  ['rarebird', 1100, 'teal', 320, 'Синица в руках', 'Bird in the Hand'],
-  ['skystilettos', 1200, 'pearl', 300, 'Под каблуком', 'Well-Heeled'],
-  ['electricskull', 1300, 'red', 210, 'Зуб даю', 'Skull Issue'],
-  ['genielamp', 1500, 'teal', 62, 'Губу раскатал', 'Wishful Thinking'],
-  ['diamondring', 1600, 'pearl', 190, 'Окольцованный', 'Put a Ring on It'],
-  ['vintagecigar', 1800, 'red', 14, 'Дым коромыслом', 'Close, No Cigar'],
-  ['swisswatch', 2000, 'noir', 0, 'Время деньги', 'About Time', ['Full Tint', 2.075]],
-  ['voodoodoll', 2200, 'plum', 0, 'Как на иголках', 'Pins and Needles'],
-  ['kissedfrog', 2500, 'red', 118, 'Жаба душит', 'Toadally Rich', ['Prince Ribbit', 2.262]],
-  ['perfumebottle', 3500, 'royal', 0, 'Деньги не пахнут', 'Smells Like Money'],
-  ['minioscar', 4000, 'noir', 0, 'Оскар за терпение', 'Oscar Material'],
-  ['nailbracelet', 6000, 'plum', 0, 'Гвоздь программы', 'Nailed It', ['Diamond', 2.58]],
-  ['astralshard', 7000, 'royal', 0, 'Звёзд с неба', 'Reach for the Stars', ['Dark Soul', 2.205]],
-  ['durovsglasses', 7500, 'red', 325, 'Розовые очки', 'Rose-Tinted Luck', ['Splinter Cell', 2.063]],
-  ['durovscap', 8420, 'noir', 0, 'Дело в шляпе', 'No Cap'],
-  ['heroichelmet', 8000, 'royal', 0, 'Ахиллесова пята', 'Achilles’ Heel', ['Gladiator', 3.182]],
-  ['preciouspeach', 11000, 'plum', 0, 'Не жизнь, а персик', 'Life’s a Peach', ['Cold Iron', 2.262]],
-  ['scaredcat', 12000, 'black', 0, 'Кот в мешке', 'Cat in the Bag', ['Bubblegum', 2.7]],
-  ['intelligencecup', 45000, 'royal', 0, 'Ума палата', 'Smart Money']
-].map(([face, price, box, hue, ru, en, top]) => ({ id: face, face, price, box, hue, ru, en, top })), MONO, CHEAP);
-const FAQ = {
-  en: [["Can I get a real NFT?", "No. Prizes in LootUp are virtual and are not connected with real Telegram gifts. Withdraw only freezes a prize, and after an admin confirms, it disappears from your profile."],
-    ['What happens if an upgrade fails?', 'You lose the NFT and any BRPT you added to that upgrade.'],
-    ['Where do the prices come from?', 'From Telegram Market, the gift market inside Telegram. The game checks them about once an hour while people play. The price you see is what you get if you sell the NFT here. In the shop NFTs cost more: the market price plus 7%.'],
-    ['Can I cancel a sale or an upgrade?', 'No. Both are final as soon as you confirm them.']],
-  ru: [["Можно получить настоящий NFT?", "Нет. Призы в LootUp виртуальные и не связаны с настоящими подарками Telegram. «Вывод» только замораживает приз, а когда админ подтвердит, он исчезает из профиля."],
-    ['Что будет, если апгрейд не удался?', 'Вы теряете NFT и BRPT, которые добавили в этот апгрейд.'],
-    ['Откуда берутся цены?', 'Из Telegram Market, рынка подарков внутри Telegram. Игра проверяет их примерно раз в час, пока в неё играют. Указанную цену вы получите, если продадите NFT здесь. В магазине NFT стоят дороже: цена рынка плюс 7%.'],
-    ['Можно отменить продажу или апгрейд?', 'Нет. После подтверждения отменить их нельзя.']]
-};
+const CHEAP_STARS = D.settings.cases.cheapBrpt;
+const CHEAP = D.cases.cheap;
+const MONO = D.cases.single;
+const CASES = [D.cases.free].concat(D.cases.cases.map(c => ({ id: c.face, ...c })), MONO, CHEAP);
+const FAQ = D.documents.faq;
 // Draft documents for LootUp. Change the date with every new version, and have a lawyer check them before launch
-const DOCS_DATE = '2026-12-26';
-const DOCS = {
-  en: {
-    agree: [["About the app", ["LootUp is an entertainment mini app in Telegram. You can open cases, upgrade NFTs, buy and sell NFTs for BRPT, top up your balance and try a simulated withdrawal.", "By opening the app, you accept this agreement and the privacy policy. If you don’t agree, don’t use the app.", "Telegram doesn’t own LootUp, doesn’t review it and isn’t responsible for it."]],
-      ["Simulator and cookies", ["LootUp is a simulator. There are no real payments: buying BRPT for Stars or TON is only imitated, and nobody is charged.", "BRPT, Stars, TON and NFTs in the app are not real and have no value. They can’t be exchanged for money, real Stars or real NFTs, and nothing is sent when a withdrawal is approved.", "Where this agreement speaks about payments, refunds or sending NFTs, all of that is imitated.", "Balances and items can be reset at any time.", "Your device saves only what the game needs, for example sound and language. There are no advertising cookies or trackers. The privacy policy says more about it."]],
-      ["BRPT", ["LootUp is a game and entertainment. It is not a bank, a payment system, an exchange, an investment product or a job. Taking part in tasks and promotions doesn’t create an employment or contractor relationship.", "BRPT is the unit of account inside the game. Your balance, rewards and the prices of items are shown in BRPT.", "BRPT are not money, electronic money, a security, a deposit, a cryptocurrency or a digital financial asset. They work only inside LootUp, and you can’t pass them to another user.", "BRPT have no set money value outside LootUp. The rates and prices the game shows are internal calculations, and we can change them.", "BRPT can’t be exchanged for money, cryptocurrency or Telegram Stars. You can only spend them inside the game, for example on cases, upgrades and virtual NFTs.", "BRPT earn no interest, and the balance is not insured.", "The balance is a record on our server. If your screen shows something else, the server’s record counts. You can see your latest operations in History.", "Bonus BRPT are the ones you get for free: with a promo code, for a friend, for openings of your own case, in tasks and promotions. Extra conditions may apply to them."]],
-      ["Virtual prizes", ["NFTs and other prizes in LootUp are virtual items in your account. They only look like Telegram gifts and are not real NFTs.", "Prizes and BRPT can’t be sold, given away or exchanged outside LootUp, with other players or with admins. They can only be used inside the game: for cases, upgrades and the shop, and a prize can be sold there for BRPT.", "LootUp is a fan simulator and is not connected with Telegram. The names and pictures of the gifts belong to their owners."]],
-      ["Who can play", ["Only people aged 18 or over. If your country sets a higher age, that age applies.", "Check that apps like this are allowed where you live. You are responsible for following local law and paying any taxes."]],
-      ["Account", ["Your account is tied to your Telegram, so there is no separate password.", "One person can have only one account. You can’t sell it or pass it to someone else.", "Bots, scripts and any other automation are not allowed.", "We never ask for your Telegram login code, password, seed phrase or wallet keys. Don’t share them with anyone."]],
-      ["Balance and top-ups", ["Your balance is counted in BRPT, see “BRPT”. You can buy BRPT for Telegram Stars or TON, or get them for an NFT.", "You see the rate and how many BRPT you get before you pay. One Star is one BRPT. The TON rate follows the market.", "An NFT is valued at the lowest market price of its model. The backdrop counts only if it is Black or Onyx Black: then you get 10% less than the lowest market price of that backdrop in the collection.", "BRPT for an NFT are added at once. The NFT itself doesn’t go to your items and isn’t returned.", "A promo code adds 5% to a top-up. Each code works once per account.", "Stars payments follow Telegram’s rules. If a payment is refunded, the BRPT it added and the promo bonus are taken back.", "You can’t send your balance to another player or cash it out."]],
-      ["Cases", ["You see the price and every prize before you open a case. The price is charged at once.", "The prize is picked at random. The most expensive prizes usually come up less often than the rest.", "The animation only shows a prize that is already picked. Skipping it doesn’t change the result.", "The free case can be opened once every 7 days. It is for players who have bought at least 300 BRPT in total or added an NFT.", "A case built by a player is published only after an admin approves it. We can refuse to publish a case."]],
-      ["Upgrades", ["You put in an NFT, BRPT or both. You see the prize, its model and its backdrop in advance.", "The result is decided by the chance shown on the wheel.", "If an upgrade fails, you lose everything you put into it."]],
-      ["Risk", ["Cases and upgrades have a built-in advantage for the service: on average, players get back less than they spend.", "LootUp is not a way to earn money. Play only with what you can afford to lose. We don’t refund losses."]],
-      ["NFTs, sales and the shop", ["An NFT here is a record inside LootUp, not a gift in your Telegram.", "Prices come from Telegram Market and are updated about once an hour while people play. If a price changes after you have seen it, nothing is charged and you see the new one. In the shop we add 7% to the market price. Rare models and the Black and Onyx Black backdrops cost more than ordinary ones. Prices can go up or down.", "When you sell an NFT, you get 90% of its shop price. Everywhere except the shop, an NFT is shown at exactly this selling price.", "Sales and shop purchases are final."]],
-      ["Withdrawals", ["A withdrawal is imitated. Nothing is sent to your Telegram, and you get no NFT, gift or money.", "When you tap Withdraw, the prize is frozen: it can’t be sold or put into an upgrade.", "An admin confirms the request or turns it down. After a confirmation the prize disappears from your profile for good. If it is turned down, the prize is back in your items.", "The answer comes to your chat with the bot."]],
-      ["Violations", ["Violations include several accounts, automation, using bugs in the app, someone else’s payment methods and misleading support.", "We may then pause the account while we check, cancel anything gained unfairly, refuse a withdrawal or close the account.", "If you disagree with a decision, message support within 14 days. We will review it again.", "Found a bug? Tell support about it and don’t use it."]],
-      ["Outages and liability", ["The app may have interruptions. We may change or switch off features.", "If a case or an upgrade is cut off by an outage, we will finish it with the saved result or return your stake.", "We may take back anything credited by mistake.", "We are not responsible for Telegram, the TON network or other outside services.", "This agreement doesn’t take away rights that the law doesn’t allow us to limit."]],
-      ["Disputes and changes", ["In any dispute, message support first. Include the date and what happened.", "New versions are published here with a new date. We will announce important changes in the app.", "The main text is in Russian. If the translation differs, the Russian text applies."]]],
-    privacy: [["What data we get", ["When you open the app, Telegram passes it your ID, name, username, photo, language and Premium status.", "Your ID is your account. Your name, username and photo are for your profile, and your language is for the translation. Your Premium status isn’t used.", "Telegram doesn’t give us your phone number, contacts or messages, and we don’t ask for them."]],
-      ["What is stored", ["On our server: your Telegram ID, name, username and language, your balance and items, simulated top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.", "The server keeps this data in an encrypted file in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.", "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."]],
-      ["Outside services", ["NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Telegram Market, or from GitHub, and the code for running inside Telegram from telegram.org.", "The TON rate and the backup prices come from Baltic Assets, balticassets.eu, licence CC BY 4.0.", "Our server runs at Render, render.com. The page itself is on GitHub Pages.", "These services see your IP address, like any website you open.", "The app has no ads, counters or trackers. We don’t sell data."]],
-      ["Payments", ["There are no real payments. Buying BRPT is imitated, so we get no payment data and no wallet is connected.", "When you top up with an NFT, we only read its public link."]],
-      ["Support", ["You write to support in our bot. Every request gets a number. Support sees your name, username, Telegram ID and everything you send.", "The correspondence is kept in a private Telegram group of our admins. The server only passes the messages on.", "When you press Start in the bot, your Telegram ID and language are added to the list of players who get our posts. The list is kept in the same group. Send /stop to the bot, and the posts end.", "Don’t send passwords, login codes, seed phrases or card details. We never ask for them."]],
-      ["What others see", ["If you came by a friend’s link, that friend sees your name and how much you have topped up.", "If you build a case and it is approved, players see its name and what is inside.", "Streamer mode hides your name, balance and other numbers only on your own screen, so viewers don’t see them."]],
-      ["Cookies and your device", ["Your device saves only what the game needs: settings such as sound and language, and in the browser demo also the balance and items. There are no advertising cookies or trackers."]],
-      ["Your rights", ["You can ask what data we have about you, correct it or have it deleted. Message support from the same Telegram account.", "After that your balance and items are gone too. Clearing the app’s data on your device doesn’t delete the account.", "You change your name, username and photo in Telegram settings.", "You can also contact the data protection authority in your country."]],
-      ["Age and changes", ["The app is for adults only (18+). If we learn that a child uses it, we will close the account and delete the data.", "New versions are published here with a new date."]]],
-    tasks: [["What tasks are", ["A task is a request from a partner: join a channel, start a bot or open a link. You get BRPT for doing it.", "The channels, bots and sites in tasks belong to partners, who are responsible for their content.", "Tasks are optional. Everything else in LootUp works without them."]],
-      ["Safety", ["You never have to pay to get a reward.", "If a task asks for money, a password, a Telegram login code, a seed phrase or a file install, don’t do it and message support."]],
-      ["Reward", ["You see the reward before you start.", "The same task pays only once."]],
-      ["Checking", ["You get the reward once the partner or an automatic check confirms the task. A screenshot is not enough.", "Checking can take time. If the task isn’t confirmed, there is no reward.", "If a task wasn’t counted because of our mistake, message support. We will check and add the reward."]],
-      ["After the task", ["If you unsubscribe later, you keep the reward.", "It can be cancelled only if the partner rejects the task as invalid or the rules were broken."]],
-      ["What is not allowed", ["Doing tasks from several accounts or with bots or scripts.", "Joining and leaving again to get a second reward.", "For violations, the reward is taken back and the account may be limited under the agreement."]],
-      ["Complaints and changes", ["A task can end or disappear at any time.", "To report a task, send support its name and a screenshot.", "To check a task, the partner may get your Telegram ID. When tasks appear, the privacy policy will list the exact data."]]],
-    fair: [['The result comes first', 'It is decided and saved before the animation starts. Skipping it or changing the speed doesn’t change the result.'],
-      ['The wheel shows the exact chance', 'If it says 50%, you win one upgrade out of two on average.'],
-      ['You know the prize', 'If you win, the NFT in your items has the model and backdrop shown before the upgrade. They may differ when you withdraw, if another player is already withdrawing that combination.'],
-      ['How to check a game', 'Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize.'],
-      ['Who decides the result', 'In Telegram our server does. You see the hash before the game, so the result can’t be changed afterwards, and the game has no setting for it, not for admins either. In the demo in a browser the result is decided on the device, and the presenter can set the next one in the Demo menu.']]
-  },
-  ru: {
-    agree: [["О сервисе", ["LootUp это развлекательное мини-приложение в Telegram. Здесь можно открывать кейсы, делать апгрейд NFT, покупать и продавать NFT за BRPT, пополнять баланс и пробовать имитацию вывода.", "Открывая приложение, вы принимаете это соглашение и политику конфиденциальности. Если вы не согласны, не пользуйтесь приложением.", "Telegram не владеет LootUp, не проверяет его и не отвечает за него."]],
-      ["Симулятор и cookies", ["LootUp это симулятор. Настоящих платежей нет: покупка BRPT за звёзды или TON только имитируется, деньги не списываются.", "BRPT, звёзды, TON и NFT в приложении ненастоящие и не имеют ценности. Их нельзя обменять на деньги, настоящие звёзды или настоящие NFT, и после одобрения вывода ничего не отправляется.", "Если в этом соглашении говорится об оплате, возврате или отправке NFT, всё это имитация.", "Балансы и предметы могут быть сброшены в любой момент.", "На вашем устройстве сохраняется только то, что нужно для игры, например звук и язык. Рекламных cookies и трекеров нет. Подробнее об этом сказано в политике конфиденциальности."]],
-      ["BRPT", ["LootUp это игра и развлечение. Это не банк, не платёжная система, не обменный пункт, не инвестиционный продукт и не место работы. Участие в заданиях и акциях не создаёт трудовых или подрядных отношений.", "BRPT это внутриигровая единица учёта. В BRPT показаны ваш баланс, награды и цены предметов.", "BRPT это не деньги, не электронные деньги, не ценная бумага, не вклад, не криптовалюта и не цифровой финансовый актив. Они работают только внутри LootUp, передать их другому пользователю нельзя.", "У BRPT нет установленной денежной стоимости вне LootUp. Курсы и цены, которые показывает игра, это внутренние расчётные значения, и мы можем их менять.", "Обменять BRPT на деньги, криптовалюту или Telegram Stars нельзя. Их можно только потратить внутри игры, например на кейсы, апгрейды и виртуальные NFT.", "Проценты на BRPT не начисляются, баланс не застрахован.", "Баланс это запись на нашем сервере. Если экран показывает другое, действуют данные сервера. Последние операции видны в «Истории».", "Бонусные BRPT это те, что вы получаете бесплатно: по промокоду, за друга, за открытия вашего кейса, в заданиях и акциях. Для них могут действовать дополнительные условия."]],
-      ["Виртуальные призы", ["NFT и другие призы в LootUp это виртуальные предметы в вашем аккаунте. Они только похожи на подарки Telegram и не являются настоящими NFT.", "Призы и BRPT нельзя продать, подарить или обменять за пределами LootUp, с другими игроками или с админами. Их можно использовать только внутри игры: в кейсах, апгрейдах и магазине, и там же приз можно продать за BRPT.", "LootUp это фан-симулятор, он не связан с Telegram. Названия и изображения подарков принадлежат их владельцам."]],
-      ["Кому можно играть", ["Только тем, кому исполнилось 18 лет. Если в вашей стране нужен больший возраст, действует он.", "Проверьте, разрешены ли такие приложения там, где вы живёте. За соблюдение местных законов и уплату налогов отвечаете вы."]],
-      ["Аккаунт", ["Аккаунт привязан к вашему Telegram, отдельного пароля нет.", "У одного человека может быть только один аккаунт. Продавать его или передавать другим нельзя.", "Боты, скрипты и любая другая автоматизация запрещены.", "Мы никогда не просим код входа в Telegram, пароль, seed-фразу или ключи кошелька. Не сообщайте их никому."]],
-      ["Баланс и пополнение", ["Баланс считается в BRPT, о них сказано в разделе «BRPT». Купить BRPT можно за Telegram Stars или TON, получить их можно и за NFT.", "Курс и сколько BRPT вы получите, видно до оплаты. Одна звезда это один BRPT. Курс TON следует за рынком.", "NFT оценивается по самой низкой рыночной цене его модели. Фон учитывается, только если это Black или Onyx Black: тогда вы получаете на 10% меньше самой низкой рыночной цены этого фона в коллекции.", "BRPT за NFT приходят сразу. Сам NFT не попадает в ваши предметы и не возвращается.", "Промокод прибавляет к пополнению 5%. Каждый код действует один раз на аккаунт.", "Оплата в Stars проходит по правилам Telegram. Если платёж возвращён, зачисленные за него BRPT и бонус по промокоду списываются.", "Передать баланс другому игроку или вывести его деньгами нельзя."]],
-      ["Кейсы", ["Цена кейса и все призы видны до открытия. Цена списывается сразу.", "Приз выбирается случайно. Самые дорогие призы обычно выпадают реже остальных.", "Анимация только показывает уже выбранный приз. Её можно пропустить, результат не изменится.", "Бесплатный кейс можно открывать раз в 7 дней. Он доступен тем, кто купил в сумме минимум 300 BRPT или добавил NFT.", "Кейс, собранный игроком, публикуется только после проверки админом. Мы можем отказать в публикации."]],
-      ["Апгрейд", ["Вы отдаёте NFT, BRPT или всё вместе. Приз, его модель и фон видны заранее.", "Результат определяется по тому шансу, который показан на колесе.", "Если апгрейд не удался, вы теряете всё, что в него вложили."]],
-      ["Риск", ["В кейсы и апгрейд заложено преимущество сервиса: в среднем игрок получает меньше, чем тратит.", "LootUp не способ заработка. Играйте только на то, что готовы потерять. Проигранное мы не возвращаем."]],
-      ["NFT, продажа и магазин", ["NFT здесь это запись внутри LootUp, а не подарок в вашем Telegram.", "Цены берутся из Telegram Market и обновляются примерно раз в час, пока в игру играют. Если цена изменилась после того, как вы её увидели, ничего не списывается, и вы видите новую. В магазине мы прибавляем к цене рынка 7%. Редкие модели и фоны Black и Onyx Black стоят дороже обычных. Цены могут и вырасти, и упасть.", "При продаже вы получаете 90% цены NFT в магазине. Везде, кроме магазина, показана именно эта цена продажи.", "Продажа и покупка в магазине окончательны."]],
-      ["Вывод", ["Вывод имитируется. В ваш Telegram ничего не отправляется, и вы не получаете ни NFT, ни подарка, ни денег.", "Когда вы нажимаете «Вывести», приз замораживается: его нельзя продать или поставить в апгрейд.", "Админ подтверждает заявку или отклоняет её. После подтверждения приз навсегда исчезает из профиля. Если заявка отклонена, приз возвращается в ваши предметы.", "Ответ приходит в чат с ботом."]],
-      ["Нарушения", ["Нарушения: несколько аккаунтов, автоматизация, использование ошибок приложения, чужие платёжные средства, обман поддержки.", "За них мы можем приостановить аккаунт на время проверки, отменить полученное нечестно, отказать в выводе или закрыть аккаунт.", "Если вы не согласны с решением, напишите в поддержку в течение 14 дней. Мы проверим его ещё раз.", "Нашли ошибку? Сообщите о ней в поддержку и не пользуйтесь ей."]],
-      ["Сбои и ответственность", ["Приложение может работать с перерывами. Мы можем менять и отключать его функции.", "Если открытие или апгрейд прервались из-за сбоя, мы завершим их по сохранённому результату или вернём ставку.", "Начисленное по ошибке мы можем списать.", "Мы не отвечаем за работу Telegram, сети TON и других сторонних сервисов.", "Соглашение не отменяет прав, которые закон не разрешает ограничивать."]],
-      ["Споры и изменения", ["По любому спору сначала напишите в поддержку. Укажите дату и что произошло.", "Новая редакция публикуется здесь с новой датой. О важных изменениях мы сообщим в приложении.", "Основной текст на русском. Если перевод с ним расходится, действует русский текст."]]],
-    privacy: [["Какие данные мы получаем", ["Когда вы открываете приложение, Telegram передаёт ему ваш ID, имя, ник, фото, язык и отметку о Premium.", "По ID мы узнаём ваш аккаунт. Имя, ник и фото нужны для профиля, а язык для перевода. Отметку о Premium мы не используем.", "Номер телефона, контакты и переписку Telegram нам не передаёт, и мы их не просим."]],
-      ["Что хранится", ["На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, имитации пополнений, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.", "Сервер хранит эти данные в зашифрованном файле в закрытой группе наших админов в Telegram. Сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.", "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."]],
-      ["Сторонние сервисы", ["Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Telegram Market, или с GitHub, а код для работы внутри Telegram с telegram.org.", "Курс TON и запасные цены берутся у Baltic Assets, balticassets.eu, лицензия CC BY 4.0.", "Наш сервер работает на Render, render.com. Сама страница лежит на GitHub Pages.", "Эти сервисы видят ваш IP-адрес, как любой сайт, который вы открываете.", "Рекламы, счётчиков и трекеров в приложении нет. Данные мы не продаём."]],
-      ["Платежи", ["Настоящих платежей нет. Покупка BRPT имитируется, поэтому платёжных данных мы не получаем и кошелёк не подключается.", "При пополнении через NFT мы читаем только его публичную ссылку."]],
-      ["Поддержка", ["Вы пишете в поддержку в нашем боте. Каждое обращение получает номер. Поддержка видит ваше имя, ник, ID в Telegram и всё, что вы пришлёте.", "Переписка хранится в закрытой группе наших админов в Telegram. Сервер только передаёт сообщения.", "Когда вы нажимаете «Старт» в боте, ваш ID в Telegram и язык попадают в список игроков, которым приходят наши посты. Список хранится в той же группе. Чтобы посты не приходили, отправьте боту /stop.", "Не присылайте пароли, коды входа, seed-фразы и данные карт. Мы их никогда не просим."]],
-      ["Что видят другие", ["Если вы пришли по ссылке друга, он видит ваше имя и на сколько вы пополнили баланс.", "Если вы собрали кейс и его одобрили, игроки видят его название и что внутри.", "Режим стримера прячет ник, баланс и другие числа только на вашем экране, чтобы их не увидели зрители."]],
-      ["Cookies и ваше устройство", ["На вашем устройстве сохраняется только то, что нужно для игры: настройки, например звук и язык, а в демо в браузере ещё баланс и предметы. Рекламных cookies и трекеров нет."]],
-      ["Ваши права", ["Вы можете узнать, какие данные о вас есть, исправить их или попросить удалить. Напишите в поддержку с того же аккаунта Telegram.", "Вместе с данными удаляются баланс и предметы. Если очистить данные приложения на устройстве, аккаунт останется.", "Имя, ник и фото меняются в настройках Telegram.", "Вы также можете обратиться в орган по защите данных своей страны."]],
-      ["Возраст и изменения", ["Приложение только для взрослых (18+). Если мы узнаем, что им пользуется ребёнок, мы закроем аккаунт и удалим данные.", "Новая редакция публикуется здесь с новой датой."]]],
-    tasks: [["Что такое задания", ["Задание это просьба партнёра: подписаться на канал, запустить бота или открыть ссылку. За выполнение начисляются BRPT.", "Каналы, боты и сайты в заданиях принадлежат партнёрам. Они сами отвечают за их содержание.", "Выполнять задания необязательно. Всё остальное в LootUp работает и без них."]],
-      ["Безопасность", ["За награду никогда не нужно платить.", "Если задание просит деньги, пароль, код входа в Telegram, seed-фразу или установку файла, не выполняйте его и напишите в поддержку."]],
-      ["Награда", ["Размер награды виден до начала задания.", "За одно и то же задание награда даётся один раз."]],
-      ["Проверка", ["Награда приходит, когда выполнение подтвердит партнёр или автоматическая проверка. Скриншота недостаточно.", "Проверка может занять время. Если выполнение не подтвердилось, награды не будет.", "Если задание не засчиталось из-за нашей ошибки, напишите в поддержку. Мы проверим и начислим награду."]],
-      ["После выполнения", ["Если вы потом отписались, награда остаётся у вас.", "Отменить её можно, только если партнёр признал выполнение недействительным или правила были нарушены."]],
-      ["Что запрещено", ["Выполнять задания с нескольких аккаунтов, через ботов или скрипты.", "Подписываться и отписываться ради повторной награды.", "За нарушения награда списывается, а аккаунт может быть ограничен по соглашению."]],
-      ["Жалобы и изменения", ["Задание может закончиться или исчезнуть в любой момент.", "Чтобы пожаловаться, напишите в поддержку название задания и приложите скриншот.", "Для проверки партнёр может получить ваш ID в Telegram. Когда задания появятся, точный список данных будет в политике конфиденциальности."]]],
-    fair: [['Сначала результат', 'Он определяется и сохраняется до начала анимации. Пропуск и скорость на него не влияют.'],
-      ['Колесо показывает точный шанс', 'Если там 50%, в среднем удаётся один апгрейд из двух.'],
-      ['Приз известен заранее', 'При удаче в ваши предметы попадёт NFT с той моделью и фоном, которые показаны перед апгрейдом. При выводе они могут отличаться, если эту комбинацию уже выводит другой игрок.'],
-      ['Как проверить игру', 'До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз.'],
-      ['Кто определяет результат', 'В Telegram это делает наш сервер. Хеш вы видите до игры, поэтому изменить результат после неё нельзя, и настройки для этого в игре нет ни у кого, в том числе у админов. В демо в браузере результат определяется на устройстве, а ведущий может задать следующий в меню «Демо».']]
-  }
-};
+const DOCS_DATE = D.documents.date;
+const DOCS = D.documents.docs;
 // Models that trade near the floor price, so the offer is honest: a rare model or a black backdrop costs several times more.
 // Names and rarity: api.changes.tg and github.com/ssamy2/TG_Photos
-const LOOKS = {
-  plushpepe: "Hue Jester|Gummy Frog|Aqua Plush|Amalgam|Kung Fu Pepe|Two Face|Pink Latex|Puppy Pug|Steel Frog",
-  intelligencecup: "Silver",
-  algorithmcup: "Gold",
-  heartlocket: "Royal Flush|Azure Gem|Toy Joy|Sakura|Trapped Heart|Glam Furry|Vampire|Hell Rise|Soulkeeper|Satoru|Waffle Maker|Synthwave",
-  resistancedog: "Dracula|Geisha|Ultras|To The Moon|Sheikh|Supernova|Crypto Spirit|Netrunner",
-  durovscap: "Nightshade|Negative|Macintosh|Classic|Bluebird|Bordeaux|Pinkie Cap|Pink Pop|Seabreeze|Sea Sunset|Bog Moss|Sepium",
-  preciouspeach: "Neptune|Ripe Pink|Juicy Tones|Golden Shine|Soap Bubble|Sunset|Elegance|Morning Haze|Honey Gold|Iron Blush|Bright Amber|Bismuth",
-  scaredcat: "Vapurr|Puss In Boots|Voodoo|Cat Nukem|Virus|Weedcat|Nyan Cat|Instacat|Torracat|Creeper|Purrlion|Pepe Paws",
-  durovsglasses: "Cat Core",
-  heroichelmet: "Desert Camo|Ancient Gold|Aegean Sea|Athena|Milk Legend|Hippotigris|Old Leather|Chieftain|Centurion|Hard Hat|Bengal Tiger|Phoenix",
-  westsidesign: "Swag Droid|Undead|Green Slime|Woofee|The Hard Way|Ruby|Shadow Flex|Real Dog|Bible Of Love|Cheeky Puppy",
-  lootbag: "Racing Stripes|Cargo Citron|Vertigo|Bleu Officier|Riviera|Cortado|Cherry Red|Tressage|Biscuit|Sunrise Bands|Soft Suede|Menthol",
-  astralshard: "Sunstone|Bouquet|Citrine|Spinel|Emerald|Garnet|Ocean Jasper|Tourmaline|Sapphire|Moonlit|Tanzanite|Ruby Fuchsite",
-  hoarsehorse: "My Pony|Charger|Detective|Expressionism|Incitatus|Totem|Metal Hoof|Carousel",
-  nailbracelet: "Red Fang|Skyline|Shadow|Ultramarine|Pure Amber|X-Ray|Needle|Neon Tube|Explosive|Rusty Nail|Pencil|Rainbow Pills",
-  mightyarm: "Poor Yorick|Snake Charmer|Iron Hook|Cat Power|Squeaker|Robocop|Popeye|Frankenstein|Knockout|Crab Crusher|T800|Salted Flex",
-  iongem: "Color Drain|Himalaya|Blood Gem|Limestone|Honey Gold|Solarium|Nightstone|Tiberium|Time Stone|Sugilite|Sapphire|Princess Cut",
-  minioscar: "Static|Catwoman|Amanita|Banana|Giraffe|Obsidian",
-  artisanbrick: "Chocolate|Firestarter",
-  lowrider: "Blaze|Let Me Ride|Chevy 1964|Speedboat|Deville 1968|Brown Sugar|Bass Drop|Malibu|Disco Rider|Lovemobile|Silver Angel|Neon Phantom",
-  perfumebottle: "Millet Fields|Pure Essence|Juicy Bliss|Grape Splash|Azure Plum|Cotton Candy|Orchard Glow|Candy Luxe|Twilight Bliss|Serene Mist|Blush Petal|Glow Verde",
-  gemsignet: "Helios|Green Beryl|Fleur De Mer|Amethyst|Ogre’s Kiss|Dark Violet|Elven Shade|Malibu Pink|Nuclear Core|Pink Quartz|Moonstone|Old Bronze",
-  magicpotion: "Green Goo|The Blues|Pink Poultice|Warm Embrace|Saltwater|Agent Orange|Dark Side|Angry Amethyst|Liquid Death|Cold Night|Dimensional|Blue Lagoon",
-  voodoodoll: "Vengeance|Pure Hatred|Malachite|Textile|Tan Gent|Painful Love|Electrician|Horror Movie|Rebel Spirit|Dark Side|Red Checker|Pain Train",
-  kissedfrog: "Sky Leaper|Brownie|Toadberry|Peach|Frogwave|Lily Pond|Tide Pod|Cranberry|Sea Breeze|Banana Pox|Frogtart|Melon",
-  sharptongue: "Tangy Coil|Morticia|Pepelicious|Cold Bite|Mystique|Sour Bite|Femme Fatale|Hypnotic|Vegan Snake|Hot Summer|Daring Kiss|Glossy Hot",
-  swisswatch: "Gameboy|Pip-Boy|Helicopter|Bruce Wayne|Dr. Strange|Asteroid|Delorean|Memory Flash|The Grid|Cherry Time|Future Watch|Pink Cycle",
-  vintagecigar: "Premium Blend|Red Devil|Blue Hue|Aquaviolet|Pink Tint|Mirror Finish|Pink Ghost|Purple Patron|Rose Wrapper|Blue Ghoul|Saturation|Rudolph",
-  eternalrose: "Midnight Glow|Solar Flare|Sunset Jewel|Celestial Bud|Purple Bloom|Prism|Cobalt Magic|Mystic Frost|Lilac Relic|Jade Bloom|Twilight Mist|Gilded Petal",
-  bondedring: "Line Art|Spectrum|Leopard|Eclipse|Rainbow Halo|Solid Magma|Zebra|Tiger Amulet|Duo Vision|Rainbow|Soap Bubbles|Kraken’s Grip",
-  diamondring: "Hot Pink|Water Lily|Mint Candy|Quick Silver|Red Wedding|Bondi Blue|Rose Quartz|Arabian Night|Emerald|Aurora|Champagne|Topaz",
-  nekohelmet: "Silver Surfer|Copper Alloy|Lime Juice|Caffeine|Shockwave|Solar Glare|Tokyo Sunset|Jade Breeze|Lagoon|Red Shift|Hothead|Nebula",
-  signetring: "Platinum|Rose Gold|White Gold|Gold|Golden Pearl|Green Rose|Blue Gold|Blued Steel|Black Opal|Little Star|Onyx Demon|Yin-Yang",
-  genielamp: "Gold Tarnish|Persian Dawn|Sahara|Chrome|Sunshine|Eternal Smoke|Enigma|Mystic Aura|Blueprint|Red Sketch|Lime Art|Bronze Dust",
-  toybear: "Malibu|Carrot|Pink Cactus|Coral Reef|Cherry|Red Velvet|Pineapple|Blue Dandy|Peanut|Noir Et Rose|Viola Pansy|Purple Heart",
-  electricskull: "Tangerine|Rose Quartz|Neon Green|Indigo Husk|Bone White|Solar Stone|Metal Shade|Deadman|Ruby Eyes|Herbal Glow|Zombie|Brass Fossil",
-  skystilettos: "Eooxy|Queen Bee|Leopard|Machaon|Ladybug|Diaethria|Phantom Blush|Rendezvous|Poison Ivy|Graphium|Shining Star|Heliconius",
-  khabibspapakha: "Long Curls|Silver Wings|Wise Elder|Stealth|Feared Beard|Chokha|Buffalo|Breakfast|Winged K|Winter|Magic Carpet|Thunder",
-  blingbinky: "Bloodsucker|Bullet|Regent|Illuminati|Irish Kiss|Gem Seeker|Ice Pop|Shellfish|Marmalade|Abyss Binky|Red Bull|Rancho",
-  rarebird: "Paradise|Crystal Swan|Noble Puffin|Pelican|Amber Toucan|Jade Jay|Azure Spark|Red Vulture|Copper Quack|Pigeon|The Emperor|Chickadee",
-  cupidcharm: "Gemstones|Golden Grasp|Pink Zebra|Blood Gem|Bubbles|White Claws|Glamour|Soft Touch|Obsidian|Lorien|Ruby Whisper|Lindon",
-  trappedheart: "Grey Ember|Purple Haze|Sandy Red|Meadow|Orange Blaze|Pink Twilight|Blue Whisper|Abyss Heart|Colorful Beats|Bejeweled|Patchwork|Undead Beat",
-  ufcstrike: "I. Adesanya|J. Jones|I. Topuria|Classic Blue|Ufc 25 Blue|Classic Red|K. Chimaev|Ufc 30 Red|M. Dvalishvili|A. Volkanovski|S. O’malley|A. Pereira",
-  ionicdryer: "Rad-Dry 9000|Tiger Wave|Music Player|Polka Dot|Air Purrifier|Savannah|Turbo Heat|Hot Bot|Zephyrus|Dry Wood|Barbiecore|Sound Wave",
-  lovepotion: "Old Rum|Gold Rush|Formic Acid|Sea Salt|Starry Night|Sunset Serum|Sugar Ponies|Sour Cider|Fairy Pollen|Ocean Glow|Aerogel|Royal Spritz",
-  snoopcigar: "The King|Puff Puff Pass|Bandana|Ruby Doobie|Old School|Dolla Rolla|Snoop Ring|Rasta|Jade Fade|Mirage|Herbalist|Lion King",
-  crystalball: "Fuschia|Death Wish|Ghosted|Seeing Red|Martian|Prophet|Silver|Lady Death|Peridot|Deathquik|Red Skull|Fatal Error",
-  valentinebox: "Red Velvet|Outline|Pop Art|White Gold|Gold Dust|Silver Blue|Choco Mint|Blue Suede|Prestige|Lavender|Green Apple|Christmas",
-  recordplayer: "Inktober|Inverted|Jazz Bar|Barbie Rock|Sakura|Pink Noir|Velvet Draft|Gentle Soul|Chartreuse|Yellow Line|Maroon|Serenity",
-  sleighbell: "Fairycore|Green Light|Truffle|Argentum|Bronze|Purple Gold|Raspberry|Sparkles|Copper Rose|Deep Echo|Candy Cloud|Satin Brass",
-  skullflower: "Dewdrop|Royal Azure|Blue Iris|Azalea|White Rose|Carnation|Sunburst|Early Green|Wreath|Pink Caprice|Mystic|Peony",
-  flyingbroom: "Bronze Dash|Tokyo Torch|Stealth Sweep|Dusk Duster|Rosy Rocket|Hextech|Pink Plume|Colorless|Warm Oak|Dark Pine|Yellowtail|Green Machine",
-  luckylocket: "Mundial|Skeleton|Love Potion|Creepy Clown|Snapshot|Catacula|Twin Faces|Sea Shell",
-  madpumpkin: "Golden Boy|Hollow Gold|Cucurbita|Joke-O’-Lantern|Green Grins|Unripe|Plutonium|Ha-Harvest|Copperfield|Flat Joke|Evil Grin|Watermelon",
-  lovecandle: "Mulberry|Zen Garden|Ocean Breeze|Gray Smoke|Porcelain|Mykonos|Arabian Night|Celadon|Tropical Rain|Passion|Serenity|Coral Reef",
-  berrybox: "Eiffel 95|Magenta|Purple Ribbon|Baubles|White Cocoa|Refraction|Ribbons|Paparazzi|Chillberry|Rgberry|Foraged|Iridescent",
-  hangingstar: "Limonello|Glacier|Eggshell|Bubble Gum|Tropicana|Spotty|Fusion|Greench|Polka Dot|Red Dwarf|Sea Glass|Samurai",
-  joyfulbundle: "Honey Bear|Prize Cake|Strawberry|Patchwork|Plush Panda|Charming|Safari|Watermelon|Ladypug|Biscuit|Rose Pink|Lovesick",
-  tophat: "Black Raven|Maestro|Golden Ratio|Spectrum|Dreamwave|Purple Rain|Low Rider|Bull Baron|Huntsman|Blake|Chronos|Performer",
-  bunnymuffin: "Latte|Cappuccino|Classic|Girlfriend|Opera Ghost|Dark Cherry|Bubble Gum|Matcha|Lava Cake|Cotton Candy|Red Alert|Macaron",
-  jellybunny: "Chili Pepper|Red Hot|Ballistics Gel|Electric|Spooky|Smelly|Mushroom|First Bite|Zombie|Stiches|Commando|Tortoise",
-  mythmask: "Wooden Smile|Horny|Marble David|Red Oni|Golden Moth|Tragic Face|Red Devil|Soft Bloom",
-  sakuraflower: "Azure|Nectarium|Solivine|Lanceolata|Hawaii|Seraphina|Orchidra|Aubrieta|Ghostia|Sylvaris|Floravelle|Aster",
-  evileye: "8 Ball|Grayscale|Blink|Do Not Disturb|Bloodshot|Succubus|Pale Palette|Dragonborn|Cybernetic|Green Lantern|Pink Eye|Radioactive",
-  finepen: "Elastic|Silver Feather|Tender Rose|My Little Pen|Signature Scribe|Vibe Coder|Airbrush|Sultan’s Peacock",
-  jinglebells: "Lithograph|Monochrome|Gamer Color|Cyber Glow|Pink Season|Pink Twilight|Glacier|Placeholder|Rose Gold|Crimson Steel|Soft Blush|White Gold",
-  jollychimp: "Farm Girl|Bellboy|Tourist|Artist|Early Adopter|Coco Lime|Jungle Pop|Snow Yeti|Baby Kong|Patchwork|Clash Elixir|Howler",
-  snowglobe: "Inversion|Caramel|Diamond|Amethyst|Garnet Dawn|Lost Color|Emerald|Green Villa|Midas Manor|Mango Lodge|Sea Whisper|Pyramid",
-  lushbouquet: "Donuts|Harvest|Purple Lilac|Maple Leaves|Yarn Balls|Oak Crown|Crocodile|Cotton|Carrots|Sunflowers|Cabbage|Mandrake",
-  snowmittens: "White Pear|Seafoam|Alpine Fern|Champagne|Lipstick|Sequoia|Heather|Anemone|The Riddler|Cherry|Sencha|Iceland",
-  eternalcandle: "Two-Tone|Indiglow|Rainbow|Wolfsbane|Purple Wave|First Dawn|Spiced Apple|Half Moon|Frosted Glass|Cranberry|Jasmine|Blue Steel",
-  inputkey: "Parking Lot|Swimming Pool|Coffee|V For Vegan|Ctrl+pi|Hashtag|Woodland|Raido Rune|Utya|Euro|Countdown|Hot Grill",
-  lightsword: "Sensei|Lava Forge|Police Droid|Refraction|Polygon|Hoth Aurora|Crystal Queen|Windu|Duelist|Jedi Princess|Hyperdrive|Toy Blade",
-  moonpendant: "Silver Moon|Titanium|Golden Moon|Stellar Grace|Desert Night|Liquid Gold|Copper Alloy|Emerald|Sunset Rose|Ruby Core|Amethyst|Circle Glare",
-  santahat: "Golden Tide|Lagoon|Berry Frosty|Holiday Spirit|Cherry Ice|Candy Coral|Warm Winter|Warm Light|Minted Rose|Peachy|Sunrise|Warm Sky",
-  spyagaric: "Pixie Cap|Pinecap|Nighteye|Cloudy|Acidic|Lemon Haze|Mysctic|Sunburst|Pink Neon|Truffle Trip|Night Light|Monoshroom",
-  bowtie: "Classic|Bordeaux|Cupid’s Bow|Red Rose|Eggplants|Cherries|Football|Irish Knot|Canada|Ladybug|Strawberry|Bumblebee",
-  faithamulet: "Rose Gold|Rose Pearl|Lunar Veil|Constellation|Mystic Tide|Crystal Leaf|Bronze Tower|Luminous|Silver Charm|Morning Dew|Silver Gold|Royal Green",
-  libertyfigure: "Aquamarine|Golden Torch|Carrara|West Egg|Pitcher|Plushie|Girl Scout|Cowboy|Gold Rush|Washington|Rebellion|Lincoln",
-  snoopdogg: "Groove Pup|Super Bowl|Fish Hat|Club Dawg|Iconic Dude|Huggy Bear|Chill Homie|Double G|Peach Mode|Funky Homie|Long Beach|Shower Cap",
-  springbasket: "Trash Bandit|Choco Bunny|Trash Pigeon|Baby Dragon|Capybara|Balloon Dog|Red Panda|Monkey Boss|Bear Market|Marmot|Triceratops|Dalmatian Pup",
-  surgeboard: "Graffiti|Aloha|Blåhaj|Wild Cat|Hoverboard|Tiki Spirit|Canine Cool|Tiger Mask|Sugar Breeze|Celestial|Isotope|Drakkar",
-  cloverpin: "Buy Low|Celtic Knot|Top Student|Nebula|Red Tartan|Sell High|Matrix|Lava Lamp|Stained Glass|Vinyl Record|Needlework|Kaleidoscope",
-  cookieheart: "Silver|Neon Candy|Hearth|Winterfell|Ice Rink|Rubycake|Vanilla|Midsummer|Black Heart|Pink Yogurt|Red Blues|Mint Cream",
-  deskcalendar: "Sunshine|Fire Path|Gold Pink|Black Suede|Blossoms|Orange Mood|Tropical|Lavendays|Lovely|Plum Peach|Harvest|Lilac Black",
-  gingercookie: "Pistachio|Marzipan|Truffle|Candy Bar|Mr. Biscuit|Cheesecake|Rubber Duck|Ice Latte|Rose Water|Strawberry|Hulking|Ginger Grape",
-  moussecake: "Meringue|Glacier|Gummy Bears|Chocolate|Froggy Pond|Bubble Jar|Film Noir|Sweet Music|Honey Cake|Italian Pie|Razzle Dazzle|Sugar Bricks",
-  prettyposy: "Hollywood|Provence|Harvest|Art Therapy|Rock Band|Snake Den|Frankfurter|Salami Set|Edelweiss|Cinema|Waffle Cone|Temaki",
-  restlessjar: "Chocolate|Cotton Candy|Marshmallow|Pineapple|Blueberry|Hot Tea|Tornado|Autumn Candle|Solar System|Choco Cookies|Gummy Bears|Honey Bees",
-  swagbag: "Lemon Pepper|Dogg Treats|Gin And Juice|Choco Doggs|Smokefest|Spicy Onion|Choco Kush|Hop Corn|Purple Smoke|Crook To Cook|Bark & Tag|Fish Hat",
-  timelessbook: "Paleontology|Cookbook|Academic|Geometry|Animal Friends|Clay Tablets|Divine Comedy|Pirate Tales|Animator|Anatomy|Unipedia|Ulysses",
-  winterwreath: "Coloring Book|Comics|Old Movie|Negative|Everbright|Confetti|Blueberry|Pine Bloom|Glimmer|Tinsel|Night Bell|Starry Night",
-  witchhat: "Ectoplasm|Old Ochre|Narnia|Maleficar|Hallowed|Color Spray|Junk Mage|Morrigan|Sanctuary|Baba Yaga|Sand Cloak|Mad Wizard",
-  bdaycandle: "Lolipop|Citrus Candy|Multicolor|Warm Wick|Pastel Spark|Moon Wish|Cheers|Be Awesome!|Wait A Minute|Sparkler|Cherrific|Confetti",
-  bigyear: "Pokeball|Bitcoin|Matrix|Freddy|Walking Dead|Retrowave|2048|Picasso|Nuclein|Fallout|Columbus|Bikini Bottom",
-  candycane: "Phantom|Pink Mango|Peppy Pink|Violet Berry|Iceblink|Lime Twist|Final Offer|Bronzy|Blue Bliss|New Layer|Joker|Golden Jelly",
-  chillflame: "Bowl Of Hygeia|Eternal Flame|Royal Goblet|Paper Lantern|Bull Run|Iron Rose|Oracle|Druid Flame|Ionic Column|Tribal Totem|Dungeon|Bear Market",
-  freshsocks: "Passion|Garfield|Loyalty|Leopard|Courage|Intellect|Ambition|Drumsticks|Heavy Rain|Sporty|Stitches|Alcatraz",
-  happybrownie: "Alien|Snowman|Unicorn|Amethyst|Slime|Love Pootion|Bubble Tea|Cactus|Cherry Cake|Brownwood|Ice Cream|Strawberry",
-  hexpot: "Witchy|Rusty|Orchid Volt|Fairy|Potpourri|Blue Inferno|Sangria|Full Moon|Scarlet Sun|Indigo Storm|Vermilion|Jade Grog",
-  holidaydrink: "Apple Mousse|Mango Blast|Banana Split|Rose Velvet|Black Russian|Choco Mint|Bubblegum|Citrus|Marigold|Moonberry|Lavender Tea|Hibiscus Tea",
-  homemadecake: "Cream Dream|Sugarstorm|Sunset|Ocean Wave|Choco Dream|Tender Peach|Lil Princess|Vanilla Sky|Red Layer|Cinnamon|Nutty Joy|Chocolate",
-  hypnolollipop: "Secret Citrus|Mint Coating|Purple Petal|Vanilla Mint|Red Wheel|Candy Carrot|Green Mist|Flytrap|Summer Bliss|Glowing Pink|Beach Treat|Sugar Buzz",
-  icecream: "Banana|Kiwi Sorbet|Strawberry|Watermelon|Citrus|Cyclone|Berry Split|Bite-Size|Choco Almond|Crude Oil|Trio Scoop|Vice Dream",
-  instantramen: "First Date|Shrimp|Broccoli|Chicken|Black Pasta|Mushroom|Ratatouille|Bacon|Khinkali|Spicy Beef|Topokki|Sunny Loops",
-  jackinthebox: "Thumbs Up|Dentures|Knockdown|Cockcrow|Super Block|Wonderland|Oktoberfest|Music Box|Doughnut|Lunch Break|Tombstone|Bouquet",
-  jesterhat: "Party Drink|Triboulet|Sugar Dust|Chuckle Crown|Motley Fool|Plum Swirl|Trick Tones|Trickster|Fancy|Hot Midday|Court Jester|Rigoletto",
-  lolpop: "Holidaze|Orangery|Melon Spin|Pina Colada|Citrone|Blender|Mint Lemon|Pumpkin Latte|Cherry Cola|Cotton Candy|Refresh|Sugar Free",
-  miragelamp: "Oasis|Mystic Purple|Frosted Glass|Moonlit Flower|Desert Jewel|Zahira|White Gilded|Fiery Leaf",
-  moneypot: "Tennis Set|Elf Cup|Witch Brew|Porridge|Metal Soul|College Party|Uzbek Pilaf|Snake Charmer|Fungi Soup|Shogun|Donut Crime|Dim Sum",
-  moodpack: "Street Art|Star Pupil|Bloom Pack|Cat Pack|Space Cat|Goth Gir|Croc Sack|Burger Bag|Love Letters|Angel Wings|Grand Slam|Fast Courier",
-  partysparkler: "Cyan Sizzle|Amethyst|Purple Rain|Bubblegum|Neon Pink|Indigo Dance|Little Fairy|Seafoam|Red Burst|Green Light|Hot Core|Azurite",
-  petsnake: "Mojito|Sour Bites|Lollipop|Cold-Blooded|Lava Viper|Rainforest|Santa’s Helper|Venomous|Tempest|Albino|Wiggly|Rainbow",
-  poolfloat: "Private Jet|Sebastian|Alpaca|Balloon Dog|Dark Swan|Unicorn|Palm Beach|Lizard|Air Bunny|Giraffe|Quacky|Golden Cobra",
-  spicedwine: "Going Grape|Tequila Sunrise|Mellow Merlot|Dusky Draft|Brass Monkey|Dehydrated|Cool Water|Buckwheat|Greenwein|Whiskey Wine|Blackout|Green Gradient",
-  starnotepad: "Walnut|Matte Black|Daily Blues|Vice City|Hot Pink|Crimson|Oak Tree|Daybook|Lemonade|Timber|Cheerleader|Mustard",
-  stellarrocket: "Green Jelly|Neon Fuel|Ruby Sparkle|Popsicle|Hornet|Lollipop|Unicorn|Vintage Toy|Fireworks|Astro Peach|Lava Lamp|Rocket Plush",
-  tamagadget: "Amber|Purple|Cherry Milk|Lime Shock|Tangerine|Melon Pop|Argentum|Vivid Sky|Bronze|Grayscale|Gold Rush|Twilight",
-  victorymedal: "Golden Puck|Glory Goal|Dealmaker|Finish Line|Dunk Master|Crystal Trophy|Genius|Racing Champ|Candy King|Pathfinder|Bronze|Sharpshooter",
-  xmasstocking: "Kindergarten|Pink Faerie|Wonderland|Photo Negative|Toxic Grape|Tangerine|Lime Treats|Frozen Moss|Orange Dusk|Nightmirror|Poison Ivy|Outline",
-  easteregg: "Flower Bed|Porcelain|Gzhel|Khokhloma|Matryoshka|Flowers|Crown Prince|Purple Bird|Bronze|Frosted|Ball Of Steel|3d Render",
-  lunarsnake: "Black Mamba|Blue Boa|Purple Mamba|Yellow Cobra|Albino|Blizzard|Green Flakes|Fallen Star|Lancehead|Copperhead|Dark Rattle|Blood Adder",
-  snakebox: "Raspberry|Buttercup|Fuchsia|Emerald|Meadow|Seashore|Red Dash|Cotton Candy|Purple|Black Box|Sunshine|Red Ribbon",
-  vicecream: "Classic|Circus|Birthday|Disco Funk|Bamboo Ice|Berry Shake|Dreamland|Cherry On Top|Pine Cone|Pumpkin Spice|Unicone|Cold Paws",
-  whipcupcake: "Rising Dead|Cherry Top|Cloud Nine|Triple Treat|Six Senses|High Five|Blueberry Hill|Fantastic Four|Zero Sugar|Heaven Seven|Two Sweet!|March Eight"
-};
+const LOOKS = D.gifts.models;
 // Ordinary backdrops: [name, centre colour, edge colour]
-const BACKDROPS = [['Electric Purple', '#ca70c6', '#9662d4'], ['Lavender', '#b789e4', '#8a5abc'], ['Cyberpunk', '#858ff3', '#865fd3'], ['Electric Indigo', '#a980f3', '#5b62d8'], ['Neon Blue', '#7596f9', '#6862e4'], ['Navy Blue', '#6c9edd', '#5c6ec9'], ['Sapphire', '#58a3c8', '#5379c2'], ['Sky Blue', '#58b4c8', '#538bc2'], ['Azure Blue', '#5db1cb', '#448bab'], ['Pacific Cyan', '#5abea6', '#3d95ba'], ['Aquamarine', '#60b195', '#46abb4'], ['Pacific Green', '#6fc793', '#3b9c84'], ['Emerald', '#78c585', '#42a171'], ['Mint Green', '#7ecb82', '#459e5a'], ['Malachite', '#95b457', '#3d9755'], ['Shamrock Green', '#8ab163', '#559345'], ['Lemongrass', '#aeb85a', '#559345'], ['Light Olive', '#c2af64', '#887e45'], ['Satin Gold', '#bf9b47', '#8d7739'], ['Pure Gold', '#ccab41', '#987b32'], ['Amber', '#dab345', '#b1802a'], ['Caramel', '#d09932', '#b77431'], ['Orange', '#d19a3a', '#c06f47'], ['Carrot Juice', '#db9867', '#c76f4f'], ['Coral Red', '#da896b', '#c4654f'], ['Persimmon', '#e7a75a', '#c5675f'], ['Strawberry', '#dd8e6f', '#b75a60'], ['Raspberry', '#e07b85', '#b65980'], ['Mystic Pearl', '#d08b6d', '#b05770'], ['Fandango', '#e28ab6', '#a4588b'], ['Dark Lilac', '#b17da5', '#8c577a'], ['English Violet', '#b186bb', '#875a91'], ['Moonstone', '#7eb1b4', '#588390'], ['Pine Green', '#6ba97c', '#3e7970'], ['Hunter Green', '#8fae78', '#4b825b'], ['Pistachio', '#97b07c', '#5c814c'], ['Khaki Green', '#adb070', '#6b7d54'], ['Desert Sand', '#b39f82', '#7e735b'], ['Cappuccino', '#b1907e', '#7c6356'], ['Rosewood', '#b77a77', '#814c52'], ['Ivory White', '#bab6b1', '#a19d97'], ['Platinum', '#b2aea7', '#88847e'], ['Roman Silver', '#a3a8b5', '#7c808a'], ['Steel Grey', '#97a2ac', '#63727c'], ['Silver Blue', '#80a4b8', '#607c91'], ['Burgundy', '#a35e66', '#6d414a'], ['Indigo Dye', '#537991', '#416479'], ['Battleship Grey', '#8c8c85', '#6c6c66'], ['Purple', '#ae6cae', '#844784'], ['Grape', '#9d74c1', '#794da0'], ['Cobalt Blue', '#6088cf', '#5162b8'], ['French Blue', '#5c9bc4', '#37739a'], ['Turquoise', '#5ec0b8', '#3d928e'], ['Jade Green', '#55c49c', '#3b9977'], ['Copper', '#d08656', '#9d6531'], ['Chestnut', '#be6f54', '#994838'], ['Chocolate', '#a46e58', '#74443b'], ['Marine Blue', '#4e689c', '#3b4b7a'], ['Tactical Pine', '#44826b', '#2f6369'], ['Gunship Green', '#558a65', '#3d6657'], ['Dark Green', '#516341', '#2b452f'], ['Seal Brown', '#664d45', '#47362e'], ['Rifle Green', '#64695c', '#4b5241'], ['Ranger Green', '#5f7849', '#3c4f3b'], ['Camo Green', '#75944d', '#547341'], ['Feldgrau', '#899288', '#5e6b63'], ['Gunmetal', '#4c5d63', '#2f3b42'], ['Deep Cyan', '#31b5aa', '#189599'], ['Mexican Pink', '#e36692', '#c9497c'], ['Tomato', '#e6793e', '#d44e3f'], ['Fire Engine', '#f05f4f', '#c43949'], ['Celtic Blue', '#45b8ed', '#3886d9'], ['Old Gold', '#b58d38', '#946925'], ['Burnt Sienna', '#d66f3c', '#b54b2d'], ['Carmine', '#e0574a', '#a8383b'], ['Mustard', '#d4980d', '#c47712'], ['French Violet', '#c260e6', '#914ed9']];
+const BACKDROPS = D.gifts.backdrops;
 const ORDINARY = BACKDROPS.length;
-BACKDROPS.push(['Black', '#363738', '#0e0f0f'], ['Onyx Black', '#4d5254', '#313638']);
+BACKDROPS.push(...D.gifts.black);
 // Promo codes for top-ups: code and bonus in percent. Each works once per player
 // Top-up with an NFT. The player pastes a t.me/nft link and gets Stars at the lowest market price of that model.
 // The backdrop counts only when it is Black or Onyx Black: then 10% less than the lowest price of that backdrop in the collection
-const BLACKS = ['Black', 'Onyx Black'];
-const BLACK_CUT = 0.1;
+const BLACKS = D.gifts.black.map(x => x[0]);
+const BLACK_CUT = D.settings.prices.blackCut;
 // Market server (server/server.py, set its address as giftApi in config.js). It reads Telegram Market inside the Telegram app:
 //   /?gift=PlushPepe-1 -> model, backdrop and today's lowest prices in Stars     /prices -> the lowest price of every collection
 // Without it an NFT counts at the lowest price of its collection
 const CFG = window.LOOTUP_CONFIG || {}, link = x => typeof x === 'string' && /^https:\/\/\S+$/.test(x.trim()) ? x.trim() : '';   // config.js next to this page
 const GIFT_API = link(CFG.giftApi).split('?')[0].replace(/\/+$/, '');
-const PROMO_BONUS = 5;   // percent, the same for every code
+const PROMO_BONUS = D.settings.topUp.promoBonus;   // percent, the same for every code
 // Bloggers' codes are listed in config.js: promoCodes: ['LOOT5', 'ANNA']
 const PROMO = Object.fromEntries((Array.isArray(CFG.promoCodes) ? CFG.promoCodes : ['LOOT5']).map(c => String(c).trim().toUpperCase()).filter(c => /^[A-Z0-9А-ЯЁІЇЄҐ_-]{2,20}$/.test(c)).map(c => [c, PROMO_BONUS]));
-const STAR_RATE = 1;   // BRPT for 1 Telegram Star. The TON rate follows the market, see tonRate
-const LIMITS = { stars: [1, 100000], ton: [0.1, 2000] };   // smallest and largest top-up
+const STAR_RATE = D.settings.topUp.brptPerStar;   // BRPT for 1 Telegram Star. The TON rate follows the market, see tonRate
+const LIMITS = D.settings.topUp.limits;   // smallest and largest top-up
 // The bot keeps 5% on the smallest chances and a little more as the chance grows, up to 13% at 80%. The wheel always shows the real chance
-const UPGRADE_RATE = 0.95, UPGRADE_FADE = 0.1;
+const UPGRADE_RATE = D.settings.upgrade.rate, UPGRADE_FADE = D.settings.upgrade.fade;
 const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE, 100 * UPGRADE_RATE * q / (1 + UPGRADE_FADE * q)); };
 const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
-const MAX_CHANCE = 80;
-const MIN_CHANCE = 0.01;
+const MAX_CHANCE = D.settings.upgrade.maxChance;
+const MIN_CHANCE = D.settings.upgrade.minChance;
 // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
 const LOOK = 'black';
 const DAY = 864e5;
 // A level grows with top-ups, like the rating in Telegram: [level, how many Stars a player has to top up in total to reach it]
-const LEVELS = [[1, 0], [3, 2000], [5, 10000], [10, 50000], [30, 200000], [50, 500000], [80, 1000000]];
-const CASE_LEVEL = 3;       // from this level a player can make their own cases
+const LEVELS = D.settings.levels;
+const CASE_LEVEL = D.settings.ownCases.fromLevel;       // from this level a player can make their own cases
 const CASE_DEP = LEVELS.find(([n]) => n === CASE_LEVEL)[1];
-const MAX_STAKE = 10;       // NFTs in one upgrade
-const FRIEND_RATE = 0.05;   // a friend's top-up brings this much to the player who invited them
-const AUTHOR_RATE = 0.01;   // an opening of a player's own case brings this much to its author
-const MINE = [3, 12], MINE_MAX = 10;   // NFTs in a player's case, and cases per player
+const MAX_STAKE = D.settings.upgrade.maxNfts;       // NFTs in one upgrade
+const FRIEND_RATE = D.settings.rewards.friend;   // a friend's top-up brings this much to the player who invited them
+const AUTHOR_RATE = D.settings.rewards.author;   // an opening of a player's own case brings this much to its author
+const MINE = D.settings.ownCases.nfts, MINE_MAX = D.settings.ownCases.perPlayer;   // NFTs in a player's case, and cases per player
 // Your channel with top drops, e.g. https://t.me/your_channel. The posts themselves are sent by your bot. Empty means the demo only shows a note
 const CHANNEL_LINK = link(CFG.channelLink);
 // Your server for stories: takes the picture (POST, JPEG) and answers {"url":"https://..."}. Telegram opens its story editor only with a public address.
@@ -1571,118 +1067,17 @@ const SHARE_LINK = link(CFG.miniAppLink).split('?')[0].replace(/\/$/, '');
 // Your support chat, e.g. https://t.me/your_support. Empty means the demo only shows a note.
 const SUPPORT_LINK = CFG.supportLink === undefined ? 'https://t.me/flipupsupport' : link(CFG.supportLink);
 // Shown at the end of the documents once filled in, e.g. '@your_bot' and the company or person who runs the app
-const HELP_LINK = 'https://gamblingtherapy.org/';   // free help for players
+const HELP_LINK = D.settings.links.help;   // free help for players
 const BOT_NAME = String(CFG.botName || '');
 const OWNER = String(CFG.owner || '');
 const SUPPORT = SUPPORT_LINK && '@' + SUPPORT_LINK.split('?')[0].split('/').pop();
-const QUICK = [30, 50, 75, 2, 4, 10];   // standard quick buttons: three percentages, three multipliers
-const START = () => ({ balance: 2500, gifts: [{ uid: 1, id: 'toybear', num: 4182 }, { uid: 2, id: 'witchhat', num: 11907 }], uid: 3, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
+const QUICK = D.settings.upgrade.quickButtons;   // standard quick buttons: three percentages, three multipliers
+const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
 
 /* =====================================================================
    2. Copy
    ===================================================================== */
-const COPY = {
-  en: {
-    simT: 'Payment, simulator', simB: 'This only shows how a payment works. Nobody is charged.', simBuy: 'You buy', simBy: 'Paid with', simSum: 'Price', simNote: 'No real Stars or TON are needed, and no wallet is connected.', simPay: 'Pay {n} (simulator)', simWait: 'Imitating the payment…', simNet: 'Imitating the confirmation in the TON network…',
-    testT: 'Simulator', testB: ['Everything works like in a real game: cases, upgrades, the shop, friends, your own cases and withdrawals. The server decides every result and keeps your balance and items.', 'Payments are imitated. You are not charged, and the BRPT, Stars, TON and NFTs here are not real. Nothing is sent when a withdrawal is approved.'], svPrices: 'Prices have just changed. Check the setting and tap again', svBuild: 'LootUp is being updated', svBlocked: 'Your account is paused', svGone: 'That is no longer available', svWaiting: 'You already have 3 withdrawals waiting', svOld: 'Open LootUp again from the bot', svNoGroup: 'Withdrawals are closed right now. Your NFTs are back in your items', svDone: 'That is already done. Look in History', svWake: 'The server is waking up. It can take up to a minute.', dBuildT: 'LootUp is being updated', dBuildB: 'Your balance and items are safe. Try again in a minute.', dBlockT: 'Your account is paused', dBlockB: 'Message support to find out why.', dOldT: 'Open LootUp again', dOldB: 'This page has been open for too long. Close it and open the game from the bot.', hGift: 'Added by support', num: '#{n}', outYes: 'removed from your profile', outNo: 'returned to your items', outStart: 'Request #{r} is sent. Press Start in the bot to get the answer', gotOk: 'Got it',
-    cheapT: 'Cheap', cheapB: 'From 50 BRPT. NFTs are rare here, most prizes are BRPT', oneT: 'One gift', mixS: 'Mixed', findC: 'Find a case or a gift', findNo: 'No cases found', showAll: 'Show all {n}', sellTg: 'Sell for {n} BRPT',
-    demoLine: 'Demo: test prices and results, no real money or NFTs', demoRes: 'demo result', demoTag: 'Demo result.', demoCard: 'DEMO, test price and result',
-    nNft: '{n} NFTs', okSentN: 'Sent. Your request is #{n}', okStart: 'Sent as request #{n}. Press Start in the bot to get the answer', okMany: 'Too many requests. Wait a few minutes', okWaitN: 'Request #{n}. The answer comes to your chat with the bot. Open the link from it, and the case is published.', okToldB: 'The author got the link from the bot. You can also send it yourself.', dayS: '{n} d', ofStars: '{a} of {b}', freeWeek: 'Free once a week', freeHero: 'Free once a week after you buy {n} BRPT or add an NFT', freeNeed: 'Buy {n} BRPT or add any NFT', freeHas: 'The free case is yours', freeHasB: 'You can open it once every 7 days.', okNew: 'Not approved yet', okNewB: 'Send the case to support. Nobody can open it before an admin approves it.', okWait: 'Waiting for approval', okWaitB: 'Support will answer in your chat with the bot. Open the link from the answer, and the case is published.', okNo: 'Not approved yet', okNoB: 'Nobody can open this case before an admin approves it.', okDone: 'Approved', okDoneB: 'Send the link back to the author. The case works for everyone who opens this link.', okAsk: 'Checking the case', okAskB: 'This can take up to a minute.', okErr: 'Couldn’t check the case', okErrB: 'Check your connection and try again.', okSend: 'Send for approval', okAgain: 'Send again', okDo: 'Approve (admins only)', okBack: 'Send the link to the author', okMail: 'Please check my case “{c}”:', okTell: 'Your case “{c}” is approved. Open the link to publish it', okCopied: 'The message is copied. Paste it in the chat with support', okLive: 'Your case is approved. Now you can share it', okNotYou: 'Only LootUp admins can approve cases', okInTg: 'Open this link inside Telegram', okOff: 'The server didn’t answer. Try again in a minute', okWaitS: 'waiting', okNoS: 'not approved', lostQ: '{n} NFTs lost', pickMany: 'You can pick up to {n} NFTs at once. If the upgrade fails, you lose all of them.', pickNone: 'Choose an NFT', pickQ: 'Choose {n} NFTs', pickDone: 'Choose {n} NFTs worth {v}', pickMax: 'No more than {n} NFTs', level: 'Level', levelN: 'Level {n}', lvNext: 'Top up {v} more to reach level {n}', lvMax: 'This is the highest level', lvB: 'Your level grows when you top up. Bonuses, wins and sales don’t count.', lvStart: 'Start', lvCase: 'Your own cases', lvUp: 'You are now level {n}', copy: 'Copy', friends: 'Friends', frB: 'You get {p}% in BRPT from every top-up made by a friend who joined with your link.', frN: 'Friends', frGot: 'Received', frDep: 'Topped up {v}', frDemo: 'a friend topped up {n}', frName: 'Friend {n}, demo', frInvite: 'Invite a friend', frShare: 'Open NFT cases in the LootUp demo', blogger: 'Blogger code', blRule: 'You can create one code. Use 4 to 12 Latin letters and digits.', mine: 'Your own cases', mineOne: 'Your own case', mineB: 'Build a case from any NFTs. An admin checks it, then you share the link and get {p}% of every opening by other players.', mineLock: 'Opens at level {n}', mineLeft: 'Top up {v} more', mineTop: 'Buy {n} BRPT', mineNo: 'Your cases will be here', mineNoB: 'Pick the NFTs, and we’ll work out the price.', mineOther: 'Cases by other players', mineMake: 'Build a case', mineFull: 'You can’t have more than {n} cases', mineShort: '{p}% of every opening', mineRule: 'This is your case. You don’t get {p}% for opening it yourself.', theirRule: 'This case was built by another player.', mineOpens: 'Opened by others', mineDemo: 'a friend opened the case', mineDel: 'Delete', mineDelT: 'Delete “{c}”?', mineDelB: 'The link to this case will stop working.', mineKeep: 'Keep it', mineTell: 'Open my case “{c}” in the LootUp demo', makeT: 'New case', makeB: 'Pick {a} to {b} NFTs. We’ll work out the price and the chances.', mkName: 'Case name', mkColor: 'Colour', mkPrice: 'Case price', mkTop: 'Best prize {v}, chance {p}', mkMin: '{n} picked, at least {a} needed', mkBad: 'The price doesn’t work out with these NFTs. Add a cheaper or a dearer one.', mkSave: 'Save the case', mkSaved: 'Saved. Now send it for approval', topRule: 'Top drops, NFTs worth at least 4 times the case price: {n}.', drops: 'Top drops', drB: 'When someone gets a top drop, the bot posts it in our channel. Real wins only. In this demo the results are test data.', drName: 'Show my name', drNameB: 'If this is off, the channel says “player”', drPost: '{c}, chance {p}', drHidden: 'player', drForced: 'result set in the demo menu', drNo: 'You have no top drops yet', drNoB: 'The post the channel sees will appear here.', drOpen: 'Open the channel', drSoon: 'The channel is connected before launch', toStory: 'Add to story', stT: 'Story card', stSave: 'Save', stLink: 'Copy link', stWait: 'Drawing the card', stSend: 'Share the card', stErr: 'Couldn’t draw the card. Please try again.', stHold: 'Press and hold the picture to save it', stSaved: 'Picture saved', stNote: 'In the live version this opens the Telegram story editor.', stCase: 'Case “{c}”', stUp: 'Upgrade with a {p} chance', stItem: 'My NFT in the LootUp demo', dmWeek: 'Make the free case available now',
-    monoT: 'One gift, different models', monoB: 'The rarer the model or backdrop, the more it’s worth', mixT: 'Mixed cases', monoRule: '{n} prizes, {g} in different models and backdrops. The most expensive is {m}. The more a prize costs, the less often it drops.',
-    valued: 'Demo value {n}',
-    nftLabel: 'Link to your NFT', nftHow: 'Paste a link to your NFT. The model, the backdrop and the price are found by themselves. In Telegram, open the gift and tap Share.', nftBad: 'This doesn’t look like an NFT link. Example: t.me/nft/PlushPepe-1', nftHow0: 'Paste a link to your NFT and you’ll see its value right away. In Telegram, open the gift and tap Share.', nftSent: 'This NFT has already been added', nftRead: 'Checking Telegram Market…', nftOne: 'One moment…', nftWake: 'Checking Telegram Market. The first check can take up to a minute.', nftFloorM: 'Lowest price of this model', nftFloorT: 'Lowest price in the collection', nftFew: 'Too few gifts with this model are on sale now, so the collection’s lowest price counts.', nftAt: 'Telegram Market price at {d}. In the demo the NFT stays with you.', nftNone: 'There is no NFT with this number. Check the link.', nftGone: 'This NFT no longer exists, so it can’t be used.', nftPart: 'Telegram Market didn’t answer for this model, so the collection’s lowest price counts. In the demo the NFT stays with you.', nftDown: 'Telegram Market didn’t answer, so this is the lowest price in the collection. In the demo the NFT stays with you.', nftAgain: 'Check again', nftOld: 'Checking the price again', nftFloorC: 'Lowest price in the collection', topBn: 'This is a demo. In the live app you send the NFT to the LootUp account, and the BRPT arrive at once.', nftFloorB: 'Lowest price with {b}', nftCut: 'Minus {p}%', nftBtn: 'Send the NFT for {n} BRPT', nftPaste: 'Paste an NFT link', nftDemo: 'This is the lowest price in the collection. In the demo the NFT stays with you.',
-    o_calm: 'Fewer animations', ob_calm: 'Games show the result almost at once',
-    outWarn: 'These are virtual prizes, not real Telegram gifts. Once an admin confirms, they disappear from your profile, and you get nothing in return.',
-    howMany: 'How many to open', openN: 'Open {k} for {n} BRPT', againN: 'Open {k} more for {n} BRPT', batchT: 'Cases opened: {n}', batchB: 'Prizes worth {n}', sellBatch: 'Sell these for {n}', keptN: 'The NFTs are already in your items',
-    outTime: 'After the request the prize is frozen until an admin decides', outNow: 'Frozen', outWait: 'frozen',
-    againFor: 'Open again for {n} BRPT', kept: 'It’s already in your items', itemsN: '{n} NFTs worth {v}', heroWait: 'Next free case in', heroOpen: 'Open', ageT: 'Are you 18 or over?', ageB: 'LootUp is a game of chance. You can lose everything you put in.', ageL: 'By continuing, you accept the', ageYes: 'I’m 18 or over', ageNo: 'I’m under 18', ageF: 'Play only with what you can afford to lose', minT: 'Come back when you’re 18', minB: 'LootUp is for adults only.', helpB: 'Is it hard to stop? Free help:', o_sound: 'Sound', o_vib: 'Vibration', proofOk: 'Checked: the result matches', proofNo: 'The result doesn’t match', pNum: 'Number drawn', pChance: 'Your chance', pPrize: 'Prize', pHash: 'Hash shown before the game', pSeed: 'Seed opened after the game', pClient: 'Your seed', pGame: 'Game number', pHow: 'Number = SHA-256 of “seed:your seed:game number”', pCopy: 'Copy the data', copied2: 'Copied', forced: 'This result was set in the Demo menu, so there is nothing to check.', oldGame: 'This game was played before checking was added.', fNext: 'Next game: {n}', fClient: 'Your seed is mixed into every result. You can change it at any time.', fHist: 'Check past games',
-    promo: 'Promo code', apply: 'Apply', promoOn: '{c}: +{p}% to this top-up', promoNo: 'There is no such promo code', promoUsed: 'You have already used this code',
-    tasks: 'Task rules', agreeT: 'User agreement', privacyT: 'Privacy policy', tasksT: 'Task rules', fairT: 'Fair play', docDate: 'Version of {d}', docBot: 'Bot', docOwner: 'Run by', tasksNo: 'LootUp has no tasks yet. These rules start to apply once they appear.',
-    items: 'My items', history: 'History', withdraw: 'Withdraw', shop: 'Shop', settings: 'Settings', support: 'Support', player: 'Player', agree: 'Agreement', privacy: 'Privacy', docs: 'Documents', fair: 'Fair play', draft: 'Draft for the demo. BRPT, Stars, TON and NFTs here are not real for now. A lawyer should check this text before launch.', strT: 'Streamer mode', strB: 'Hides your data on screen while you stream. Works only on this device.', h_name: 'Hide name', hb_name: 'Shows “Player” and a plain icon instead of your name and photo', h_bal: 'Hide balance', hb_bal: 'Your balance and own sums turn into ••••', h_btn: 'Hide upgrade button', hb_btn: 'The Upgrade button stays, but without its text', h_lab: 'Hide wheel labels', hb_lab: 'Removes 1% and 100% from the wheel. The chance in the centre stays', h_num: 'Hide multiplier, chance and sums', hb_num: 'In the upgrader, multipliers become coins, and chances and prices become bars', histT: 'Nothing here yet', histB: 'Cases, upgrades, sales and top-ups will show up here.', lostN: '{n} is lost', hSell: 'Sold', hAll: 'NFTs: {n}', hTop: 'Top-up', hBuy: 'Bought in the shop', hOut: 'Withdrawn', outB: 'Choose the prizes for a simulated withdrawal. Nothing is sent to your Telegram.', outPick: 'Choose NFTs', outBtn: 'Withdraw ({n})', outT: 'Withdraw NFTs: {n}?', outNote: 'This is a demo: the prizes just disappear from your items.', outGo: 'Withdraw', outDone: 'Demo: {n} withdrawn, no real NFT was sent', failT: 'Something went wrong. Try again.', shopB: 'Buy any NFT with BRPT at today’s price.', buyFor: 'Buy for {n} BRPT', bought: '{n} is now in your items', supB: 'Answers to common questions. If yours isn’t here, write to support in our bot:', supBtn: 'Message support', supDemo: 'In the live app this opens your support chat.',
-    gearB: 'Type your own values and press Save.', sellAll: 'Sell all', sellAllT: 'Sell all NFTs ({n})?', sellAllB: 'You get {n}. This can’t be undone.', sellAllBtn: 'Sell all for {n} BRPT', keepAll: 'Keep them',
-    quickT: 'Quick buttons', quickB: 'Percent: 0.01 to 80. Multiplier: 1.2 to 1000.', stdQuick: 'Back to standard', saveB: 'Save', savedB: 'Saved', price: 'Demo price', shopP: 'Demo shop price', backP: 'You can sell it for {n}', total: 'Demo total', topDrop: 'Top drop',
-    speed: 'Speed', fast: 'Fast', normal: 'Normal',
-    limits: 'From {a} to {b}',
-    payBtn: 'Buy {g} BRPT for {n}',
-    enterAmt: 'Enter an amount',
-    youGet: 'You get',
-    amount: 'Amount',
-    gotIt: 'You got',
-    fresh1: 'Prices, models and backdrops are updated daily. Today is {d}.',
-    backdrop: 'Backdrop',
-    model: 'Model',
-    winT: 'Upgrade successful',
-   
-    all: 'All', to: 'To {n}', caseRule: '{n} prizes inside, up to {m}.', themeRule: 'Every NFT here: {x}.', onlyS: 'BRPT', toBal: 'added to your balance', openAgain: 'Open again',
-    myChance: 'Your chance',
-    profile: 'Profile', topupTab: 'Top up', guest: 'Guest', worthAll: 'All your NFTs are worth', stCases: 'Cases opened', stUps: 'Upgrades won', ofN: '{a} of {b}', stBest: 'Best win', notYet: 'Nothing yet',
-    find: 'Search NFTs', noFind: 'No NFT with that name.', 
-    gifts: 'My NFTs', upgrade: 'Upgrade', cases: 'Cases', demo: 'Demo', topup: 'Buy BRPT', back: 'Back', close: 'Close',
-    emptyT: 'No NFTs yet', emptyB: 'Open a case and your first NFT lands here.', free: 'Free', upto: 'up to {n}',
-    openFor: 'Open for {n} BRPT', openFree: 'Open for free', need: 'Get {n} more BRPT', used: 'Already opened this week', nextIn: 'Next one in {t}',
-    inside: 'What’s inside', skip: 'Skip', worth: 'Demo price {n}', keep: 'Keep it', sell: 'Sell for {n}', upThis: 'Upgrade this NFT', sold: 'Sold. {n} BRPT added.',
-    errCase: 'No connection. The case stayed closed and no BRPT were charged.', errUp: 'No connection. Your NFT and BRPT are still yours.', retry: 'Try again',
-    chance: 'chance', give: 'You give', get: 'You get', pick: 'Pick an NFT', addStars: 'Add BRPT', starsN: '{n} BRPT',
-    typeStars: 'Type how many BRPT to add', starsBal: 'Your balance is {n}, so that is the most you can add.', starsCap: 'No more than {n} here: the chance can’t go above 80%.', starsAll: 'That’s more than your balance.', capped: 'The chance is already at its 80% limit.', noStars: 'You have no BRPT left to add.', pickFirst: 'Pick an NFT or add BRPT', low: 'Chance is under 0.01%',
-    lowB: 'Add BRPT or choose a cheaper target.', topGift: 'No NFT costs more than this stake. Choose a cheaper NFT.', other: 'Choose another NFT', none: 'Nothing higher',
-    pickT: 'What are you upgrading?', pickEmpty: 'You have no NFTs to upgrade. Open a case, or use BRPT only.', onlyStars: 'BRPT only', targetT: 'What do you want?', openCase: 'Open a case',
-    loseT: 'Upgrade failed', again: 'Try again', toCases: 'Back to cases',
-    share: 'Share', toGifts: 'My NFTs', upAgain: 'Upgrade it again', copied: 'Link copied', shareText: 'My {a} in the LootUp demo, model {b}',
-    topB: 'BRPT is the currency of the game. This is a demo, so nothing is charged.', added: '{n} demo BRPT added',
-    demoT: 'Demo controls', demoB: 'For presenting only. Users of the live app never see this.', lang: 'Language', next: 'Next result', rnd: 'Random', win: 'Win', lose: 'Lose', failNext: 'Next request fails', reset: 'Restart demo', resetDone: 'Demo restarted',
-    bootT: 'LootUp didn’t load', bootB: 'Check your connection and try again. Your NFTs are safe.', balance: 'Balance'
-  },
-  ru: {
-    simT: 'Оплата, симулятор', simB: 'Здесь только показано, как проходит оплата. Деньги не списываются.', simBuy: 'Вы покупаете', simBy: 'Способ оплаты', simSum: 'Цена', simNote: 'Настоящие звёзды и TON не нужны, кошелёк не подключается.', simPay: 'Оплатить {n} (симулятор)', simWait: 'Имитируем оплату…', simNet: 'Имитируем подтверждение в сети TON…',
-    testT: 'Симулятор', testB: ['Всё работает как в настоящей игре: кейсы, апгрейд, магазин, друзья, свои кейсы и вывод. Каждый результат определяет сервер, он же хранит ваш баланс и предметы.', 'Оплата имитируется. Деньги не списываются, BRPT, звёзды, TON и NFT здесь ненастоящие. Когда вывод одобрен, ничего не отправляется.'], svPrices: 'Цены только что изменились. Проверьте и нажмите ещё раз', svBuild: 'LootUp обновляется', svBlocked: 'Ваш аккаунт приостановлен', svGone: 'Это больше недоступно', svWaiting: 'У вас уже 3 заявки на вывод', svOld: 'Откройте LootUp заново из бота', svNoGroup: 'Вывод сейчас закрыт. NFT вернулись в ваши предметы', svDone: 'Это уже сделано. Посмотрите в «Истории»', svWake: 'Сервер просыпается. Это может занять до минуты.', dBuildT: 'LootUp обновляется', dBuildB: 'Ваш баланс и предметы на месте. Попробуйте через минуту.', dBlockT: 'Ваш аккаунт приостановлен', dBlockB: 'Чтобы узнать причину, напишите в поддержку.', dOldT: 'Откройте LootUp заново', dOldB: 'Эта страница открыта слишком долго. Закройте её и откройте игру из бота.', hGift: 'Начислено поддержкой', num: '№{n}', outYes: 'убрано из профиля', outNo: 'вернулось в предметы', outStart: 'Заявка №{r} отправлена. Нажмите «Старт» в боте, чтобы получить ответ', gotOk: 'Понятно',
-    cheapT: 'Дешёвые', cheapB: 'От 50 BRPT. NFT здесь редкость, чаще выпадают BRPT', oneT: 'Один подарок', mixS: 'Смешанные', findC: 'Найти кейс или подарок', findNo: 'Ничего не найдено', showAll: 'Показать все {n}', sellTg: 'Продать за {n} BRPT',
-    demoLine: 'Демо: цены и результаты тестовые, без денег и NFT', demoRes: 'демо-результат', demoTag: 'Демо-результат.', demoCard: 'ДЕМО, цена и результат тестовые',
-    nNft: '{n} NFT', okSentN: 'Отправлено. Ваше обращение №{n}', okStart: 'Отправлено, обращение №{n}. Нажмите «Старт» в боте, чтобы получить ответ', okMany: 'Слишком много обращений. Подождите несколько минут', okWaitN: 'Обращение №{n}. Ответ придёт в ваш чат с ботом. Откройте ссылку из него, и кейс будет опубликован.', okToldB: 'Автор получил ссылку от бота. Можно отправить её и самому.', dayS: '{n} д', ofStars: '{a} из {b}', freeWeek: 'Бесплатно раз в неделю', freeHero: 'Бесплатно раз в неделю, если купить {n} BRPT или добавить NFT', freeNeed: 'Купите {n} BRPT или добавьте любой NFT', freeHas: 'Бесплатный кейс ваш', freeHasB: 'Его можно открывать раз в 7 дней.', okNew: 'Ещё не одобрен', okNewB: 'Отправьте кейс в поддержку. Пока админ его не одобрит, открыть его нельзя.', okWait: 'Ждёт проверки', okWaitB: 'Поддержка ответит в вашем чате с ботом. Откройте ссылку из ответа, и кейс будет опубликован.', okNo: 'Ещё не одобрен', okNoB: 'Пока админ не одобрит этот кейс, открыть его нельзя.', okDone: 'Одобрен', okDoneB: 'Отправьте ссылку автору. Кейс работает у всех, кто откроет эту ссылку.', okAsk: 'Проверяем кейс', okAskB: 'Это может занять до минуты.', okErr: 'Не удалось проверить кейс', okErrB: 'Проверьте интернет и попробуйте ещё раз.', okSend: 'Отправить на проверку', okAgain: 'Отправить ещё раз', okDo: 'Одобрить (только админ)', okBack: 'Отправить ссылку автору', okMail: 'Проверьте, пожалуйста, мой кейс «{c}»:', okTell: 'Ваш кейс «{c}» одобрен. Откройте ссылку, чтобы опубликовать его', okCopied: 'Сообщение скопировано. Вставьте его в чат с поддержкой', okLive: 'Кейс одобрен. Теперь им можно делиться', okNotYou: 'Одобрять кейсы могут только админы LootUp', okInTg: 'Откройте эту ссылку внутри Telegram', okOff: 'Сервер не ответил. Попробуйте через минуту', okWaitS: 'на проверке', okNoS: 'не одобрен', lostQ: 'Потеряно NFT: {n}', pickMany: 'Можно выбрать до {n} NFT сразу. Если апгрейд не удастся, вы потеряете все.', pickNone: 'Выберите NFT', pickQ: 'Выбрать: {n} NFT', pickDone: 'Выбрать {n} NFT на {v}', pickMax: 'Не больше {n} NFT', level: 'Уровень', levelN: 'Уровень {n}', lvNext: 'До уровня {n} осталось пополнить {v}', lvMax: 'Это самый высокий уровень', lvB: 'Уровень растёт, когда вы пополняете баланс. Бонусы, выигрыши и продажи не считаются.', lvStart: 'Начало', lvCase: 'Свои кейсы', lvUp: 'Теперь у вас уровень {n}', copy: 'Копировать', friends: 'Друзья', frB: 'Вы получаете {p}% в BRPT с каждого пополнения друга, который пришёл по вашей ссылке.', frN: 'Друзей', frGot: 'Получено', frDep: 'Пополнил на {v}', frDemo: 'друг пополнил на {n}', frName: 'Друг {n}, демо', frInvite: 'Позвать друга', frShare: 'Открывай кейсы с NFT в демо LootUp', blogger: 'Промокод блогера', blRule: 'Код создаётся один раз. От 4 до 12 латинских букв и цифр.', mine: 'Свои кейсы', mineOne: 'Свой кейс', mineB: 'Соберите кейс из любых NFT. Админ его проверит, после этого делитесь ссылкой и получайте {p}% с каждого открытия другими игроками.', mineLock: 'Откроется на уровне {n}', mineLeft: 'Осталось пополнить {v}', mineTop: 'Купить {n} BRPT', mineNo: 'Здесь будут ваши кейсы', mineNoB: 'Выберите NFT, цену мы посчитаем сами.', mineOther: 'Кейсы других игроков', mineMake: 'Собрать кейс', mineFull: 'Больше {n} кейсов создать нельзя', mineShort: '{p}% с каждого открытия', mineRule: 'Это ваш кейс. За свои открытия {p}% не начисляется.', theirRule: 'Этот кейс собрал другой игрок.', mineOpens: 'Открыли другие', mineDemo: 'друг открыл кейс', mineDel: 'Удалить', mineDelT: 'Удалить «{c}»?', mineDelB: 'Ссылка на кейс перестанет работать.', mineKeep: 'Оставить', mineTell: 'Открой мой кейс «{c}» в демо LootUp', makeT: 'Новый кейс', makeB: 'Выберите от {a} до {b} NFT. Цену и шансы мы посчитаем сами.', mkName: 'Название кейса', mkColor: 'Цвет', mkPrice: 'Цена кейса', mkTop: 'Лучший приз {v}, шанс {p}', mkMin: 'Выбрано {n}, нужно хотя бы {a}', mkBad: 'С такими NFT цена не сходится. Добавьте подешевле или подороже.', mkSave: 'Сохранить кейс', mkSaved: 'Сохранено. Теперь отправьте на проверку', topRule: 'Топ-дропов: {n}. Это NFT минимум в 4 раза дороже кейса.', drops: 'Топ-дропы', drB: 'Когда кому-то выпадает топ-дроп, бот пишет об этом в наш канал. Только настоящие выигрыши. В этом демо результаты тестовые.', drName: 'Показывать моё имя', drNameB: 'Если выключено, в канале будет «игрок»', drPost: '{c}, шанс {p}', drHidden: 'игрок', drForced: 'результат выбран в демо-меню', drNo: 'Ваших топ-дропов пока нет', drNoB: 'Здесь появится запись, которую увидит канал.', drOpen: 'Открыть канал', drSoon: 'Канал подключается перед запуском', toStory: 'В сторис', stT: 'Карточка для сторис', stSave: 'Сохранить', stLink: 'Копировать ссылку', stWait: 'Рисуем карточку', stSend: 'Поделиться карточкой', stErr: 'Не получилось нарисовать карточку. Попробуйте ещё раз.', stHold: 'Нажмите на картинку и удерживайте, чтобы сохранить', stSaved: 'Картинка сохранена', stNote: 'В рабочей версии здесь откроется редактор историй Telegram.', stCase: 'Кейс «{c}»', stUp: 'Апгрейд с шансом {p}', stItem: 'Мой NFT в демо LootUp', dmWeek: 'Сделать бесплатный кейс доступным',
-    monoT: 'Один подарок, разные модели', monoB: 'Чем реже модель или фон, тем дороже приз', mixT: 'Смешанные кейсы', monoRule: 'Призов: {n}, это {g} в разных моделях и фонах. Самый дорогой {m}. Чем дороже NFT, тем реже он выпадает.',
-    valued: 'Демо-оценка {n}',
-    nftLabel: 'Ссылка на ваш NFT', nftHow: 'Вставьте ссылку на NFT. Модель, фон и цена определятся сами. В Telegram откройте подарок и нажмите «Поделиться».', nftBad: 'Не похоже на ссылку на NFT. Пример: t.me/nft/PlushPepe-1', nftHow0: 'Вставьте ссылку на NFT, и вы сразу увидите оценку. В Telegram откройте подарок и нажмите «Поделиться».', nftSent: 'Этот NFT уже зачислен', nftRead: 'Смотрим Telegram Market…', nftOne: 'Секунду…', nftWake: 'Смотрим Telegram Market. Первая проверка может занять до минуты.', nftFloorM: 'Минимум за эту модель', nftFloorT: 'Минимум по коллекции', nftFew: 'Сейчас продаётся слишком мало подарков с этой моделью, поэтому взят минимум по коллекции.', nftAt: 'Цена Telegram Market на {d}. В демо NFT остаётся у вас.', nftNone: 'NFT с таким номером нет. Проверьте ссылку.', nftGone: 'Этого NFT больше нет, его нельзя использовать.', nftPart: 'Telegram Market не ответил по этой модели, поэтому взят минимум по коллекции. В демо NFT остаётся у вас.', nftDown: 'Telegram Market не ответил, поэтому взята минимальная цена коллекции. В демо NFT остаётся у вас.', nftAgain: 'Проверить ещё раз', nftOld: 'Проверяем цену ещё раз', nftFloorC: 'Низ рынка коллекции', topBn: 'Это демо. В рабочей версии вы отправите NFT на аккаунт LootUp, и BRPT придут сразу.', nftFloorB: 'Минимум с фоном {b}', nftCut: 'Минус {p}%', nftBtn: 'Отправить NFT за {n} BRPT', nftPaste: 'Вставьте ссылку на NFT', nftDemo: 'Это минимальная цена в коллекции. В демо NFT остаётся у вас.',
-    o_calm: 'Меньше анимаций', ob_calm: 'Игры показывают результат почти сразу',
-    outWarn: 'Это виртуальные призы, а не настоящие подарки Telegram. Когда админ подтвердит, они исчезнут из вашего профиля, и взамен вы ничего не получите.',
-    howMany: 'Сколько открыть', openN: 'Открыть {k} за {n} BRPT', againN: 'Открыть ещё {k} за {n} BRPT', batchT: 'Открыто кейсов: {n}', batchB: 'Призов на {n}', sellBatch: 'Продать эти NFT за {n}', keptN: 'NFT уже в ваших предметах',
-    outTime: 'После заявки приз заморожен до решения админа', outNow: 'Заморожено', outWait: 'заморожено',
-    againFor: 'Открыть ещё за {n} BRPT', kept: 'Уже в ваших предметах', itemsN: '{n} NFT на {v}', heroWait: 'Следующий бесплатный кейс через', heroOpen: 'Открыть', ageT: 'Вам уже есть 18?', ageB: 'LootUp это игра на удачу. Можно проиграть всё, что вы поставили.', ageL: 'Продолжая, вы принимаете документы:', ageYes: 'Да, мне есть 18', ageNo: 'Мне нет 18', ageF: 'Играйте только на то, что готовы потерять', minT: 'Приходите, когда исполнится 18', minB: 'LootUp только для взрослых.', helpB: 'Трудно остановиться? Бесплатная помощь:', o_sound: 'Звук', o_vib: 'Вибрация', proofOk: 'Проверено: результат совпадает', proofNo: 'Результат не совпадает', pNum: 'Выпавшее число', pChance: 'Ваш шанс', pPrize: 'Приз', pHash: 'Хеш, показанный до игры', pSeed: 'Сид, открытый после игры', pClient: 'Ваш сид', pGame: 'Номер игры', pHow: 'Число = SHA-256 от «сид:ваш сид:номер игры»', pCopy: 'Скопировать данные', copied2: 'Скопировано', forced: 'Этот результат задали в меню «Демо», проверять нечего.', oldGame: 'Эта игра была до появления проверки.', fNext: 'Следующая игра: {n}', fClient: 'Ваш сид участвует в каждом результате. Его можно поменять в любой момент.', fHist: 'Проверить прошлые игры',
-    promo: 'Промокод', apply: 'Применить', promoOn: '{c}: +{p}% к этому пополнению', promoNo: 'Такого промокода нет', promoUsed: 'Вы уже использовали этот промокод',
-    tasks: 'Правила заданий', agreeT: 'Пользовательское соглашение', privacyT: 'Политика конфиденциальности', tasksT: 'Правила заданий', fairT: 'Честная игра', docDate: 'Редакция: {d}', docBot: 'Бот', docOwner: 'Владелец', tasksNo: 'Заданий в LootUp пока нет. Эти правила начнут действовать, когда они появятся.',
-    items: 'Мои предметы', history: 'История', withdraw: 'Вывод', shop: 'Магазин', settings: 'Настройки', support: 'Поддержка', player: 'Игрок', agree: 'Соглашение', privacy: 'Конфиденциальность', docs: 'Документы', fair: 'Честная игра', draft: 'Черновик для демо. Сейчас BRPT, звёзды, TON и NFT здесь ненастоящие. Перед запуском текст должен проверить юрист.', strT: 'Режим стримера', strB: 'Прячет ваши данные на экране во время трансляции. Работает только на этом устройстве.', h_name: 'Скрыть ник', hb_name: 'Вместо ника и фото будут «Игрок» и обычная иконка', h_bal: 'Скрыть баланс', hb_bal: 'Баланс и ваши суммы превращаются в ••••', h_btn: 'Скрыть кнопку апгрейда', hb_btn: 'Кнопка «Апгрейд» остаётся, но без надписи', h_lab: 'Скрыть подписи колеса', hb_lab: 'Убирает с колеса 1% и 100%. Шанс в центре остаётся', h_num: 'Скрыть множитель, шанс и суммы', hb_num: 'В апгрейде множители станут монетами, а шансы и цены шкалами', histT: 'Пока пусто', histB: 'Здесь появятся кейсы, апгрейды, продажи и пополнения.', lostN: 'Потерян {n}', hSell: 'Продажа', hAll: 'NFT: {n}', hTop: 'Пополнение', hBuy: 'Покупка в магазине', hOut: 'Вывод', outB: 'Выберите призы для имитации вывода. В ваш Telegram ничего не отправляется.', outPick: 'Выберите NFT', outBtn: 'Вывести ({n})', outT: 'Вывести NFT: {n}?', outNote: 'Это демо: призы просто исчезнут из ваших предметов.', outGo: 'Вывести', outDone: 'Демо: выведено {n}, настоящий NFT не отправлен', failT: 'Что-то пошло не так. Попробуйте ещё раз.', shopB: 'Купите любой NFT за BRPT по сегодняшней цене.', buyFor: 'Купить за {n} BRPT', bought: '{n} теперь в ваших предметах', supB: 'Ответы на частые вопросы. Если вашего нет, напишите в поддержку в нашем боте:', supBtn: 'Написать в поддержку', supDemo: 'В рабочей версии здесь откроется чат поддержки.',
-    gearB: 'Впишите свои значения и нажмите «Сохранить».', sellAll: 'Продать все', sellAllT: 'Продать все NFT ({n})?', sellAllB: 'Вы получите {n}. Отменить продажу нельзя.', sellAllBtn: 'Продать все за {n} BRPT', keepAll: 'Оставить',
-    quickT: 'Быстрые кнопки', quickB: 'Процент: от 0,01 до 80. Множитель: от 1,2 до 1000.', stdQuick: 'Вернуть стандартные', saveB: 'Сохранить', savedB: 'Сохранено', price: 'Демо-цена', shopP: 'Демо-цена в магазине', backP: 'Продать можно за {n}', total: 'Демо-сумма', topDrop: 'Топ-дроп',
-    speed: 'Скорость', fast: 'Быстро', normal: 'Обычно',
-    limits: 'От {a} до {b}',
-    payBtn: 'Купить {g} BRPT за {n}',
-    enterAmt: 'Введите сумму',
-    youGet: 'Вы получите',
-    amount: 'Сумма',
-    gotIt: 'Вы получили',
-    fresh1: 'Цены, модели и фоны обновляются каждый день. Сегодня {d}.',
-    backdrop: 'Фон',
-    model: 'Модель',
-    winT: 'Апгрейд удался',
-   
-    all: 'Все', to: 'До {n}', caseRule: 'Внутри призов: {n}, самый дорогой {m}.', themeRule: 'Все NFT здесь: {x}.', onlyS: 'BRPT', toBal: 'на баланс', openAgain: 'Открыть ещё раз',
-    myChance: 'Ваш шанс',
-    profile: 'Профиль', topupTab: 'Пополнение', guest: 'Гость', worthAll: 'Все ваши NFT стоят', stCases: 'Открыто кейсов', stUps: 'Удачных апгрейдов', ofN: '{a} из {b}', stBest: 'Лучший выигрыш', notYet: 'Пока нет',
-    find: 'Поиск NFT', noFind: 'NFT с таким названием нет.', 
-    gifts: 'Мои NFT', upgrade: 'Апгрейд', cases: 'Кейсы', demo: 'Демо', topup: 'Купить BRPT', back: 'Назад', close: 'Закрыть',
-    emptyT: 'NFT пока нет', emptyB: 'Откройте кейс, и первый NFT появится здесь.', free: 'Бесплатно', upto: 'до {n}',
-    openFor: 'Открыть за {n} BRPT', openFree: 'Открыть бесплатно', need: 'Не хватает BRPT: {n}', used: 'На этой неделе уже открыт', nextIn: 'Следующий через {t}',
-    inside: 'Что внутри', skip: 'Пропустить', worth: 'Демо-цена {n}', keep: 'Оставить', sell: 'Продать за {n}', upThis: 'Сделать апгрейд', sold: 'Продано. Начислено BRPT: {n}',
-    errCase: 'Нет связи. Кейс не открыт, BRPT не списаны.', errUp: 'Нет связи. NFT и BRPT остались у вас.', retry: 'Повторить',
-    chance: 'шанс', give: 'Отдаёте', get: 'Получаете', pick: 'Выбрать', addStars: 'Добавить BRPT', starsN: 'BRPT: {n}',
-    typeStars: 'Введите, сколько BRPT добавить', starsBal: 'На балансе {n}, больше добавить нельзя.', starsCap: 'Здесь не больше {n}: шанс не бывает выше 80%.', starsAll: 'Это больше, чем на балансе.', capped: 'Шанс уже на максимуме, 80%.', noStars: 'BRPT для доплаты не осталось.', pickFirst: 'Выберите NFT или BRPT', low: 'Шанс меньше 0,01%',
-    lowB: 'Добавьте BRPT или выберите цель дешевле.', topGift: 'Дороже этой ставки NFT нет. Выберите NFT дешевле.', other: 'Выбрать другой NFT', none: 'Выше ничего нет',
-    pickT: 'Что улучшаем?', pickEmpty: 'NFT для апгрейда нет. Откройте кейс или используйте только BRPT.', onlyStars: 'Только BRPT', targetT: 'Что хотите получить?', openCase: 'Открыть кейс',
-    loseT: 'Апгрейд не удался', again: 'Ещё раз', toCases: 'К кейсам',
-    share: 'Поделиться', toGifts: 'Мои NFT', upAgain: 'Улучшить ещё раз', copied: 'Ссылка скопирована', shareText: 'Мой {a} в демо LootUp, модель {b}',
-    topB: 'BRPT это валюта игры. Сейчас это демо, деньги не списываются.', added: 'Начислено демо-BRPT: {n}',
-    demoT: 'Управление демо', demoB: 'Только для показа. В рабочей версии этого меню нет.', lang: 'Язык', next: 'Следующий результат', rnd: 'Случайно', win: 'Победа', lose: 'Проигрыш', failNext: 'Ошибка при следующем запросе', reset: 'Начать демо заново', resetDone: 'Демо начато заново',
-    bootT: 'LootUp не загрузился', bootB: 'Проверьте интернет и попробуйте ещё раз. Ваши NFT на месте.', balance: 'Баланс'
-  }
-};
+const COPY = D.texts;
 
 /* =====================================================================
    3. Telegram bridge with browser fallbacks
@@ -1773,7 +1168,7 @@ function chrome() {
    ===================================================================== */
 // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are test ones there.
 // In a browser it stays a demo on this device, with the Demo menu for showing it
-const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '16d965d717';
+const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '4dd2b02ea9';
 const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
 /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
 const sha256 = (() => {
@@ -1803,7 +1198,7 @@ function draw(k = 1) {
   S.fair = freshSeed(f.client, f.n + 1); return all;
 }
 
-const TINT = { pearl: [338, 60, 62], red: [354, 78, 52], black: [215, 9, 52], teal: [190, 66, 46], plum: [285, 48, 46], noir: [42, 74, 50], royal: [226, 82, 58] };
+const TINT = D.cases.colors;
 // Names typed by players: letters, digits and a few signs only, so no links and no markup
 const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'LootUp';
 let S = LIVE ? Object.assign(START(), { balance: 0, gifts: [], uid: 1, outs: [] }) : START();
@@ -1864,7 +1259,7 @@ let skipSpin = null;    // set while an animation can be skipped
 let shownBalance = S.balance;
 const cur = () => stack[stack.length - 1];
 
-const t = (k, o) => { let s = COPY[S.lang][k]; if (o) for (const n in o) s = s.split('{' + n + '}').join(o[n]); return s; };
+const t = (k, o) => { let s = COPY[S.lang][k] ?? COPY.en[k] ?? k; if (o) for (const n in o) s = s.split('{' + n + '}').join(o[n]); return s; };
 const nf = n => new Intl.NumberFormat(S.lang).format(n);
 const big = n => n < 1e4 ? nf(n) : n < 1e6 ? nf(Math.floor(n / 100) / 10) + 'K' : nf(Math.floor(n / 1e4) / 100) + 'M';
 const tag = n => n < 1e4 ? val(n) : `<span class="v">${STAR} ${new Intl.NumberFormat(S.lang, { maximumFractionDigits: 2 }).format(n / 1000)}K</span>`;
@@ -1913,7 +1308,7 @@ const pics = (id, lk) => {
   return out.concat(REPO.map(u => u + 'webp/by_name/' + dir + '.webp'), ART + 'original/' + encodeURIComponent(nm) + '.png?size=512').filter(u => !dead.has(u));
 };
 const hash = x => { let h = 2166136261; for (const ch of x) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; };
-const look = (id, salt) => { const m = LOOKS[id].split('|'); return [m[hash(id + salt) % m.length], hash(salt + id + 'b') % ORDINARY]; };
+const look = (id, salt) => { const m = LOOKS[id]; return [m[hash(id + salt) % m.length], hash(salt + id + 'b') % ORDINARY]; };
 // Today's offer for an upgrade: new every day and after every try, and exactly what a win pays out
 const offer = id => look(id, today() + '#' + S.stats.ups);
 const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small><small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>`;
@@ -2000,10 +1395,11 @@ const newGift = (id, lk, k) => { const g = { uid: S.uid++, id, lk: lk || look(id
 
 // The server: every action goes there and comes back with the result and the player's new data. The page only shows it
 let priceV = '', alive = 0;
+const RULES = sha256(BUILD + D.raw).slice(0, 10);   // the program and the data files together: page and server must have the same ones
 class Refusal extends Error {}
 const ownKeys = ['balance', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by'];
 async function server(act, args = {}, long = 45000) {
-  const body = Object.assign(args, { init: tg.initData, do: act, rid: randHex(8), v: priceV, b: BUILD, day: today() }), end = Date.now() + long;
+  const body = Object.assign(args, { init: tg.initData, do: act, rid: randHex(8), v: priceV, b: RULES, day: today() }), end = Date.now() + long;
   let d; for (;;) { d = await ask(GIFT_API + '/play', Math.min(60000, long), body); if (!d.again || Date.now() > end) break; await wait(2000); }   // the same rid: the server never does one action twice
   if (d.now) SKEW = d.now - Date.now();
   if (d.day) DAYKEY = d.day;
@@ -2035,8 +1431,8 @@ async function request(ms = 650) {
 }
 
 // From the tap to the prize, in milliseconds
-const SPEED = { normal: 7000, fast: 2500 };   // upgrades, by the switch on the wheel
-const CASE_TIME = 7000;                        // cases always take the same time, and Skip ends them at once
+const SPEED = D.settings.times.upgrade;   // upgrades, by the switch on the wheel
+const CASE_TIME = D.settings.times.case;                        // cases always take the same time, and Skip ends them at once
 const LID = 1080, LINES = 220;                 // the lid opens and the reel comes into view, and only then the pointer lines are drawn
 const total = () => SPEED[S.fast ? 'fast' : 'normal'];
 let skipped = false, spinFrom = 0;
@@ -2104,10 +1500,7 @@ const left = () => Math.max(0, S.dailyAt + FREE_TIME - Date.now() - SKEW);
 const freeOk = () => S.dep >= FREE_DEP || S.sent.length > 0;   // S.sent: the NFTs this player topped up with
 const clock = ms => { const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); return `${d ? t('dayS', { n: d }) + ' ' : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
 
-if (LIVE) {
-  Object.assign(COPY.en, { hOut: 'Withdrawal', demoLine: 'Simulator: no real money or NFTs', demoRes: 'result', demoTag: '', demoCard: 'SIMULATOR, no real money or NFTs', frShare: 'Open NFT cases in LootUp', mineTell: 'Open my case “{c}” in LootUp', drB: 'When someone gets a top drop, the bot posts it in our channel. Real wins only.', stNote: 'In the finished version this opens the Telegram story editor.', stItem: 'My NFT in LootUp', valued: 'Price {n}', nftAt: 'Telegram Market price at {d}. This is a simulator: the NFT stays with you.', nftPart: 'Telegram Market didn’t answer for this model, so the collection’s lowest price counts. This is a simulator: the NFT stays with you.', nftDown: 'Telegram Market didn’t answer, so this is the lowest price in the collection. This is a simulator: the NFT stays with you.', topBn: 'Simulated top-up. The BRPT arrive at once, and the NFT stays with you.', nftDemo: 'This is the lowest price in the collection. This is a simulator: the NFT stays with you.', draft: 'Simulator: BRPT, Stars, TON and NFTs here are not real.', outNote: 'The prizes are frozen, and an admin gets the request. The answer comes in the bot. This is a simulator: nothing real is sent.', outDone: 'Request #{r} is sent, the admins will check it', price: 'Price', shopP: 'Shop price', total: 'Total', demo: 'Test', worth: 'Price {n}', shareText: 'My {a} in LootUp, model {b}', topB: 'BRPT is the currency of the game. This is a simulator: nothing is charged, and the BRPT arrive at once.', added: '{n} BRPT added' });
-  Object.assign(COPY.ru, { hOut: 'Вывод', demoLine: 'Симулятор: без настоящих денег и NFT', demoRes: 'результат', demoTag: '', demoCard: 'СИМУЛЯТОР, без настоящих денег и NFT', frShare: 'Открывай кейсы с NFT в LootUp', mineTell: 'Открой мой кейс «{c}» в LootUp', drB: 'Когда кому-то выпадает топ-дроп, бот пишет об этом в наш канал. Только настоящие выигрыши.', stNote: 'В готовой версии здесь откроется редактор историй Telegram.', stItem: 'Мой NFT в LootUp', valued: 'Цена {n}', nftAt: 'Цена Telegram Market на {d}. Это симулятор: NFT остаётся у вас.', nftPart: 'Telegram Market не ответил по этой модели, поэтому взят минимум по коллекции. Это симулятор: NFT остаётся у вас.', nftDown: 'Telegram Market не ответил, поэтому взята минимальная цена коллекции. Это симулятор: NFT остаётся у вас.', topBn: 'Это симулятор. BRPT придут сразу, а NFT останется у вас.', nftDemo: 'Это минимальная цена в коллекции. Это симулятор: NFT остаётся у вас.', draft: 'Симулятор: BRPT, звёзды, TON и NFT здесь ненастоящие.', outNote: 'Призы будут заморожены, а заявка придёт админу. Ответ придёт в бота. Это симулятор: ничего настоящего не отправляется.', outDone: 'Заявка №{r} отправлена, админы её проверят', price: 'Цена', shopP: 'Цена в магазине', total: 'Сумма', demo: 'Тест', worth: 'Цена {n}', shareText: 'Мой {a} в LootUp, модель {b}', topB: 'BRPT это валюта игры. Это симулятор: деньги не списываются, а BRPT придут сразу.', added: 'Начислено BRPT: {n}' });
-}
+if (LIVE) for (const l of ['en', 'ru']) Object.assign(COPY[l], D.texts.inTelegram[l]);
 
 /* =====================================================================
    5. Navigation
@@ -2193,7 +1586,7 @@ function closeSheet() {
    6. Screens
    ===================================================================== */
 let homeF = 'all', homeQ = '', homeAll = {};
-const SHOW = 8;   // cases of a group on the page before "Show all"
+const SHOW = D.settings.casesShown;   // cases of a group on the page before "Show all"
 // The player's photo from Telegram, or the first letter of the name when there is none. Hidden together with the name
 const ava = () => { const u = !S.hide.name && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}; return `<span class="ava">${S.hide.name ? ico('i-me') : esc(Array.from(playerName())[0].toUpperCase())}${/^https:/.test(u.photo_url || '') ? `<img src="${esc(u.photo_url)}" alt="" onerror="this.remove()">` : ''}</span>`; };
 const playerName = () => { const u = !S.hide.name && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}; return [u.first_name, u.last_name].filter(Boolean).join(' ') || t(S.hide.name ? 'player' : 'guest'); };
@@ -2884,7 +2277,7 @@ function calc(e) {
 const speedHtml = () => `<button class="spd ${S.fast ? 'on' : ''}" id="spd" data-a="speed" aria-label="${t('speed')}: ${t(S.fast ? 'fast' : 'normal')}">${ico('i-bolt')}<span>${t(S.fast ? 'fast' : 'normal')}</span></button>`;
 // The gear opens a menu where the player sets all six quick buttons
 const plain = n => new Intl.NumberFormat(S.lang, { maximumFractionDigits: 2, useGrouping: false }).format(n);
-const TIMES = [1.2, 1000];
+const TIMES = D.settings.upgrade.multipliers;
 const fit = el => { if (/^q\d$/.test(el.id)) el.style.width = Math.max(1, el.value.length) + .4 + 'ch'; };
 const field = (id, v, cls = '') => `<input id="${id}" class="qi ${cls}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6" value="${plain(v)}"`;
 function gearSheet() {
@@ -3479,6 +2872,28 @@ if (inTG) {
 applyTheme();
 boot();
 if (tg && tg.ready) tg.ready();
+};
+</script>
+
+<script>
+// The start: first the data files, then the game
+(async () => {
+  const stop = why => {
+    console.error(why);
+    const ru = /^(ru|uk|be|kk)/i.test(((window.Telegram && Telegram.WebApp.initDataUnsafe || {}).user || {}).language_code || navigator.language || ''), el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#000;color:#fff;text-align:center;font:600 17px/1.4 system-ui,sans-serif';
+    el.innerHTML = `<div>${ru ? 'LootUp обновляется.<br>Попробуйте через минуту.' : 'LootUp is being updated.<br>Try again in a minute.'}</div><button type="button" style="border:0;border-radius:12px;padding:14px 28px;background:#eef0f4;color:#000;font:inherit">${ru ? 'Попробовать снова' : 'Try again'}</button>`;
+    el.querySelector('button').onclick = () => location.replace(location.pathname + '?r=' + Date.now() + location.hash);
+    document.body.append(el); try { Telegram.WebApp.ready(); } catch (e) {}
+  };
+  for (let i = 0; ; i++) {
+    try {
+      const raw = await (i ? LOOTUP_LOAD() : LOOTUP_FIRST), data = {};
+      LOOTUP_FILES.forEach((n, k) => { data[n] = JSON.parse(raw[k]); });
+      data.raw = raw.slice(0, 4).join(''); window.LOOTUP_DATA = data; break;   // the first four decide prices and chances
+    } catch (e) { if (i > 2) return stop(e); await new Promise(ok => setTimeout(ok, 1500)); }
+  }
+  try { LOOTUP_RUN(); } catch (e) { stop(e); }
 })();
 </script>
 </body>

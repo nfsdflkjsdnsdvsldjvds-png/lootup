@@ -1,0 +1,14 @@
+{
+  "name": "LootUpGame",
+  "game": "https://nfsdflkjsdnsdvsldjvds-png.github.io/lootup/",
+  "admins": ["frozenboa", "a0312x"],
+  "market": {
+    "priceSeconds": 300,
+    "listSeconds": 3600,
+    "minOffers": 3,
+    "idleSeconds": 15,
+    "requestsPerMinute": 40
+  },
+  "players": {"actionsPerMinute": 60, "messages": 15, "perSeconds": 300},
+  "saveAfterSeconds": {"game": 6, "postList": 15}
+}

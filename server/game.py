@@ -18,13 +18,14 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from py_mini_racer import MiniRacer
 
+from constants import BOT, SETTINGS, SHARED, TEXTS, Broken
 from posts import GAME
 
 log = logging.getLogger('game')
 HERE = os.path.dirname(os.path.abspath(__file__))
-SAVE = 6                    # seconds between a change and its saving
-PER_MINUTE = 60             # actions of one player
-RATE = 'https://raw.githubusercontent.com/Atlannn/telegram-gifts-floor-price/main/docs/api/v1/latest.json'      # the price of TON
+SAVE = BOT['saveAfterSeconds']['game']                    # seconds between a change and its saving
+PER_MINUTE = BOT['players']['actionsPerMinute']             # actions of one player
+RATE = SETTINGS['links']['coinPrice']      # the price of TON
 PLAYS = {'state', 'open', 'upgrade', 'sell', 'buy', 'top', 'out', 'make', 'unmake', 'client'}
 PRICED = {'open', 'upgrade', 'sell', 'buy', 'top', 'out', 'make'}      # these need the prices the player has seen
 CASE = re.compile(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', re.ASCII)
@@ -65,48 +66,7 @@ stamp = lambda: datetime.now(timezone.utc).strftime('%d.%m %H:%M:%S')
 stars = lambda n: f'{int(n):,}'.replace(',', ' ')
 
 
-TEXT = {
-    'en': {
-        'file': 'The game’s data: players, balances, items. The file is encrypted and only the bot can read it. Please don’t delete it. {d}',
-        'owner': 'owner', 'admin': 'admin', 'support': 'support',
-        'you': 'Your LootUp rights: {l}.', 'cmds': {
-            1: '/player @name: balance, items and games of a player',
-            2: '/stats: players, games and withdrawals\n/gifts: all NFTs players have now and what they are worth\n/give @name 500: add test BRPT (−500 takes them away)\n/block @name and /unblock @name\n/post: send a picture to all players (in the group)',
-            3: '/admins: who has rights\n/addadmin @name: full admin\n/addadmin @name support: only answers players\n/removeadmin @name\n/money: test income and everyone’s share\n/split @a 50 @b 50: set the shares\n/forget @name: delete a player’s data'},
-        'test': 'Payments are test ones, nothing real is charged or sent.',
-        'low': 'Your rights don’t allow this. You need: {l}.', 'nobody': 'I don’t know this player. They have to open the game or press Start in the bot first.', 'which': 'Write who: {c} @name',
-        'list': 'Rights in LootUp:', 'first': '{n}: {l}, has to press Start in the bot once', 'added': '{n} is now: {l}.', 'later': '{n} is now: {l}. The rights start when {n} presses Start in @{b}.', 'gone': '{n} has no rights any more.', 'keep': 'The owner is the Telegram account connected to the server. It can’t be removed here.',
-        'hi': 'You now have rights in LootUp: {l}. Send /admin to see what you can do.',
-        'player': '{n} ({id})\nLevel {level}, bought {dep} test BRPT\nBalance {balance}, {items} NFTs worth {worth}\nCases {cases}, upgrades {ups} ({wins} won)\nWithdrawals: {out} approved, {wait} waiting\nLast seen {t}', 'isblocked': 'BLOCKED', 'best': 'Best NFTs:',
-        'gave': '{n}: {q} test BRPT. Balance {b}.', 'num': 'Write a number: /give @name 500', 'blocked': '{n} is blocked and can’t play.', 'unblocked': '{n} can play again.', 'sure': 'This deletes the balance, items and history of {n} for good. To confirm, send: /forget {i} yes', 'forgot': 'The data of {n} are deleted.', 'noself': 'Admins can’t be blocked. Remove their rights first.',
-        'stats': 'Players: {all}, today {day}\nCases opened: {cases}\nUpgrades: {ups}, won {wins}\nTest top-ups: {tops}\nWithdrawals: {out} approved, {wait} waiting',
-        'money': 'Test numbers, no real money.\n\nTopped up: {s} Stars, {ton} TON and {nft} NFTs, together {base} BRPT\nStill with players: {held} BRPT (balances, NFTs and waiting withdrawals)\nApproved withdrawals: {out} BRPT\nLeft for you: {rest} BRPT', 'shares': 'Shares:', 'nosplit': 'No shares yet. Set them: /split @a 50 @b 50', 'badsplit': 'The shares must add up to 100. For example: /split @a 50 @b 50',
-        'w': 'Withdrawal #{n}\nAmount: {v} ★', 'wnote': '\nThe NFTs are frozen. Nothing real is sent.', 'from': 'Support, withdrawal #{n}',
-        'shelf': 'All withdrawals come here. Every message has the number of the request and the amount in Stars: the price of the NFT in the game, 90% of the shop price.\n\nNothing has to be sent, this is a simulator. The NFTs are frozen. “Remove from the profile” takes them away for good, “Give back” returns them to the player. To write to the player, reply to the message.',
-        'wyes': '✅ Removed from the profile by {a}', 'wno': '↩️ Given back by {a}. The NFTs are in the player’s items again.', 'wold': 'This request is already decided.', 'gifts': 'NFTs with players: {q}, worth {v} ★', 'waits': 'Waiting for a decision: {q}, worth {v} ★', 'more': 'and {n} more', 'nogifts': 'Players have no NFTs now.',
-        'pout': 'Withdrawal #{n}: NFTs frozen: {q}, worth {v} BRPT. An admin will look at it, the answer will come here.', 'pyes': 'Withdrawal #{n} is confirmed, the NFTs are gone from your profile. This is a simulator, so no real NFT is sent.', 'pno': 'Withdrawal #{n} wasn’t approved. The NFTs are back in your items. To find out why, write here.',
-        'terms': 'The agreement and the privacy policy are in the game: Profile, Documents. LootUp is for adults only (18+).\n\nThis is a simulator. BRPT, Stars, TON and NFTs in it are not real.', 'pay': 'LootUp is a simulator, there are no real payments, so nothing can be charged. If you have a question about a top-up or a withdrawal, write it here with /support.'},
-    'ru': {
-        'file': 'Данные игры: игроки, балансы, предметы. Файл зашифрован, прочитать его может только бот. Не удаляйте его, пожалуйста. {d}',
-        'owner': 'владелец', 'admin': 'админ', 'support': 'поддержка',
-        'you': 'Ваши права в LootUp: {l}.', 'cmds': {
-            1: '/player @ник: баланс, предметы и игры игрока',
-            2: '/stats: игроки, игры и выводы\n/gifts: все NFT, которые сейчас у игроков, и их цена\n/give @ник 500: начислить тестовые BRPT (−500 списывает)\n/block @ник и /unblock @ник\n/post: отправить картинку всем игрокам (в группе)',
-            3: '/admins: у кого есть права\n/addadmin @ник: полный админ\n/addadmin @ник support: только отвечает игрокам\n/removeadmin @ник\n/money: тестовый доход и доля каждого\n/split @a 50 @b 50: задать доли\n/forget @ник: удалить данные игрока'},
-        'test': 'Платежи тестовые, ничего настоящего не списывается и не отправляется.',
-        'low': 'Ваших прав для этого мало. Нужны: {l}.', 'nobody': 'Я не знаю такого игрока. Сначала он должен открыть игру или нажать «Старт» в боте.', 'which': 'Напишите, кто это: {c} @ник',
-        'list': 'Права в LootUp:', 'first': '{n}: {l}, должен один раз нажать «Старт» в боте', 'added': '{n} теперь: {l}.', 'later': '{n} теперь: {l}. Права заработают, когда {n} нажмёт «Старт» в @{b}.', 'gone': 'У {n} больше нет прав.', 'keep': 'Владелец это аккаунт Telegram, подключённый к серверу. Здесь его убрать нельзя.',
-        'hi': 'Теперь у вас есть права в LootUp: {l}. Отправьте /admin, чтобы увидеть, что вы можете.',
-        'player': '{n} ({id})\nУровень {level}, купил {dep} тестовых BRPT\nБаланс {balance}, NFT: {items} на {worth}\nКейсы {cases}, апгрейды {ups} (удачных {wins})\nВыводы: одобрено {out}, ждут {wait}\nБыл в игре {t}', 'isblocked': 'ЗАБЛОКИРОВАН', 'best': 'Лучшие NFT:',
-        'gave': '{n}: {q} тестовых BRPT. Баланс {b}.', 'num': 'Напишите число: /give @ник 500', 'blocked': '{n} заблокирован и не может играть.', 'unblocked': '{n} снова может играть.', 'sure': 'Баланс, предметы и история {n} удалятся навсегда. Чтобы подтвердить, отправьте: /forget {i} yes', 'forgot': 'Данные {n} удалены.', 'noself': 'Админа заблокировать нельзя. Сначала уберите права.',
-        'stats': 'Игроков: {all}, сегодня {day}\nОткрыто кейсов: {cases}\nАпгрейдов: {ups}, удачных {wins}\nТестовых пополнений: {tops}\nВыводы: одобрено {out}, ждут {wait}',
-        'money': 'Цифры тестовые, настоящих денег нет.\n\nПополнили: {s} Stars, {ton} TON и {nft} NFT, всего {base} BRPT\nОстаётся у игроков: {held} BRPT (балансы, NFT и заявки на вывод)\nОдобренные выводы: {out} BRPT\nОстаётся вам: {rest} BRPT', 'shares': 'Доли:', 'nosplit': 'Доли пока не заданы. Задать: /split @a 50 @b 50', 'badsplit': 'Доли в сумме должны дать 100. Например: /split @a 50 @b 50',
-        'w': 'Вывод №{n}\nСумма: {v} ★', 'wnote': '\nNFT заморожены. Ничего настоящего не отправляется.', 'from': 'Поддержка, вывод №{n}',
-        'shelf': 'Сюда приходят все выводы. В каждом сообщении номер запроса и сумма в звёздах: цена NFT в игре, это 90% от цены в магазине.\n\nОтправлять ничего не нужно, это симулятор. NFT заморожены. «Убрать из профиля» забирает их навсегда, «Вернуть игроку» отдаёт обратно. Чтобы написать игроку, ответьте на сообщение.',
-        'wyes': '✅ Убрано из профиля: {a}', 'wno': '↩️ Возвращено: {a}. NFT снова в предметах игрока.', 'wold': 'По этому запросу уже есть решение.', 'gifts': 'NFT у игроков: {q}, на {v} ★', 'waits': 'Ждут решения: {q}, на {v} ★', 'more': 'и ещё {n}', 'nogifts': 'Сейчас у игроков нет NFT.',
-        'pout': 'Вывод №{n}: заморожено NFT: {q}, на {v} BRPT. Админ посмотрит запрос, ответ придёт сюда.', 'pyes': 'Вывод №{n} подтверждён, NFT убраны из вашего профиля. Это симулятор, поэтому настоящий NFT не отправляется.', 'pno': 'Вывод №{n} не одобрен. NFT вернулись в ваши предметы. Чтобы узнать почему, напишите сюда.',
-        'terms': 'Соглашение и политика конфиденциальности есть в игре: «Профиль», «Документы». LootUp только для взрослых (18+).\n\nЭто симулятор. BRPT, звёзды, TON и NFT в ней ненастоящие.', 'pay': 'LootUp это симулятор, настоящих платежей нет, поэтому списать ничего нельзя. Если есть вопрос о пополнении или выводе, напишите его сюда через /support.'}
-}
+TEXT = TEXTS['admins']
 COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'gifts': 2}
 
 
@@ -114,9 +74,16 @@ class Game:
     def __init__(self, market, secret, approved, seeds=(), store=None):
         self.market, self.approved, self.seeds, self.store, self.support = market, approved, [s.lower() for s in seeds], store, None
         text = open(os.path.join(HERE, 'core.js'), encoding='utf8').read()
-        self.build = hashlib.sha256(text.encode()).hexdigest()[:10]
         self.js = MiniRacer()
-        self.js.eval(text)
+        try:                                              # core.js checks the data and refuses to start with a mistake in them
+            self.js.eval('globalThis.DATA = {' + ', '.join(f'{n}: {t}' for n, t in SHARED.items()) + '}; 1')
+            self.js.eval(text)
+        except Exception as e:
+            x = re.search(r'assets/data/[^\n]+', str(e))
+            self.js.close()                               # otherwise the program hangs instead of stopping
+            raise Broken(x[0] if x else str(e)[:500]) from None
+        # the program and the data files together: the page counts the same, and a page with other files can't play
+        self.build = hashlib.sha256((hashlib.sha256(text.encode()).hexdigest()[:10] + ''.join(SHARED.values())).encode()).hexdigest()[:10]
         self.names, self.secret = {}, secret
         self.players, self.team, self.bank, self.shares = {}, {}, {}, {}      # player: {s: data, n: name, u: username, l: language, t: last seen, b: blocked}
         self.usd, self.promo, self.owner, self.told = 0, None, 0, asyncio.Event()
@@ -503,13 +470,13 @@ class Game:
         return await getattr(self, 'do_' + cmd)(user, rest, t, here, mine, cmd)
 
     async def do_admin(self, user, rest, t, here, mine, cmd):
-        return t['you'].format(l=t[mine]) + '\n\n' + '\n'.join(t['cmds'][i] for i in range(1, RANK[mine] + 1)) + '\n\n' + t['test']
+        return t['you'].format(l=t[mine]) + '\n\n' + '\n'.join(t['cmds'][str(i)] for i in range(1, RANK[mine] + 1)) + '\n\n' + t['test']
 
     async def do_admins(self, user, rest, t, here, mine, cmd):
         rows = [f"{self.tag(k) if k in self.players else v.get('n', k)}: {t[v['l']]}" for k, v in self.team.items() if k[0] not in '@-']
         rows += [t['first'].format(n=k, l=t[v['l']]) for k, v in self.team.items() if k[0] == '@']
         rows += [t['first'].format(n='@' + s, l=t['admin']) for s in self.seeds if not self.team.get('-' + s) and not any(v.get('seed') == s for v in self.team.values())]
-        return t['list'] + '\n' + '\n'.join([f"{'@' + user['username'] if user.get('username') else user.get('first_name', '')}: {t['owner']}"] + rows) + '\n\n' + t['cmds'][3]
+        return t['list'] + '\n' + '\n'.join([f"{'@' + user['username'] if user.get('username') else user.get('first_name', '')}: {t['owner']}"] + rows) + '\n\n' + t['cmds']['3']
 
     async def do_addadmin(self, user, rest, t, here, mine, cmd):
         role = 'support' if any(x.lower() in ('support', 'поддержка') for x in rest[1:]) else 'admin'

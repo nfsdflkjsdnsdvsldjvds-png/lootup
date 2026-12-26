@@ -23,6 +23,7 @@ from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 from telethon.tl import functions as f, types as t
 
+from constants import BOT as BOT_DATA, GIFTS, load
 from game import Game, No, Store, Wait
 from support import Later, Refused, Support
 
@@ -32,62 +33,22 @@ API_HASH = os.environ.get('TG_API_HASH', '').strip()
 SETUP_KEY = os.environ.get('SETUP_KEY', '').strip()
 SESSION = os.environ.get('TG_SESSION', '').strip()
 
-PRICE_TIME = 300        # seconds a price is remembered
-LIST_TIME = 3600        # the same for the list of all collections
-MIN_OFFERS = 3          # with fewer offers of a model one seller could set any price, so the collection's lowest price counts
-IDLE = 15               # seconds without work before the connection to Telegram is closed
-PER_MINUTE = 40         # requests from one address
-BLACKS = ('Black', 'Onyx Black')
+PRICE_TIME = BOT_DATA['market']['priceSeconds']        # seconds a price is remembered
+LIST_TIME = BOT_DATA['market']['listSeconds']        # the same for the list of all collections
+MIN_OFFERS = BOT_DATA['market']['minOffers']          # with fewer offers of a model one seller could set any price, so the collection's lowest price counts
+IDLE = BOT_DATA['market']['idleSeconds']               # seconds without work before the connection to Telegram is closed
+PER_MINUTE = BOT_DATA['market']['requestsPerMinute']         # requests from one address
+BLACKS = tuple(x[0] for x in GIFTS['black'])
 # The first admins: Telegram usernames without @, small letters. The account connected on /setup is the owner and adds or removes others in the bot, see game.py
-ADMINS = ('frozenboa', 'a0312x')
-BOT = 'LootUpGame'      # the bot the game opens from
+ADMINS = tuple(a.lstrip('@').lower() for a in BOT_DATA['admins'])
+BOT = BOT_DATA['name']      # the bot the game opens from
 # Telegram signs who opened the game. This is its public key: core.telegram.org/bots/webapps, "Validating data for Third-Party Use"
 TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex('e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d'))
 # Every collection in the game
-NAMES = (
-    "Plush Pepe|Intelligence Cup|Algorithm Cup|Heart Locket|Resistance Dog|Durov's Cap|Precious Peach|Scared Cat|Durov's Glasses|"
-    "Heroic Helmet|Westside Sign|Loot Bag|Astral Shard|Hoarse Horse|Nail Bracelet|Mighty Arm|Ion Gem|Mini Oscar|Artisan Brick|Low Rider|"
-    "Perfume Bottle|Gem Signet|Magic Potion|Voodoo Doll|Kissed Frog|Sharp Tongue|Swiss Watch|Vintage Cigar|Eternal Rose|Bonded Ring|"
-    "Diamond Ring|Neko Helmet|Signet Ring|Genie Lamp|Toy Bear|Electric Skull|Sky Stilettos|Khabib's Papakha|Bling Binky|Rare Bird|"
-    "Cupid Charm|Trapped Heart|UFC Strike|Ionic Dryer|Love Potion|Snoop Cigar|Crystal Ball|Valentine Box|Record Player|Sleigh Bell|"
-    "Skull Flower|Flying Broom|Lucky Locket|Mad Pumpkin|Love Candle|Berry Box|Hanging Star|Joyful Bundle|Top Hat|Bunny Muffin|"
-    "Jelly Bunny|Myth Mask|Sakura Flower|Evil Eye|Fine Pen|Jingle Bells|Jolly Chimp|Snow Globe|Lush Bouquet|Snow Mittens|Eternal Candle|"
-    "Input Key|Light Sword|Moon Pendant|Santa Hat|Spy Agaric|Bow Tie|Faith Amulet|Liberty Figure|Snoop Dogg|Spring Basket|Surge Board|"
-    "Clover Pin|Cookie Heart|Desk Calendar|Ginger Cookie|Mousse Cake|Pretty Posy|Restless Jar|Swag Bag|Timeless Book|Winter Wreath|"
-    "Witch Hat|B-Day Candle|Big Year|Candy Cane|Chill Flame|Fresh Socks|Happy Brownie|Hex Pot|Holiday Drink|Homemade Cake|"
-    "Hypno Lollipop|Ice Cream|Instant Ramen|Jack-in-the-Box|Jester Hat|Lol Pop|Mirage Lamp|Money Pot|Mood Pack|Party Sparkler|Pet Snake|"
-    "Pool Float|Spiced Wine|Star Notepad|Stellar Rocket|Tama Gadget|Victory Medal|Xmas Stocking|Easter Egg|Lunar Snake|Snake Box|"
-    "Vice Cream|Whip Cupcake"
-).split("|")
+NAMES = tuple(x[0] for x in GIFTS['collections'])
 
 # Their numbers at Telegram, so nothing has to be looked up after a restart
-IDS = {k: int(v) for k, v in (x.split('=') for x in (
-    'valentinebox=5868595669182186720 iongem=5843762284240831056 hoarsehorse=5956308547863052791 ufcstrike=5882260270843168924 khabibspapakha=5839094187366024301 '
-    'plushpepe=5936013938331222567 intelligencecup=6046499901846586791 algorithmcup=6050827940390765935 heartlocket=5868455043362980631 resistancedog=5832279504491381684 '
-    'durovscap=5915521180483191380 preciouspeach=5933671725160989227 scaredcat=5837059369300132790 durovsglasses=5834651202612102354 heroichelmet=5895328365971244193 '
-    'westsidesign=6014697240977737490 lootbag=5868659926187901653 astralshard=5933629604416717361 nailbracelet=5870720080265871962 mightyarm=5895518353849582541 '
-    'minioscar=5879737836550226478 artisanbrick=6005797617768858105 lowrider=6014675319464657779 perfumebottle=5913517067138499193 gemsignet=5859442703032386168 '
-    'magicpotion=5846226946928673709 voodoodoll=5836780359634649414 kissedfrog=5845776576658015084 sharptongue=5841689550203650524 swisswatch=5936043693864651359 '
-    'vintagecigar=5857140566201991735 eternalrose=5882125812596999035 bondedring=5870661333703197240 diamondring=5868503709637411929 nekohelmet=5933793770951673155 '
-    'signetring=5936085638515261992 genielamp=5933531623327795414 toybear=5868220813026526561 electricskull=5846192273657692751 skystilettos=5870947077877400011 '
-    'blingbinky=5902339509239940491 rarebird=5999116401002939514 cupidcharm=5868561433997870501 trappedheart=5841391256135008713 ionicdryer=5933937398953018107 '
-    'lovepotion=5868348541058942091 snoopcigar=6012435906336654262 crystalball=5841336413697606412 recordplayer=5856973938650776169 sleighbell=5981026247860290310 '
-    'skullflower=5839038009193792264 flyingbroom=5837063436634161765 luckylocket=5872744075014177223 madpumpkin=5841632504448025405 lovecandle=5915550639663874519 '
-    'berrybox=5882252952218894938 hangingstar=5915733223018594841 joyfulbundle=5870862540036113469 tophat=5897593557492957738 bunnymuffin=5935936766358847989 '
-    'jellybunny=5915502858152706668 mythmask=5775966332847654507 sakuraflower=5167939598143193218 evileye=5825480571261813595 finepen=5882129648002794519 '
-    'jinglebells=6001473264306619020 jollychimp=6005880141270483700 snowglobe=5981132629905245483 lushbouquet=5871002671934079382 snowmittens=5980789805615678057 '
-    'eternalcandle=5821205665758053411 inputkey=5870972044522291836 lightsword=5897581235231785485 moonpendant=5998981470310368313 santahat=5983471780763796287 '
-    'spyagaric=5821261908354794038 bowtie=5895544372761461960 faithamulet=6003456431095808759 libertyfigure=5999298447486747746 snoopdogg=6014591077976114307 '
-    'springbasket=5773725897517433693 surgeboard=5832497899283415733 cloverpin=5960747083030856414 cookieheart=6001538689543439169 deskcalendar=5782988952268964995 '
-    'gingercookie=5983484377902875708 moussecake=5935877878062253519 prettyposy=5933737850477478635 restlessjar=5870784783948186838 swagbag=6012607142387778152 '
-    'timelessbook=5886387158889005864 winterwreath=5983259145522906006 witchhat=5821384757304362229 bdaycandle=5782984811920491178 bigyear=6028283532500009446 '
-    'candycane=6003373314888696650 chillflame=5999277561060787166 freshsocks=5895603153683874485 happybrownie=6006064678835323371 hexpot=5825801628657124140 '
-    'holidaydrink=6003735372041814769 homemadecake=5783075783622787539 hypnolollipop=5825895989088617224 icecream=5900177027566142759 instantramen=6005564615793050414 '
-    'jackinthebox=6005659564635063386 jesterhat=5933590374185435592 lolpop=5170594532177215681 miragelamp=5913351908466098791 moneypot=5963238670868677492 '
-    'moodpack=5886756255493523118 partysparkler=6003643167683903930 petsnake=6023917088358269866 poolfloat=5832644211639321671 spicedwine=5913442287462908725 '
-    'starnotepad=5936017773737018241 stellarrocket=6042113507581755979 tamagadget=6023752243218481939 victorymedal=5830340739074097859 xmasstocking=6003767644426076664 '
-    'easteregg=5773668482394620318 lunarsnake=6028426950047957932 snakebox=6023679164349940429 vicecream=5898012527257715797 whipcupcake=5933543975653737112 '
-).split())}
+IDS = {k: int(v) for k, v in load('gift-ids').items()}
 
 
 class Problem(Exception):

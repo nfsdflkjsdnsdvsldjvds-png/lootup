@@ -1,0 +1,582 @@
+{
+  "date": "2026-12-26",
+  "faq": {
+    "en": [
+      [
+        "Can I get a real NFT?",
+        "No. Prizes in LootUp are virtual and are not connected with real Telegram gifts. Withdraw only freezes a prize, and after an admin confirms, it disappears from your profile."
+      ],
+      ["What happens if an upgrade fails?", "You lose the NFT and any BRPT you added to that upgrade."],
+      [
+        "Where do the prices come from?",
+        "From Telegram Market, the gift market inside Telegram. The game checks them about once an hour while people play. The price you see is what you get if you sell the NFT here. In the shop NFTs cost more: the market price plus 7%."
+      ],
+      ["Can I cancel a sale or an upgrade?", "No. Both are final as soon as you confirm them."]
+    ],
+    "ru": [
+      [
+        "Можно получить настоящий NFT?",
+        "Нет. Призы в LootUp виртуальные и не связаны с настоящими подарками Telegram. «Вывод» только замораживает приз, а когда админ подтвердит, он исчезает из профиля."
+      ],
+      ["Что будет, если апгрейд не удался?", "Вы теряете NFT и BRPT, которые добавили в этот апгрейд."],
+      [
+        "Откуда берутся цены?",
+        "Из Telegram Market, рынка подарков внутри Telegram. Игра проверяет их примерно раз в час, пока в неё играют. Указанную цену вы получите, если продадите NFT здесь. В магазине NFT стоят дороже: цена рынка плюс 7%."
+      ],
+      ["Можно отменить продажу или апгрейд?", "Нет. После подтверждения отменить их нельзя."]
+    ]
+  },
+  "docs": {
+    "en": {
+      "agree": [
+        [
+          "About the app",
+          [
+            "LootUp is an entertainment mini app in Telegram. You can open cases, upgrade NFTs, buy and sell NFTs for BRPT, top up your balance and try a simulated withdrawal.",
+            "By opening the app, you accept this agreement and the privacy policy. If you don’t agree, don’t use the app.",
+            "Telegram doesn’t own LootUp, doesn’t review it and isn’t responsible for it."
+          ]
+        ],
+        [
+          "Simulator and cookies",
+          [
+            "LootUp is a simulator. There are no real payments: buying BRPT for Stars or TON is only imitated, and nobody is charged.",
+            "BRPT, Stars, TON and NFTs in the app are not real and have no value. They can’t be exchanged for money, real Stars or real NFTs, and nothing is sent when a withdrawal is approved.",
+            "Where this agreement speaks about payments, refunds or sending NFTs, all of that is imitated.",
+            "Balances and items can be reset at any time.",
+            "Your device saves only what the game needs, for example sound and language. There are no advertising cookies or trackers. The privacy policy says more about it."
+          ]
+        ],
+        [
+          "BRPT",
+          [
+            "LootUp is a game and entertainment. It is not a bank, a payment system, an exchange, an investment product or a job. Taking part in tasks and promotions doesn’t create an employment or contractor relationship.",
+            "BRPT is the unit of account inside the game. Your balance, rewards and the prices of items are shown in BRPT.",
+            "BRPT are not money, electronic money, a security, a deposit, a cryptocurrency or a digital financial asset. They work only inside LootUp, and you can’t pass them to another user.",
+            "BRPT have no set money value outside LootUp. The rates and prices the game shows are internal calculations, and we can change them.",
+            "BRPT can’t be exchanged for money, cryptocurrency or Telegram Stars. You can only spend them inside the game, for example on cases, upgrades and virtual NFTs.",
+            "BRPT earn no interest, and the balance is not insured.",
+            "The balance is a record on our server. If your screen shows something else, the server’s record counts. You can see your latest operations in History.",
+            "Bonus BRPT are the ones you get for free: with a promo code, for a friend, for openings of your own case, in tasks and promotions. Extra conditions may apply to them."
+          ]
+        ],
+        [
+          "Virtual prizes",
+          [
+            "NFTs and other prizes in LootUp are virtual items in your account. They only look like Telegram gifts and are not real NFTs.",
+            "Prizes and BRPT can’t be sold, given away or exchanged outside LootUp, with other players or with admins. They can only be used inside the game: for cases, upgrades and the shop, and a prize can be sold there for BRPT.",
+            "LootUp is a fan simulator and is not connected with Telegram. The names and pictures of the gifts belong to their owners."
+          ]
+        ],
+        [
+          "Who can play",
+          [
+            "Only people aged 18 or over. If your country sets a higher age, that age applies.",
+            "Check that apps like this are allowed where you live. You are responsible for following local law and paying any taxes."
+          ]
+        ],
+        [
+          "Account",
+          [
+            "Your account is tied to your Telegram, so there is no separate password.",
+            "One person can have only one account. You can’t sell it or pass it to someone else.",
+            "Bots, scripts and any other automation are not allowed.",
+            "We never ask for your Telegram login code, password, seed phrase or wallet keys. Don’t share them with anyone."
+          ]
+        ],
+        [
+          "Balance and top-ups",
+          [
+            "Your balance is counted in BRPT, see “BRPT”. You can buy BRPT for Telegram Stars or TON, or get them for an NFT.",
+            "You see the rate and how many BRPT you get before you pay. One Star is one BRPT. The TON rate follows the market.",
+            "An NFT is valued at the lowest market price of its model. The backdrop counts only if it is Black or Onyx Black: then you get 10% less than the lowest market price of that backdrop in the collection.",
+            "BRPT for an NFT are added at once. The NFT itself doesn’t go to your items and isn’t returned.",
+            "A promo code adds 5% to a top-up. Each code works once per account.",
+            "Stars payments follow Telegram’s rules. If a payment is refunded, the BRPT it added and the promo bonus are taken back.",
+            "You can’t send your balance to another player or cash it out."
+          ]
+        ],
+        [
+          "Cases",
+          [
+            "You see the price and every prize before you open a case. The price is charged at once.",
+            "The prize is picked at random. The most expensive prizes usually come up less often than the rest.",
+            "The animation only shows a prize that is already picked. Skipping it doesn’t change the result.",
+            "The free case can be opened once every 7 days. It is for players who have bought at least 300 BRPT in total or added an NFT.",
+            "A case built by a player is published only after an admin approves it. We can refuse to publish a case."
+          ]
+        ],
+        [
+          "Upgrades",
+          [
+            "You put in an NFT, BRPT or both. You see the prize, its model and its backdrop in advance.",
+            "The result is decided by the chance shown on the wheel.", "If an upgrade fails, you lose everything you put into it."
+          ]
+        ],
+        [
+          "Risk",
+          [
+            "Cases and upgrades have a built-in advantage for the service: on average, players get back less than they spend.",
+            "LootUp is not a way to earn money. Play only with what you can afford to lose. We don’t refund losses."
+          ]
+        ],
+        [
+          "NFTs, sales and the shop",
+          [
+            "An NFT here is a record inside LootUp, not a gift in your Telegram.",
+            "Prices come from Telegram Market and are updated about once an hour while people play. If a price changes after you have seen it, nothing is charged and you see the new one. In the shop we add 7% to the market price. Rare models and the Black and Onyx Black backdrops cost more than ordinary ones. Prices can go up or down.",
+            "When you sell an NFT, you get 90% of its shop price. Everywhere except the shop, an NFT is shown at exactly this selling price.",
+            "Sales and shop purchases are final."
+          ]
+        ],
+        [
+          "Withdrawals",
+          [
+            "A withdrawal is imitated. Nothing is sent to your Telegram, and you get no NFT, gift or money.",
+            "When you tap Withdraw, the prize is frozen: it can’t be sold or put into an upgrade.",
+            "An admin confirms the request or turns it down. After a confirmation the prize disappears from your profile for good. If it is turned down, the prize is back in your items.",
+            "The answer comes to your chat with the bot."
+          ]
+        ],
+        [
+          "Violations",
+          [
+            "Violations include several accounts, automation, using bugs in the app, someone else’s payment methods and misleading support.",
+            "We may then pause the account while we check, cancel anything gained unfairly, refuse a withdrawal or close the account.",
+            "If you disagree with a decision, message support within 14 days. We will review it again.",
+            "Found a bug? Tell support about it and don’t use it."
+          ]
+        ],
+        [
+          "Outages and liability",
+          [
+            "The app may have interruptions. We may change or switch off features.",
+            "If a case or an upgrade is cut off by an outage, we will finish it with the saved result or return your stake.",
+            "We may take back anything credited by mistake.", "We are not responsible for Telegram, the TON network or other outside services.",
+            "This agreement doesn’t take away rights that the law doesn’t allow us to limit."
+          ]
+        ],
+        [
+          "Disputes and changes",
+          [
+            "In any dispute, message support first. Include the date and what happened.",
+            "New versions are published here with a new date. We will announce important changes in the app.",
+            "The main text is in Russian. If the translation differs, the Russian text applies."
+          ]
+        ]
+      ],
+      "privacy": [
+        [
+          "What data we get",
+          [
+            "When you open the app, Telegram passes it your ID, name, username, photo, language and Premium status.",
+            "Your ID is your account. Your name, username and photo are for your profile, and your language is for the translation. Your Premium status isn’t used.",
+            "Telegram doesn’t give us your phone number, contacts or messages, and we don’t ask for them."
+          ]
+        ],
+        [
+          "What is stored",
+          [
+            "On our server: your Telegram ID, name, username and language, your balance and items, simulated top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.",
+            "The server keeps this data in an encrypted file in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.",
+            "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."
+          ]
+        ],
+        [
+          "Outside services",
+          [
+            "NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Telegram Market, or from GitHub, and the code for running inside Telegram from telegram.org.",
+            "The TON rate and the backup prices come from Baltic Assets, balticassets.eu, licence CC BY 4.0.",
+            "Our server runs at Render, render.com. The page itself is on GitHub Pages.", "These services see your IP address, like any website you open.",
+            "The app has no ads, counters or trackers. We don’t sell data."
+          ]
+        ],
+        [
+          "Payments",
+          [
+            "There are no real payments. Buying BRPT is imitated, so we get no payment data and no wallet is connected.",
+            "When you top up with an NFT, we only read its public link."
+          ]
+        ],
+        [
+          "Support",
+          [
+            "You write to support in our bot. Every request gets a number. Support sees your name, username, Telegram ID and everything you send.",
+            "The correspondence is kept in a private Telegram group of our admins. The server only passes the messages on.",
+            "When you press Start in the bot, your Telegram ID and language are added to the list of players who get our posts. The list is kept in the same group. Send /stop to the bot, and the posts end.",
+            "Don’t send passwords, login codes, seed phrases or card details. We never ask for them."
+          ]
+        ],
+        [
+          "What others see",
+          [
+            "If you came by a friend’s link, that friend sees your name and how much you have topped up.",
+            "If you build a case and it is approved, players see its name and what is inside.",
+            "Streamer mode hides your name, balance and other numbers only on your own screen, so viewers don’t see them."
+          ]
+        ],
+        [
+          "Cookies and your device",
+          [
+            "Your device saves only what the game needs: settings such as sound and language, and in the browser demo also the balance and items. There are no advertising cookies or trackers."
+          ]
+        ],
+        [
+          "Your rights",
+          [
+            "You can ask what data we have about you, correct it or have it deleted. Message support from the same Telegram account.",
+            "After that your balance and items are gone too. Clearing the app’s data on your device doesn’t delete the account.",
+            "You change your name, username and photo in Telegram settings.", "You can also contact the data protection authority in your country."
+          ]
+        ],
+        [
+          "Age and changes",
+          [
+            "The app is for adults only (18+). If we learn that a child uses it, we will close the account and delete the data.",
+            "New versions are published here with a new date."
+          ]
+        ]
+      ],
+      "tasks": [
+        [
+          "What tasks are",
+          [
+            "A task is a request from a partner: join a channel, start a bot or open a link. You get BRPT for doing it.",
+            "The channels, bots and sites in tasks belong to partners, who are responsible for their content.",
+            "Tasks are optional. Everything else in LootUp works without them."
+          ]
+        ],
+        [
+          "Safety",
+          [
+            "You never have to pay to get a reward.",
+            "If a task asks for money, a password, a Telegram login code, a seed phrase or a file install, don’t do it and message support."
+          ]
+        ],
+        ["Reward", ["You see the reward before you start.", "The same task pays only once."]],
+        [
+          "Checking",
+          [
+            "You get the reward once the partner or an automatic check confirms the task. A screenshot is not enough.",
+            "Checking can take time. If the task isn’t confirmed, there is no reward.",
+            "If a task wasn’t counted because of our mistake, message support. We will check and add the reward."
+          ]
+        ],
+        [
+          "After the task",
+          [
+            "If you unsubscribe later, you keep the reward.",
+            "It can be cancelled only if the partner rejects the task as invalid or the rules were broken."
+          ]
+        ],
+        [
+          "What is not allowed",
+          [
+            "Doing tasks from several accounts or with bots or scripts.", "Joining and leaving again to get a second reward.",
+            "For violations, the reward is taken back and the account may be limited under the agreement."
+          ]
+        ],
+        [
+          "Complaints and changes",
+          [
+            "A task can end or disappear at any time.", "To report a task, send support its name and a screenshot.",
+            "To check a task, the partner may get your Telegram ID. When tasks appear, the privacy policy will list the exact data."
+          ]
+        ]
+      ],
+      "fair": [
+        [
+          "The result comes first", "It is decided and saved before the animation starts. Skipping it or changing the speed doesn’t change the result."
+        ],
+        ["The wheel shows the exact chance", "If it says 50%, you win one upgrade out of two on average."],
+        [
+          "You know the prize",
+          "If you win, the NFT in your items has the model and backdrop shown before the upgrade. They may differ when you withdraw, if another player is already withdrawing that combination."
+        ],
+        [
+          "How to check a game",
+          "Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize."
+        ],
+        [
+          "Who decides the result",
+          "In Telegram our server does. You see the hash before the game, so the result can’t be changed afterwards, and the game has no setting for it, not for admins either. In the demo in a browser the result is decided on the device, and the presenter can set the next one in the Demo menu."
+        ]
+      ]
+    },
+    "ru": {
+      "agree": [
+        [
+          "О сервисе",
+          [
+            "LootUp это развлекательное мини-приложение в Telegram. Здесь можно открывать кейсы, делать апгрейд NFT, покупать и продавать NFT за BRPT, пополнять баланс и пробовать имитацию вывода.",
+            "Открывая приложение, вы принимаете это соглашение и политику конфиденциальности. Если вы не согласны, не пользуйтесь приложением.",
+            "Telegram не владеет LootUp, не проверяет его и не отвечает за него."
+          ]
+        ],
+        [
+          "Симулятор и cookies",
+          [
+            "LootUp это симулятор. Настоящих платежей нет: покупка BRPT за звёзды или TON только имитируется, деньги не списываются.",
+            "BRPT, звёзды, TON и NFT в приложении ненастоящие и не имеют ценности. Их нельзя обменять на деньги, настоящие звёзды или настоящие NFT, и после одобрения вывода ничего не отправляется.",
+            "Если в этом соглашении говорится об оплате, возврате или отправке NFT, всё это имитация.",
+            "Балансы и предметы могут быть сброшены в любой момент.",
+            "На вашем устройстве сохраняется только то, что нужно для игры, например звук и язык. Рекламных cookies и трекеров нет. Подробнее об этом сказано в политике конфиденциальности."
+          ]
+        ],
+        [
+          "BRPT",
+          [
+            "LootUp это игра и развлечение. Это не банк, не платёжная система, не обменный пункт, не инвестиционный продукт и не место работы. Участие в заданиях и акциях не создаёт трудовых или подрядных отношений.",
+            "BRPT это внутриигровая единица учёта. В BRPT показаны ваш баланс, награды и цены предметов.",
+            "BRPT это не деньги, не электронные деньги, не ценная бумага, не вклад, не криптовалюта и не цифровой финансовый актив. Они работают только внутри LootUp, передать их другому пользователю нельзя.",
+            "У BRPT нет установленной денежной стоимости вне LootUp. Курсы и цены, которые показывает игра, это внутренние расчётные значения, и мы можем их менять.",
+            "Обменять BRPT на деньги, криптовалюту или Telegram Stars нельзя. Их можно только потратить внутри игры, например на кейсы, апгрейды и виртуальные NFT.",
+            "Проценты на BRPT не начисляются, баланс не застрахован.",
+            "Баланс это запись на нашем сервере. Если экран показывает другое, действуют данные сервера. Последние операции видны в «Истории».",
+            "Бонусные BRPT это те, что вы получаете бесплатно: по промокоду, за друга, за открытия вашего кейса, в заданиях и акциях. Для них могут действовать дополнительные условия."
+          ]
+        ],
+        [
+          "Виртуальные призы",
+          [
+            "NFT и другие призы в LootUp это виртуальные предметы в вашем аккаунте. Они только похожи на подарки Telegram и не являются настоящими NFT.",
+            "Призы и BRPT нельзя продать, подарить или обменять за пределами LootUp, с другими игроками или с админами. Их можно использовать только внутри игры: в кейсах, апгрейдах и магазине, и там же приз можно продать за BRPT.",
+            "LootUp это фан-симулятор, он не связан с Telegram. Названия и изображения подарков принадлежат их владельцам."
+          ]
+        ],
+        [
+          "Кому можно играть",
+          [
+            "Только тем, кому исполнилось 18 лет. Если в вашей стране нужен больший возраст, действует он.",
+            "Проверьте, разрешены ли такие приложения там, где вы живёте. За соблюдение местных законов и уплату налогов отвечаете вы."
+          ]
+        ],
+        [
+          "Аккаунт",
+          [
+            "Аккаунт привязан к вашему Telegram, отдельного пароля нет.",
+            "У одного человека может быть только один аккаунт. Продавать его или передавать другим нельзя.",
+            "Боты, скрипты и любая другая автоматизация запрещены.",
+            "Мы никогда не просим код входа в Telegram, пароль, seed-фразу или ключи кошелька. Не сообщайте их никому."
+          ]
+        ],
+        [
+          "Баланс и пополнение",
+          [
+            "Баланс считается в BRPT, о них сказано в разделе «BRPT». Купить BRPT можно за Telegram Stars или TON, получить их можно и за NFT.",
+            "Курс и сколько BRPT вы получите, видно до оплаты. Одна звезда это один BRPT. Курс TON следует за рынком.",
+            "NFT оценивается по самой низкой рыночной цене его модели. Фон учитывается, только если это Black или Onyx Black: тогда вы получаете на 10% меньше самой низкой рыночной цены этого фона в коллекции.",
+            "BRPT за NFT приходят сразу. Сам NFT не попадает в ваши предметы и не возвращается.",
+            "Промокод прибавляет к пополнению 5%. Каждый код действует один раз на аккаунт.",
+            "Оплата в Stars проходит по правилам Telegram. Если платёж возвращён, зачисленные за него BRPT и бонус по промокоду списываются.",
+            "Передать баланс другому игроку или вывести его деньгами нельзя."
+          ]
+        ],
+        [
+          "Кейсы",
+          [
+            "Цена кейса и все призы видны до открытия. Цена списывается сразу.",
+            "Приз выбирается случайно. Самые дорогие призы обычно выпадают реже остальных.",
+            "Анимация только показывает уже выбранный приз. Её можно пропустить, результат не изменится.",
+            "Бесплатный кейс можно открывать раз в 7 дней. Он доступен тем, кто купил в сумме минимум 300 BRPT или добавил NFT.",
+            "Кейс, собранный игроком, публикуется только после проверки админом. Мы можем отказать в публикации."
+          ]
+        ],
+        [
+          "Апгрейд",
+          [
+            "Вы отдаёте NFT, BRPT или всё вместе. Приз, его модель и фон видны заранее.",
+            "Результат определяется по тому шансу, который показан на колесе.", "Если апгрейд не удался, вы теряете всё, что в него вложили."
+          ]
+        ],
+        [
+          "Риск",
+          [
+            "В кейсы и апгрейд заложено преимущество сервиса: в среднем игрок получает меньше, чем тратит.",
+            "LootUp не способ заработка. Играйте только на то, что готовы потерять. Проигранное мы не возвращаем."
+          ]
+        ],
+        [
+          "NFT, продажа и магазин",
+          [
+            "NFT здесь это запись внутри LootUp, а не подарок в вашем Telegram.",
+            "Цены берутся из Telegram Market и обновляются примерно раз в час, пока в игру играют. Если цена изменилась после того, как вы её увидели, ничего не списывается, и вы видите новую. В магазине мы прибавляем к цене рынка 7%. Редкие модели и фоны Black и Onyx Black стоят дороже обычных. Цены могут и вырасти, и упасть.",
+            "При продаже вы получаете 90% цены NFT в магазине. Везде, кроме магазина, показана именно эта цена продажи.",
+            "Продажа и покупка в магазине окончательны."
+          ]
+        ],
+        [
+          "Вывод",
+          [
+            "Вывод имитируется. В ваш Telegram ничего не отправляется, и вы не получаете ни NFT, ни подарка, ни денег.",
+            "Когда вы нажимаете «Вывести», приз замораживается: его нельзя продать или поставить в апгрейд.",
+            "Админ подтверждает заявку или отклоняет её. После подтверждения приз навсегда исчезает из профиля. Если заявка отклонена, приз возвращается в ваши предметы.",
+            "Ответ приходит в чат с ботом."
+          ]
+        ],
+        [
+          "Нарушения",
+          [
+            "Нарушения: несколько аккаунтов, автоматизация, использование ошибок приложения, чужие платёжные средства, обман поддержки.",
+            "За них мы можем приостановить аккаунт на время проверки, отменить полученное нечестно, отказать в выводе или закрыть аккаунт.",
+            "Если вы не согласны с решением, напишите в поддержку в течение 14 дней. Мы проверим его ещё раз.",
+            "Нашли ошибку? Сообщите о ней в поддержку и не пользуйтесь ей."
+          ]
+        ],
+        [
+          "Сбои и ответственность",
+          [
+            "Приложение может работать с перерывами. Мы можем менять и отключать его функции.",
+            "Если открытие или апгрейд прервались из-за сбоя, мы завершим их по сохранённому результату или вернём ставку.",
+            "Начисленное по ошибке мы можем списать.", "Мы не отвечаем за работу Telegram, сети TON и других сторонних сервисов.",
+            "Соглашение не отменяет прав, которые закон не разрешает ограничивать."
+          ]
+        ],
+        [
+          "Споры и изменения",
+          [
+            "По любому спору сначала напишите в поддержку. Укажите дату и что произошло.",
+            "Новая редакция публикуется здесь с новой датой. О важных изменениях мы сообщим в приложении.",
+            "Основной текст на русском. Если перевод с ним расходится, действует русский текст."
+          ]
+        ]
+      ],
+      "privacy": [
+        [
+          "Какие данные мы получаем",
+          [
+            "Когда вы открываете приложение, Telegram передаёт ему ваш ID, имя, ник, фото, язык и отметку о Premium.",
+            "По ID мы узнаём ваш аккаунт. Имя, ник и фото нужны для профиля, а язык для перевода. Отметку о Premium мы не используем.",
+            "Номер телефона, контакты и переписку Telegram нам не передаёт, и мы их не просим."
+          ]
+        ],
+        [
+          "Что хранится",
+          [
+            "На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, имитации пополнений, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.",
+            "Сервер хранит эти данные в зашифрованном файле в закрытой группе наших админов в Telegram. Сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.",
+            "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."
+          ]
+        ],
+        [
+          "Сторонние сервисы",
+          [
+            "Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Telegram Market, или с GitHub, а код для работы внутри Telegram с telegram.org.",
+            "Курс TON и запасные цены берутся у Baltic Assets, balticassets.eu, лицензия CC BY 4.0.",
+            "Наш сервер работает на Render, render.com. Сама страница лежит на GitHub Pages.",
+            "Эти сервисы видят ваш IP-адрес, как любой сайт, который вы открываете.",
+            "Рекламы, счётчиков и трекеров в приложении нет. Данные мы не продаём."
+          ]
+        ],
+        [
+          "Платежи",
+          [
+            "Настоящих платежей нет. Покупка BRPT имитируется, поэтому платёжных данных мы не получаем и кошелёк не подключается.",
+            "При пополнении через NFT мы читаем только его публичную ссылку."
+          ]
+        ],
+        [
+          "Поддержка",
+          [
+            "Вы пишете в поддержку в нашем боте. Каждое обращение получает номер. Поддержка видит ваше имя, ник, ID в Telegram и всё, что вы пришлёте.",
+            "Переписка хранится в закрытой группе наших админов в Telegram. Сервер только передаёт сообщения.",
+            "Когда вы нажимаете «Старт» в боте, ваш ID в Telegram и язык попадают в список игроков, которым приходят наши посты. Список хранится в той же группе. Чтобы посты не приходили, отправьте боту /stop.",
+            "Не присылайте пароли, коды входа, seed-фразы и данные карт. Мы их никогда не просим."
+          ]
+        ],
+        [
+          "Что видят другие",
+          [
+            "Если вы пришли по ссылке друга, он видит ваше имя и на сколько вы пополнили баланс.",
+            "Если вы собрали кейс и его одобрили, игроки видят его название и что внутри.",
+            "Режим стримера прячет ник, баланс и другие числа только на вашем экране, чтобы их не увидели зрители."
+          ]
+        ],
+        [
+          "Cookies и ваше устройство",
+          [
+            "На вашем устройстве сохраняется только то, что нужно для игры: настройки, например звук и язык, а в демо в браузере ещё баланс и предметы. Рекламных cookies и трекеров нет."
+          ]
+        ],
+        [
+          "Ваши права",
+          [
+            "Вы можете узнать, какие данные о вас есть, исправить их или попросить удалить. Напишите в поддержку с того же аккаунта Telegram.",
+            "Вместе с данными удаляются баланс и предметы. Если очистить данные приложения на устройстве, аккаунт останется.",
+            "Имя, ник и фото меняются в настройках Telegram.", "Вы также можете обратиться в орган по защите данных своей страны."
+          ]
+        ],
+        [
+          "Возраст и изменения",
+          [
+            "Приложение только для взрослых (18+). Если мы узнаем, что им пользуется ребёнок, мы закроем аккаунт и удалим данные.",
+            "Новая редакция публикуется здесь с новой датой."
+          ]
+        ]
+      ],
+      "tasks": [
+        [
+          "Что такое задания",
+          [
+            "Задание это просьба партнёра: подписаться на канал, запустить бота или открыть ссылку. За выполнение начисляются BRPT.",
+            "Каналы, боты и сайты в заданиях принадлежат партнёрам. Они сами отвечают за их содержание.",
+            "Выполнять задания необязательно. Всё остальное в LootUp работает и без них."
+          ]
+        ],
+        [
+          "Безопасность",
+          [
+            "За награду никогда не нужно платить.",
+            "Если задание просит деньги, пароль, код входа в Telegram, seed-фразу или установку файла, не выполняйте его и напишите в поддержку."
+          ]
+        ],
+        ["Награда", ["Размер награды виден до начала задания.", "За одно и то же задание награда даётся один раз."]],
+        [
+          "Проверка",
+          [
+            "Награда приходит, когда выполнение подтвердит партнёр или автоматическая проверка. Скриншота недостаточно.",
+            "Проверка может занять время. Если выполнение не подтвердилось, награды не будет.",
+            "Если задание не засчиталось из-за нашей ошибки, напишите в поддержку. Мы проверим и начислим награду."
+          ]
+        ],
+        [
+          "После выполнения",
+          [
+            "Если вы потом отписались, награда остаётся у вас.",
+            "Отменить её можно, только если партнёр признал выполнение недействительным или правила были нарушены."
+          ]
+        ],
+        [
+          "Что запрещено",
+          [
+            "Выполнять задания с нескольких аккаунтов, через ботов или скрипты.", "Подписываться и отписываться ради повторной награды.",
+            "За нарушения награда списывается, а аккаунт может быть ограничен по соглашению."
+          ]
+        ],
+        [
+          "Жалобы и изменения",
+          [
+            "Задание может закончиться или исчезнуть в любой момент.", "Чтобы пожаловаться, напишите в поддержку название задания и приложите скриншот.",
+            "Для проверки партнёр может получить ваш ID в Telegram. Когда задания появятся, точный список данных будет в политике конфиденциальности."
+          ]
+        ]
+      ],
+      "fair": [
+        ["Сначала результат", "Он определяется и сохраняется до начала анимации. Пропуск и скорость на него не влияют."],
+        ["Колесо показывает точный шанс", "Если там 50%, в среднем удаётся один апгрейд из двух."],
+        [
+          "Приз известен заранее",
+          "При удаче в ваши предметы попадёт NFT с той моделью и фоном, которые показаны перед апгрейдом. При выводе они могут отличаться, если эту комбинацию уже выводит другой игрок."
+        ],
+        [
+          "Как проверить игру",
+          "До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз."
+        ],
+        [
+          "Кто определяет результат",
+          "В Telegram это делает наш сервер. Хеш вы видите до игры, поэтому изменить результат после неё нельзя, и настройки для этого в игре нет ни у кого, в том числе у админов. В демо в браузере результат определяется на устройстве, а ведущий может задать следующий в меню «Демо»."
+        ]
+      ]
+    }
+  }
+}

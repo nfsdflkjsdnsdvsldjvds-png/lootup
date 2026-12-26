@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 
 from aiohttp import ClientSession, ClientTimeout, FormData
 
+from constants import BOT, SOURCE, TEXTS
 from game import COMMANDS, RANK, TEXT as ADMIN
 from posts import GAME, HELLO, POSTS, caption
 
@@ -51,69 +52,15 @@ def what_is_wrong(text):
 TOKEN = find_token(os.environ.get('BOT_TOKEN', ''))
 ADDRESS = os.environ.get('RENDER_EXTERNAL_URL', '').strip().rstrip('/')
 CASE = r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}'
-SAVE = 15                   # seconds between a change of the player list and its saving
-MANY, SPAN = 15, 300        # messages from one player in this many seconds
+SAVE = BOT['saveAfterSeconds']['postList']                   # seconds between a change of the player list and its saving
+MANY, SPAN = BOT['players']['messages'], BOT['players']['perSeconds']        # messages from one player in this many seconds
 MEDIA = ('photo', 'video', 'animation', 'audio', 'document', 'voice')      # can carry a caption
 
 CONTENT = ('text', 'sticker', 'video_note', 'location', 'contact') + MEDIA     # what an admin's answer can be
 
 # The commands of the admins as the bot's menu shows them
-HINT = {
-    'en': {'admin': 'My rights and commands', 'player': 'About a player: @name', 'stats': 'Players and games', 'give': 'Test BRPT: @name 500', 'block': 'Block a player: @name', 'unblock': 'Unblock a player: @name', 'admins': 'Who has rights', 'addadmin': 'Give rights: @name', 'removeadmin': 'Take rights away: @name', 'money': 'Test income and shares', 'split': 'Set shares: @a 50 @b 50', 'forget': 'Delete a player’s data: @name', 'gifts': 'All NFTs players have now'},
-    'ru': {'admin': 'Мои права и команды', 'player': 'Об игроке: @ник', 'stats': 'Игроки и игры', 'give': 'Тестовые BRPT: @ник 500', 'block': 'Заблокировать игрока: @ник', 'unblock': 'Разблокировать игрока: @ник', 'admins': 'У кого есть права', 'addadmin': 'Дать права: @ник', 'removeadmin': 'Забрать права: @ник', 'money': 'Тестовый доход и доли', 'split': 'Задать доли: @a 50 @b 50', 'forget': 'Удалить данные игрока: @ник', 'gifts': 'Все NFT, которые сейчас у игроков'}
-}
-TEXT = {
-    'en': {
-        'play': 'Play', 'off': 'Okay, no more posts. You can turn them on again with /start.',
-        'about': 'Open NFT cases, upgrade your NFTs and build your own cases. Every prize and its chance is shown in advance.\n\nSimulator: no real money or NFTs. 18+', 'short': 'NFT cases and upgrades with open chances. Simulator, 18+',
-        'c_start': 'Open LootUp', 'c_support': 'Ask support', 'c_stop': 'No more posts', 'c_terms': 'Terms',
-        'p_send': 'Send to all players ({n})', 'p_next': 'Another picture', 'p_none': 'Nobody has started the bot yet, so there is no one to send this to.', 'p_go': 'Sending to {n} players…', 'p_done': 'Sent to {a} players. Not delivered: {b}.', 'p_busy': 'A post is being sent right now.', 'p_wait': 'The player list isn’t loaded yet. Try again in a minute.', 'p_where': 'Send /post in the support group.',
-        'list': 'Players who get posts: {n}. The bot keeps the list in this file, please don’t delete it. {d}',
-        'ask': 'Write your question in this chat. You can add a screenshot. Support will answer here.\n\nNever send passwords, login codes or seed phrases. We don’t ask for them.',
-        'closed': 'Support isn’t available right now. Please try again later.',
-        'many': 'That’s a lot of messages. Please wait a few minutes.',
-        'opened': 'Your request #{n} is open. Everything you write here goes to support, and the answer comes to this chat.',
-        'case': 'Request #{n}: your case “{c}” is with support now. The answer will come here.',
-        'again': 'Your request #{n} is open again. Write here, support will answer in this chat.',
-        'end': 'Your request #{n} is closed. If you have another question, just write here.',
-        'from': 'Support, request #{n}', 'num': '#{n}',
-        'yes': 'Your case “{c}” is approved. Open it with the button below, and it is published.', 'open': 'Open my case',
-        'no': 'Your case “{c}” wasn’t approved. To find out why, write here.',
-        'check': 'Case to check: “{c}”', 'title': 'Case “{c}”', 'look': 'Look at the case', 'ok': 'Approve', 'reject': 'Reject', 'take': 'Remove from the profile', 'back': 'Give back', 'done': 'Approved ✓', 'end_it': 'Close the request',
-        'lost': 'Not delivered. The player has blocked the bot or has never started it.',
-        'who': 'I don’t know which player this is for. Write in the topic without Reply, or reply to a message that starts with #u.',
-        'told': 'Approved by {a}. The player got the link.', 'toldno': 'Rejected by {a}. The player got a message.', 'ended': 'Closed by {a}.',
-        'game': 'Case “{c}” was approved in the game by {a}.', 'nocase': 'Open the case and approve it there.',
-        'link': 'The player can’t be reached here. The link for the player:',
-        'admin': 'Your LootUp rights: {l}. Send /admin to see what you can do. Requests from players come to your support group, each one in its own topic.', 'admin_new': 'Your LootUp rights: {l}. One step is left: a group for requests.\n\n1. Create a private Telegram group and add the other admins.\n2. In the group settings turn on Topics.\n3. Tap the button below and choose this group.', 'add': 'Add the bot to the group',
-        'ready': 'Support works here now. Every request gets its own topic with a number.\n\nTo answer, write in the topic. A message that starts with // stays between the admins. To finish, tap “Close the request” or close the topic.\n\nTo send a picture post to all players, write /post.',
-        'topics': 'Turn on Topics in the settings of this group, then send /start@{b} here.', 'rights': 'Make me an admin of this group with the right “Manage topics”, then send /start@{b} here.'},
-    'ru': {
-        'play': 'Играть', 'off': 'Хорошо, постов больше не будет. Включить снова: /start.',
-        'about': 'Открывайте NFT-кейсы, улучшайте свои NFT и собирайте свои кейсы. Все призы и шансы видны заранее.\n\nСимулятор: без настоящих денег и NFT. 18+', 'short': 'NFT-кейсы и апгрейды с открытыми шансами. Симулятор, 18+',
-        'c_start': 'Открыть LootUp', 'c_support': 'Написать в поддержку', 'c_stop': 'Не присылать посты', 'c_terms': 'Условия',
-        'p_send': 'Отправить всем игрокам ({n})', 'p_next': 'Другая картинка', 'p_none': 'Бота ещё никто не запускал, отправлять некому.', 'p_go': 'Отправляю игрокам: {n}…', 'p_done': 'Отправлено игрокам: {a}. Не доставлено: {b}.', 'p_busy': 'Пост сейчас уже отправляется.', 'p_wait': 'Список игроков ещё не загружен. Попробуйте через минуту.', 'p_where': 'Отправьте /post в группе поддержки.',
-        'list': 'Игроков, которые получают посты: {n}. Бот хранит список в этом файле, не удаляйте его, пожалуйста. {d}',
-        'ask': 'Напишите свой вопрос в этот чат. Можно приложить скриншот. Поддержка ответит здесь.\n\nНикогда не присылайте пароли, коды входа и seed-фразы. Мы их не просим.',
-        'closed': 'Поддержка сейчас недоступна. Попробуйте позже.',
-        'many': 'Слишком много сообщений. Подождите несколько минут.',
-        'opened': 'Ваше обращение №{n} открыто. Всё, что вы напишете сюда, увидит поддержка. Ответ придёт в этот чат.',
-        'case': 'Обращение №{n}: ваш кейс «{c}» отправлен в поддержку. Ответ придёт сюда.',
-        'again': 'Ваше обращение №{n} снова открыто. Пишите сюда, поддержка ответит в этом чате.',
-        'end': 'Ваше обращение №{n} закрыто. Если появится другой вопрос, просто напишите сюда.',
-        'from': 'Поддержка, обращение №{n}', 'num': '№{n}',
-        'yes': 'Ваш кейс «{c}» одобрен. Откройте его кнопкой ниже, и он будет опубликован.', 'open': 'Открыть мой кейс',
-        'no': 'Ваш кейс «{c}» не одобрен. Чтобы узнать почему, напишите сюда.',
-        'check': 'Кейс на проверку: «{c}»', 'title': 'Кейс «{c}»', 'look': 'Посмотреть кейс', 'ok': 'Одобрить', 'reject': 'Отклонить', 'take': 'Убрать из профиля', 'back': 'Вернуть игроку', 'done': 'Одобрен ✓', 'end_it': 'Закрыть обращение',
-        'lost': 'Не доставлено. Игрок заблокировал бота или ни разу его не запускал.',
-        'who': 'Не понимаю, какому игроку это отправить. Напишите в теме без ответа на сообщение или ответьте на сообщение, которое начинается с #u.',
-        'told': 'Одобрено: {a}. Игрок получил ссылку.', 'toldno': 'Отклонено: {a}. Игрок получил сообщение.', 'ended': 'Закрыто: {a}.',
-        'game': 'Кейс «{c}» одобрен в игре: {a}.', 'nocase': 'Откройте кейс и одобрите его там.',
-        'link': 'Написать игроку отсюда нельзя. Ссылка для игрока:',
-        'admin': 'Ваши права в LootUp: {l}. Отправьте /admin, чтобы увидеть, что вы можете. Обращения игроков приходят в вашу группу поддержки, каждое в свою тему.', 'admin_new': 'Ваши права в LootUp: {l}. Остался один шаг: группа для обращений.\n\n1. Создайте закрытую группу в Telegram и добавьте других админов.\n2. В настройках группы включите «Темы».\n3. Нажмите кнопку ниже и выберите эту группу.', 'add': 'Добавить бота в группу',
-        'ready': 'Поддержка теперь работает здесь. Каждое обращение получает свою тему с номером.\n\nЧтобы ответить, пишите в теме. Сообщение, которое начинается с //, видят только админы. Чтобы закончить, нажмите «Закрыть обращение» или закройте тему.\n\nЧтобы отправить пост с картинкой всем игрокам, напишите /post.',
-        'topics': 'Включите «Темы» в настройках этой группы и отправьте сюда /start@{b}.', 'rights': 'Сделайте меня админом группы с правом «Управление темами» и отправьте сюда /start@{b}.'},
-}
+HINT = TEXTS['commands']
+TEXT = TEXTS['support']
 
 
 class Refused(Exception):
@@ -321,7 +268,7 @@ class Support:
         rows = buttons or [[{'text': post[1][lang][3], 'web_app': {'url': GAME}, 'style': 'danger'}]]
         text, name = caption(post, lang, stop), post[0]
         try:
-            m = await self.api('sendPhoto', chat_id=chat, photo=self.pics.get(name) or GAME + 'bot/' + name, caption=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
+            m = await self.api('sendPhoto', chat_id=chat, photo=self.pics.get(name) or GAME + 'assets/' + name, caption=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
             if m.get('photo'):
                 self.pics[name] = m['photo'][-1]['file_id']      # Telegram has the picture now, no need to fetch it again
         except Refused as e:
@@ -451,7 +398,7 @@ class Support:
 
     async def status(self):
         """For the owner: does support work, and is the group ready"""
-        out = {'support': self.state}
+        out = {'support': self.state, 'constants': SOURCE}
         if self.on:
             chat = self.group and await self.attempt('getChat', chat_id=self.group)
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'

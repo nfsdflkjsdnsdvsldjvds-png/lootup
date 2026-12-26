@@ -52,7 +52,7 @@ Check: https://lootup-market.onrender.com/bot must say `"support": "on"` and `"g
 
 How to work: write in a topic, and the player gets the answer. A message that starts with `//` stays between the admins. "Close the request" ends it, the next message from the player opens a new one.
 
-Admins: the Telegram account connected on /setup and the usernames in the line `ADMINS` of `server/server.py`. If an admin changes their username, change it there too.
+Admins: the Telegram account connected on /setup and the usernames in the line `admins` in `assets/data/bot.json`. If an admin changes their username, change it there too.
 
 Игроки пишут в @LootUpGame. Каждое обращение становится темой со своим номером в вашей закрытой группе, вся переписка остаётся в этой теме. Кейсы игроков приходят туда же с кнопками «Одобрить» и «Отклонить».
 
@@ -65,11 +65,11 @@ Admins: the Telegram account connected on /setup and the usernames in the line `
 
 Проверка: https://lootup-market.onrender.com/bot должен показать `"support": "on"` и `"group": "ready"`.
 
-Админы: аккаунт, подключённый на /setup, и юзернеймы в строке `ADMINS` файла `server/server.py`. Если админ сменит юзернейм, его нужно поменять и там.
+Админы: аккаунт, подключённый на /setup, и юзернеймы в строке `admins` файла `assets/data/bot.json`. Если админ сменит юзернейм, его нужно поменять и там.
 
 ## The bot's chat: Play button, pictures and posts / Чат бота: кнопка «Играть», картинки и посты
 
-The bot sets the Play button at the bottom left by itself and answers /start with a picture. To send a picture post to all players, write `/post` in the support group, choose a picture and tap "Send to all players". Players turn posts off with /stop. The list of players is in the file `lootup-players.json` in the group, don't delete it. Texts and pictures: `server/posts.py` and the folder `bot/`.
+The bot sets the Play button at the bottom left by itself and answers /start with a picture. To send a picture post to all players, write `/post` in the support group, choose a picture and tap "Send to all players". Players turn posts off with /stop. The list of players is in the file `lootup-players.json` in the group, don't delete it. Texts: `assets/data/posts.json`, pictures: the folder `assets/`.
 
 By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button → send the address of the game, then the text of the button.
 
@@ -79,9 +79,15 @@ By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button 
 
 Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
 
-- `core.js` holds the prices, prizes and chances. It is made from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
+- `core.js` holds the rules: how prizes and chances are counted. It is made from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
 - **Payments are test ones.** A top-up adds test BRPT (the unit of the game, 1 Star = 1 BRPT, TON at the market rate), an approved withdrawal sends nothing. There is no code for real payments.
 - The data are in `lootup-game.bin`, an encrypted file in the admins' Telegram group. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read. This is enough for testing. Before real players come, a database is needed.
+
+## Constants / Константы
+
+Prices, chances, cases, texts, limits and the list of first admins are in JSON files in `assets/data/`. The bot and the game load them when they start. What each file and key does: [assets/data/README.md](assets/data/README.md).
+
+Цены, шансы, кейсы, тексты, лимиты и список первых админов лежат в JSON-файлах в папке `assets/data/`. Бот и игра загружают их при запуске. Описание: [assets/data/README.md](assets/data/README.md).
 
 ## Admin rights
 

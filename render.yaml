@@ -9,10 +9,11 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: python server.py
     healthCheckPath: /health
-    autoDeployTrigger: commit      # only when something in server/ changes
+    autoDeployTrigger: commit      # only when the program or the constants change
     buildFilter:
       paths:
         - server/**
+        - assets/data/**
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.4
