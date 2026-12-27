@@ -49,7 +49,7 @@ async def main():
         if r.attributes and len(r.attributes) > 1:         # many at once: the cheapest offers of any of them
             group.append(len(r.attributes))
             rows = sorted((ton, m) for a in r.attributes for num, ton in offers.get(('Model', a.document_id), []) for m in [a.document_id])
-            return N(gifts=[t.StarGiftUnique(id=1, gift_id=BEAR, title='Toy Bear', slug=f'ToyBear-{n}', num=1, attributes=[models[m - 1]], availability_issued=1, availability_total=1, resell_amount=amounts(ton)) for n, (ton, m) in enumerate(rows[:r.limit])], count=len(rows), next_offset=None)
+            return N(gifts=[t.StarGiftUnique(id=1, gift_id=BEAR, title='Toy Bear', slug=f'ToyBear-{n}', num=1, attributes=[models[m - 1]], availability_issued=1, availability_total=1, resell_amount=amounts(ton)) for n, (ton, m) in enumerate(rows[int(r.offset or 0):][:r.limit])], count=len(rows), next_offset=str(int(r.offset or 0) + r.limit) if len(rows) > int(r.offset or 0) + r.limit else None)
         k = (type(r.attributes[0]).__name__[19:], getattr(r.attributes[0], 'document_id', getattr(r.attributes[0], 'backdrop_id', 0))) if r.attributes else ''
         rows, n = offers.get(k, offers['']), int(r.offset or 0)
         return N(gifts=[gift(num, ton) for num, ton in rows[n:n + r.limit]], count=len(rows), next_offset=str(n + r.limit) if len(rows) > n + r.limit else None)
@@ -94,6 +94,10 @@ async def main():
     offers.clear(); offers.update({'': [(50, 40)], ('Model', 1): [(i, 50) for i in range(40)], ('Model', 2): [(20, 500)], ('Model', 3): []})
     asked.clear()
     assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other', 'Unknown']) == {'frog': 45.0, "cat's eye": 450.0} and len(asked) == 3 and group == [3, 2], (asked, group)
+
+    # the cheapest offers of the group come without a price
+    offers[('Model', 2)] = [(i, 0) for i in range(35)] + [(20, 500)]
+    assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other']) == {'frog': 45.0, "cat's eye": 450.0}
 
     # the hourly look
     offers.clear(); offers[''] = [(50, 40)]

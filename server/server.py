@@ -275,17 +275,22 @@ class Market:
         word, make = {'m': (t.StarGiftAttributeModel, t.StarGiftAttributeIdModel), 'b': (t.StarGiftAttributeBackdrop, t.StarGiftAttributeIdBackdrop), 's': (t.StarGiftAttributePattern, t.StarGiftAttributeIdPattern)}[kind]
         all_, kept, out = (await self.names(gift_id))[kind], await self.kept(), {}
         left = {plain(n): all_[plain(n)] for n in names if plain(n) in all_}
+        offset, empty = '', 0
         while left:
-            r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=30, sort_by_price=True, attributes=[make(i) for i in left.values()]))
+            r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset=offset, limit=30, sort_by_price=True, attributes=[make(i) for i in left.values()]))
             new = {}
             for g in r.gifts:
                 name = next((plain(a.name) for a in getattr(g, 'attributes', None) or [] if isinstance(a, word)), '')
                 if name in left and (p := self.ton(g)) > 0:
                     new[name] = min(new.get(name, 1e18), p * kept)
-            if not new:
-                break
-            out.update(new)
-            left = {n: i for n, i in left.items() if n not in new}
+            if new:
+                out.update(new)
+                left = {n: i for n, i in left.items() if n not in new}
+                offset, empty = '', 0
+            else:                                         # the cheapest ones may come without a price we can read, then the next ones count
+                offset, empty = r.next_offset, empty + 1
+                if not offset or empty > 5:
+                    break
             if left:
                 await asyncio.sleep(self.rest)
         return out
