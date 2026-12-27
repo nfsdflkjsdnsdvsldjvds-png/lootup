@@ -11,32 +11,32 @@ const meId = () => S.me;
 const D = window.LOOTUP_DATA;
 // A typing mistake in those files must not turn into wrong prices or chances: then neither the page nor the server starts
 (function check() {
-  const { settings: s, gifts: g, prices: p, cases: c } = D, bad = (where, what) => { throw new Error(`assets/data/${where}: ${what}`); };
-  const at = (o, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], o);
-  const num = (o, file, path, lo, hi, whole) => { const v = at(o, path); if (typeof v !== 'number' || !(v >= lo && v <= hi) || whole && !Number.isInteger(v)) bad(file, `${path} must be a${whole ? ' whole' : ''} number from ${lo} to ${hi}, now it is ${JSON.stringify(v)}`); return v; };
-  const S = (...a) => num(s, 'settings.json', ...a), list = (o, file, path, ok, what) => { const v = at(o, path); if (!Array.isArray(v) || !v.length || !v.every(ok)) bad(file, `${path} must be a list of ${what}`); return v; };
-  const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
-  S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('prices.blackCut', 0, .9); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true);
-  for (const k of ['stars', 'ton']) { const l = at(s, 'topUp.limits.' + k); if (!Array.isArray(l) || !(l[0] > 0 && l[1] > l[0])) bad('settings.json', `topUp.limits.${k} must be [smallest, largest]`); }
-  S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
-  for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
-  S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
-  if (Math.abs(s.freeCase.brpt.reduce((n, x) => n + x[1], s.freeCase.nftChance) - 100) > 1e-6) bad('settings.json', 'the chances of freeCase must add up to 100');
-  S('upgrade.rate', .1, .99); S('upgrade.fade', 0, .9); S('upgrade.maxChance', 1, 95); S('upgrade.minChance', .001, 1); S('upgrade.maxNfts', 1, 50, true); list(s, 'settings.json', 'upgrade.quickButtons', plus, 'six numbers above 0'); list(s, 'settings.json', 'upgrade.multipliers', plus, 'two numbers above 0');
-  if (s.upgrade.quickButtons.length !== 6 || s.upgrade.multipliers.length !== 2) bad('settings.json', 'upgrade.quickButtons needs six numbers and upgrade.multipliers two');
-  list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, BRPT], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
-  if (!s.levels.some(x => x[0] === S('ownCases.fromLevel', 1, 1e6))) bad('settings.json', 'ownCases.fromLevel must be one of the levels');
-  list(s, 'settings.json', 'ownCases.nfts', plus, 'two numbers'); if (s.ownCases.nfts.length !== 2 || s.ownCases.nfts[0] > s.ownCases.nfts[1]) bad('settings.json', 'ownCases.nfts must be [fewest, most]');
-  S('ownCases.perPlayer', 1, 100, true); S('rewards.friend', 0, .5); S('rewards.author', 0, .1); S('withdrawals.maxNfts', 1, 50, true); S('withdrawals.maxWaiting', 1, 50, true); S('history', 10, 500, true); S('times.upgrade.normal', 500, 60000); S('times.upgrade.fast', 500, 60000); S('times.case', 1500, 60000); S('casesShown', 1, 200, true); S('demo.balance', 0, 1e9, true);
-  num(p, 'prices.json', 'coinUsd', .001, 1e5); if (!p.stars || !Object.values(p.stars).every(plus)) bad('prices.json', 'stars must be prices above 0');
-  list(g, 'gifts.json', 'collections', x => Array.isArray(x) && typeof x[0] === 'string' && plus(x[2]), '[name, how many exist, price, older price]'); for (const k of ['backdrops', 'black']) list(g, 'gifts.json', k, x => Array.isArray(x) && x.length === 3 && x.every(y => typeof y === 'string'), '[name, color, color]');
-  const ids = new Set(g.collections.map(x => x[0].toLowerCase().replace(/[^a-z]/g, ''))), known = (id, where) => { if (!ids.has(id)) bad(where, `there is no gift "${id}" in gifts.json`); };
-  for (const id of ids) if (!Array.isArray(g.models && g.models[id]) || !g.models[id].length) bad('gifts.json', `models of "${id}" are missing`);
-  g.rareModels.forEach(x => { known(x[0], 'gifts.json, rareModels'); if (!plus(x[2])) bad('gifts.json', 'rareModels: the third value is a price multiple'); }); Object.keys(p.stars).forEach(id => known(id, 'prices.json'));
-  s.demo.gifts.forEach(x => known(x.id, 'settings.json, demo'));
-  const all = [c.free, ...c.cases, ...c.single, ...c.cheap], seen = new Set();
-  for (const x of all) { const id = x.id || x.face; if (seen.has(id)) bad('cases.json', `"${id}" is there twice`); seen.add(id); if (!c.colors[x.box] || !c.glow[x.box]) bad('cases.json', `"${id}": there is no trunk "${x.box}"`); if (!x.en || !x.ru) bad('cases.json', `"${id}" needs a name in en and ru`); if (x.face) known(x.face, `cases.json, "${id}"`); (x.cheap || []).forEach(i => known(i, `cases.json, "${id}"`)); (x.mono || []).forEach(m => { if (!plus(m[1]) || m[0] && m[0][0] === '*' && !g.black.some(b => '*' + b[0] === m[0])) bad('cases.json', `"${id}": check ${JSON.stringify(m)}`); }); if (x !== c.free && !plus(x.price)) bad('cases.json', `"${id}" needs a price`); }
-  for (const id in c.themes) { if (!seen.has(id)) bad('cases.json', `the theme "${id}" has no case`); c.themes[id].list.forEach(x => { if (x[0]) known(x[0], `cases.json, theme "${id}"`); if (!plus(x[2])) bad('cases.json', `theme "${id}": the third value is a price multiple`); }); }
+    const { settings: s, gifts: g, prices: p, cases: c } = D, bad = (where, what) => { throw new Error(`assets/data/${where}: ${what}`); };
+    const at = (o, path) => path.split('.').reduce((x, k) => x == null ? x : x[k], o);
+    const num = (o, file, path, lo, hi, whole) => { const v = at(o, path); if (typeof v !== 'number' || !(v >= lo && v <= hi) || whole && !Number.isInteger(v)) bad(file, `${path} must be a${whole ? ' whole' : ''} number from ${lo} to ${hi}, now it is ${JSON.stringify(v)}`); return v; };
+    const S = (...a) => num(s, 'settings.json', ...a), list = (o, file, path, ok, what) => { const v = at(o, path); if (!Array.isArray(v) || !v.length || !v.every(ok)) bad(file, `${path} must be a list of ${what}`); return v; };
+    const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
+    S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true);
+    { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
+    S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
+    for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
+    S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
+    if (Math.abs(s.freeCase.brpt.reduce((n, x) => n + x[1], s.freeCase.nftChance) - 100) > 1e-6) bad('settings.json', 'the chances of freeCase must add up to 100');
+    S('upgrade.rate', .1, .99); S('upgrade.fade', 0, .9); S('upgrade.maxChance', 1, 95); S('upgrade.minChance', .001, 1); S('upgrade.maxNfts', 1, 50, true); list(s, 'settings.json', 'upgrade.quickButtons', plus, 'six numbers above 0'); list(s, 'settings.json', 'upgrade.multipliers', plus, 'two numbers above 0');
+    if (s.upgrade.quickButtons.length !== 6 || s.upgrade.multipliers.length !== 2) bad('settings.json', 'upgrade.quickButtons needs six numbers and upgrade.multipliers two');
+    list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, BRPT], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
+    if (!s.levels.some(x => x[0] === S('ownCases.fromLevel', 1, 1e6))) bad('settings.json', 'ownCases.fromLevel must be one of the levels');
+    list(s, 'settings.json', 'ownCases.nfts', plus, 'two numbers'); if (s.ownCases.nfts.length !== 2 || s.ownCases.nfts[0] > s.ownCases.nfts[1]) bad('settings.json', 'ownCases.nfts must be [fewest, most]');
+    S('ownCases.perPlayer', 1, 100, true); S('rewards.friend', 0, .5); S('rewards.author', 0, .1); S('withdrawals.maxNfts', 1, 50, true); S('withdrawals.maxWaiting', 1, 50, true); S('history', 10, 500, true); S('times.upgrade.normal', 500, 60000); S('times.upgrade.fast', 500, 60000); S('times.case', 1500, 60000); S('casesShown', 1, 200, true); S('demo.balance', 0, 1e9, true);
+    num(p, 'prices.json', 'coinUsd', .001, 1e5); if (!p.stars || !Object.values(p.stars).every(plus)) bad('prices.json', 'stars must be prices above 0');
+    list(g, 'gifts.json', 'collections', x => Array.isArray(x) && typeof x[0] === 'string' && plus(x[2]), '[name, how many exist, price, older price]'); for (const k of ['backdrops', 'black']) list(g, 'gifts.json', k, x => Array.isArray(x) && x.length === 3 && x.every(y => typeof y === 'string'), '[name, color, color]');
+    const ids = new Set(g.collections.map(x => x[0].toLowerCase().replace(/[^a-z]/g, ''))), known = (id, where) => { if (!ids.has(id)) bad(where, `there is no gift "${id}" in gifts.json`); };
+    for (const id of ids) if (!Array.isArray(g.models && g.models[id]) || !g.models[id].length) bad('gifts.json', `models of "${id}" are missing`);
+    g.rareModels.forEach(x => { known(x[0], 'gifts.json, rareModels'); if (!plus(x[2])) bad('gifts.json', 'rareModels: the third value is a price multiple'); }); Object.keys(p.stars).forEach(id => known(id, 'prices.json'));
+    s.demo.gifts.forEach(x => known(x.id, 'settings.json, demo'));
+    const all = [c.free, ...c.cases, ...c.single, ...c.cheap], seen = new Set();
+    for (const x of all) { const id = x.id || x.face; if (seen.has(id)) bad('cases.json', `"${id}" is there twice`); seen.add(id); if (!c.colors[x.box] || !c.glow[x.box]) bad('cases.json', `"${id}": there is no trunk "${x.box}"`); if (!x.en || !x.ru) bad('cases.json', `"${id}" needs a name in en and ru`); if (x.face) known(x.face, `cases.json, "${id}"`); (x.cheap || []).forEach(i => known(i, `cases.json, "${id}"`)); (x.mono || []).forEach(m => { if (!plus(m[1]) || m[0] && m[0][0] === '*' && !g.black.some(b => '*' + b[0] === m[0])) bad('cases.json', `"${id}": check ${JSON.stringify(m)}`); }); if (x !== c.free && !plus(x.price)) bad('cases.json', `"${id}" needs a price`); }
+    for (const id in c.themes) { if (!seen.has(id)) bad('cases.json', `the theme "${id}" has no case`); c.themes[id].list.forEach(x => { if (x[0]) known(x[0], `cases.json, theme "${id}"`); if (!plus(x[2])) bad('cases.json', `theme "${id}": the third value is a price multiple`); }); }
 })();
 const NFTS = D.gifts.collections;
 // Snapshot of 24 Dec 2026, replaced by the live file below when it loads
@@ -54,37 +54,37 @@ const GIFTS = {};
 for (const [nm, sup, gram, old] of NFTS) GIFTS[nm.toLowerCase().replace(/[^a-z]/g, '')] = { en: nm, ru: nm, sup, gram, old, v: 0 };
 // Prices of the open list turned into Telegram Market prices. A collection the market has not answered for yet moves by the same share as the others
 function useMarket(live, none) {
-  const inGram = v => v * STAR_USD / MARKET.usd, moves = [];
-  for (const id in GIFTS) { const g = GIFTS[id]; g.list = g.list || g.gram; if (live[id] > 0) moves.push(inGram(live[id]) / g.list); }
-  const mid = moves.length > 19 ? moves.sort((a, b) => a - b)[moves.length >> 1] : 1;
-  for (const id in GIFTS) { const g = GIFTS[id]; g.gram = live[id] > 0 ? inGram(live[id]) : g.list * mid; g.none = (none || []).includes(id); }   // a price in Stars stays exactly that many Stars
+    const inGram = v => v * STAR_USD / MARKET.usd, moves = [];
+    for (const id in GIFTS) { const g = GIFTS[id]; g.list = g.list || g.gram; if (live[id] > 0) moves.push(inGram(live[id]) / g.list); }
+    const mid = moves.length > 19 ? moves.sort((a, b) => a - b)[moves.length >> 1] : 1;
+    for (const id in GIFTS) { const g = GIFTS[id]; g.gram = live[id] > 0 ? inGram(live[id]) : g.list * mid; g.none = (none || []).includes(id); }   // a price in Stars stays exactly that many Stars
 }
 useMarket(MARKET_SEEN.stars);
 let ORDER = [];
 function reprice() {
-  for (const id in GIFTS) { const g = GIFTS[id]; g.full = Math.max(1, Math.round(g.gram * MARKET.usd / STAR_USD * (1 + MARKUP))); g.v = saleOf(g.full); }
-  ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
-  // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
-  const k = MARKET.usd / D.settings.cases.pricedAt.coinUsd * D.settings.cases.pricedAt.starUsd / STAR_USD * SELL_RATE, taken = [];
-  for (const c of CASES) if (c.price && !c.mono && !c.cheap && !THEMES[c.id]) {
-    c.base = c.base || c.price;
-    const want = c.base * k * TOP_X, V = id => GIFTS[id].v;
-    if (c.top) c.best = { id: c.face, v: worth(c.face, c.top[1]), p: 0, k: c.top[1], lk: [c.top[0], hashOf(c.id) % ORDINARY] };
-    else {
-      const free = ORDER.filter(id => !NO_ART.includes(id) && !taken.includes(V(id)) && Math.abs(V(id) / want - 1) < .15), id = near(free.length ? free : ORDER, want);
-      taken.push(V(id)); c.best = { id, v: V(id), p: 0 };
+    for (const id in GIFTS) { const g = GIFTS[id]; g.full = Math.max(1, Math.round(g.gram * MARKET.usd / STAR_USD * (1 + MARKUP))); g.v = saleOf(g.full); }
+    ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
+    // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
+    const k = MARKET.usd / D.settings.cases.pricedAt.coinUsd * D.settings.cases.pricedAt.starUsd / STAR_USD * SELL_RATE, taken = [];
+    for (const c of CASES) if (c.price && !c.mono && !c.cheap && !THEMES[c.id]) {
+        c.base = c.base || c.price;
+        const want = c.base * k * TOP_X, V = id => GIFTS[id].v;
+        if (c.top) c.best = { id: c.face, v: worth(c.face, c.top[1]), p: 0, k: c.top[1], lk: [c.top[0], hashOf(c.id) % ORDINARY] };
+        else {
+            const free = ORDER.filter(id => !NO_ART.includes(id) && !taken.includes(V(id)) && Math.abs(V(id) / want - 1) < .15), id = near(free.length ? free : ORDER, want);
+            taken.push(V(id)); c.best = { id, v: V(id), p: 0 };
+        }
+        c.price = quarter(c.best.v);
     }
-    c.price = quarter(c.best.v);
-  }
-  for (const c of CASES) {
-    // An NFT that nobody sells on Telegram Market now is never a prize, and a case with it on the front waits until it is on sale again
-    if (c.mono) { monoPrizes(c); if (GIFTS[c.face].none) c.off = true; continue; }
-    if (c.cheap) { cheapPrizes(c); continue; }
-    if (THEMES[c.id]) { themePrizes(c); continue; }
-    if (c.price) { c.prizes = ladder(c); if (GIFTS[c.face].none) c.off = true; continue; }
-    c.face = ORDER[0];
-    c.prizes = [{ id: c.face, v: GIFTS[c.face].v, p: DAILY_NFT }].concat(DAILY_STARS.map(([v, p]) => ({ id: null, v, p })));
-  }
+    for (const c of CASES) {
+        // An NFT that nobody sells on Telegram Market now is never a prize, and a case with it on the front waits until it is on sale again
+        if (c.mono) { monoPrizes(c); if (GIFTS[c.face].none) c.off = true; continue; }
+        if (c.cheap) { cheapPrizes(c); continue; }
+        if (THEMES[c.id]) { themePrizes(c); continue; }
+        if (c.price) { c.prizes = ladder(c); if (GIFTS[c.face].none) c.off = true; continue; }
+        c.face = ORDER[0];
+        c.prizes = [{ id: c.face, v: GIFTS[c.face].v, p: DAILY_NFT }].concat(DAILY_STARS.map(([v, p]) => ({ id: null, v, p })));
+    }
 }
 // The price of a gift in a certain model or on a certain backdrop
 const worth = (id, k = 1) => saleOf(Math.round(GIFTS[id].full * k));
@@ -93,24 +93,24 @@ const near = (list, v) => list.reduce((a, id) => !a || Math.abs(Math.log(GIFTS[i
 // Rounded down, so the best prize is never less than four prices
 const quarter = v => { const x = v / TOP_X, step = x < 2000 ? 10 : x < 10000 ? 50 : 100; return Math.max(step, Math.floor(x / step) * step); };
 function monoPrizes(c) {
-  const plainModel = c.mono.filter(m => m[0] && m[0][0] !== '*').sort((a, b) => a[1] - b[1])[0][0];
-  c.price = quarter(worth(c.face, Math.max(...c.mono.map(m => m[0] ? m[1] : 0))));
-  c.prizes = c.mono.map(([m, k]) => {
-    if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
-    const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
-    return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [plainModel, dark], dark: dark >= 0 };
-  }).sort((a, b) => b.v - a.v);
-  setOdds(c);
-  c.flk = c.prizes[0].lk;
+    const plainModel = c.mono.filter(m => m[0] && m[0][0] !== '*').sort((a, b) => a[1] - b[1])[0][0];
+    c.price = quarter(worth(c.face, Math.max(...c.mono.map(m => m[0] ? m[1] : 0))));
+    c.prizes = c.mono.map(([m, k]) => {
+        if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
+        const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
+        return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [plainModel, dark], dark: dark >= 0 };
+    }).sort((a, b) => b.v - a.v);
+    setOdds(c);
+    c.flk = c.prizes[0].lk;
 }
 function cheapPrizes(c) {
-  const sold = c.cheap.filter(id => !GIFTS[id].none), dear = Math.max(...(sold.length ? sold : c.cheap).map(id => GIFTS[id].v));
-  c.base = c.base || c.price;
-  c.price = Math.min(c.base, Math.max(5, Math.floor(dear / TOP_X / 5) * 5));
-  c.prizes = (sold.length ? sold : c.cheap).map(id => ({ id, v: GIFTS[id].v, p: 0 })).concat(CHEAP_STARS.map(k => ({ id: null, v: Math.max(1, Math.round(c.price * k)), p: 0 }))).sort((a, b) => b.v - a.v);
-  c.face = (c.prizes.find(x => x.id && !NO_ART.includes(x.id)) || c.prizes[0]).id;
-  setOdds(c);
-  if (c.prizes[0].v < c.price * TOP_X || !sold.length) c.off = true;
+    const sold = c.cheap.filter(id => !GIFTS[id].none), dear = Math.max(...(sold.length ? sold : c.cheap).map(id => GIFTS[id].v));
+    c.base = c.base || c.price;
+    c.price = Math.min(c.base, Math.max(5, Math.floor(dear / TOP_X / 5) * 5));
+    c.prizes = (sold.length ? sold : c.cheap).map(id => ({ id, v: GIFTS[id].v, p: 0 })).concat(CHEAP_STARS.map(k => ({ id: null, v: Math.max(1, Math.round(c.price * k)), p: 0 }))).sort((a, b) => b.v - a.v);
+    c.face = (c.prizes.find(x => x.id && !NO_ART.includes(x.id)) || c.prizes[0]).id;
+    setOdds(c);
+    if (c.prizes[0].v < c.price * TOP_X || !sold.length) c.off = true;
 }
 // Upgrades also offer rare models at their real prices, so there is a fitting prize for every stake and no holes between two NFTs
 const RARE = D.gifts.rareModels;
@@ -120,11 +120,11 @@ const aimOf = key => AIMS.find(a => a.key === key);
 // The exact model and backdrop a win pays out
 const aimLook = a => a.m ? [a.m, hash(a.key + today() + S.stats.ups) % ORDINARY] : offer(a.id);
 function themePrizes(c) {
-  const all = THEMES[c.id].list, sold = all.filter(x => !x[0] || !GIFTS[x[0]].none), few = sold.filter(x => x[0]).length < 4, list = few ? all : sold, V = x => worth(x[0], x[2]);
-  c.price = quarter(Math.max(...list.filter(x => x[0]).map(V)));
-  c.prizes = list.map(x => !x[0] ? { id: null, v: Math.round(c.price * x[2]), p: 0 } : x[1] ? { id: x[0], v: V(x), p: 0, k: x[2], lk: [x[1], hashOf(x[1] + c.id) % ORDINARY] } : { id: x[0], v: V(x), p: 0 }).sort((a, b) => b.v - a.v);
-  setOdds(c);
-  if (few || GIFTS[c.face].none) c.off = true;
+    const all = THEMES[c.id].list, sold = all.filter(x => !x[0] || !GIFTS[x[0]].none), few = sold.filter(x => x[0]).length < 4, list = few ? all : sold, V = x => worth(x[0], x[2]);
+    c.price = quarter(Math.max(...list.filter(x => x[0]).map(V)));
+    c.prizes = list.map(x => !x[0] ? { id: null, v: Math.round(c.price * x[2]), p: 0 } : x[1] ? { id: x[0], v: V(x), p: 0, k: x[2], lk: [x[1], hashOf(x[1] + c.id) % ORDINARY] } : { id: x[0], v: V(x), p: 0 }).sort((a, b) => b.v - a.v);
+    setOdds(c);
+    if (few || GIFTS[c.face].none) c.off = true;
 }
 // NFT pictures: a public set of drawings, a second server as backup, then a plain tile with the name
 const ART = 'https://api.changes.tg/';
@@ -153,57 +153,57 @@ const STARS_AT = D.settings.cases.brptSteps;   // the only steps that may pay pl
 const NFT_ONLY = D.settings.cases.nftOnlyFrom;
 // Splits total between the weights in tenths of a percent, so the sum is exact
 function share(weights, total) {
-  const sum = weights.reduce((a, b) => a + b, 0), out = weights.map(w => Math.max(1, Math.round(w / sum * total * 10)));
-  out[out.indexOf(Math.max(...out))] += Math.round(total * 10) - out.reduce((a, b) => a + b, 0);
-  return out.map(x => x / 10);
+    const sum = weights.reduce((a, b) => a + b, 0), out = weights.map(w => Math.max(1, Math.round(w / sum * total * 10)));
+    out[out.indexOf(Math.max(...out))] += Math.round(total * 10) - out.reduce((a, b) => a + b, 0);
+    return out.map(x => x / 10);
 }
 // Finds the chances of a case: first how steeply the winning side falls, then how steeply the losing side does, until the case returns what RETURN says
 function setOdds(c) {
-  const up = c.prizes.filter(x => x.v > c.price).sort((a, b) => a.v - b.v), down = c.prizes.filter(x => x.v <= c.price).sort((a, b) => b.v - a.v);
-  const sumOf = (list, p) => list.reduce((n, x, i) => n + x.v / c.price * p[i], 0), lossAt = q => share(down.map((_, i) => Math.pow(q, i)), 100 - PAYBACK);
-  const winAt = s => share(up.map((_, i) => i === up.length - 1 ? TOP_ODDS * Math.pow(.6, s - 1) : Math.pow(WIN_ODDS[i] || .3, s)), PAYBACK), goal = RETURN * 100;
-  const hi = sumOf(down, lossAt(1.02)), lo = sumOf(down, lossAt(2.4));
-  let s = 1, win = winAt(1);
-  for (let i = 0; i < 80; i++) { const need = goal - sumOf(up, win); if (need < lo) s += .05; else if (need > hi) s -= .02; else break; if (s < .2) break; win = winAt(s); }
-  let a = 1, b = 6, need = goal - sumOf(up, win);
-  for (let i = 0; i < 40; i++) { const q = (a + b) / 2; sumOf(down, down.map((_, k) => Math.pow(q, k)).map((w, _, all) => w / all.reduce((x, y) => x + y, 0) * (100 - PAYBACK))) > need ? a = q : b = q; }
-  const loss = lossAt(a);
-  up.forEach((x, i) => { x.p = win[i]; }); down.forEach((x, i) => { x.p = loss[i]; });
-  // Tenths of a percent are coarse, so the last crumbs move between two losing prizes. A dearer prize never gets more often than a cheaper one
-  const back = () => c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price;
-  for (let step = 0; step < 60; step++) {
-    const off = back() - goal; let pick = null, least = Math.abs(off) - .002;
-    for (let i = 0; i < down.length; i++) for (let k = 0; k < down.length; k++) if (i !== k) {   // .1% goes from i to k
-      const p = down.map((x, n) => Math.round(x.p * 10) + (n === k) - (n === i)), rest = Math.abs(off + (down[k].v - down[i].v) / c.price * .1);
-      if (rest < least && p.every((x, n) => x >= 1 && (!n || x >= p[n - 1]))) { least = rest; pick = p; }
+    const up = c.prizes.filter(x => x.v > c.price).sort((a, b) => a.v - b.v), down = c.prizes.filter(x => x.v <= c.price).sort((a, b) => b.v - a.v);
+    const sumOf = (list, p) => list.reduce((n, x, i) => n + x.v / c.price * p[i], 0), lossAt = q => share(down.map((_, i) => Math.pow(q, i)), 100 - PAYBACK);
+    const winAt = s => share(up.map((_, i) => i === up.length - 1 ? TOP_ODDS * Math.pow(.6, s - 1) : Math.pow(WIN_ODDS[i] || .3, s)), PAYBACK), goal = RETURN * 100;
+    const hi = sumOf(down, lossAt(1.02)), lo = sumOf(down, lossAt(2.4));
+    let s = 1, win = winAt(1);
+    for (let i = 0; i < 80; i++) { const need = goal - sumOf(up, win); if (need < lo) s += .05; else if (need > hi) s -= .02; else break; if (s < .2) break; win = winAt(s); }
+    let a = 1, b = 6, need = goal - sumOf(up, win);
+    for (let i = 0; i < 40; i++) { const q = (a + b) / 2; sumOf(down, down.map((_, k) => Math.pow(q, k)).map((w, _, all) => w / all.reduce((x, y) => x + y, 0) * (100 - PAYBACK))) > need ? a = q : b = q; }
+    const loss = lossAt(a);
+    up.forEach((x, i) => { x.p = win[i]; }); down.forEach((x, i) => { x.p = loss[i]; });
+    // Tenths of a percent are coarse, so the last crumbs move between two losing prizes. A dearer prize never gets more often than a cheaper one
+    const back = () => c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price;
+    for (let step = 0; step < 60; step++) {
+        const off = back() - goal; let pick = null, least = Math.abs(off) - .002;
+        for (let i = 0; i < down.length; i++) for (let k = 0; k < down.length; k++) if (i !== k) {   // .1% goes from i to k
+            const p = down.map((x, n) => Math.round(x.p * 10) + (n === k) - (n === i)), rest = Math.abs(off + (down[k].v - down[i].v) / c.price * .1);
+            if (rest < least && p.every((x, n) => x >= 1 && (!n || x >= p[n - 1]))) { least = rest; pick = p; }
+        }
+        if (!pick) break;
+        down.forEach((x, n) => { x.p = pick[n] / 10; });
     }
-    if (!pick) break;
-    down.forEach((x, n) => { x.p = pick[n] / 10; });
-  }
-  c.off = back() > MAX_RETURN * 100;   // if the market ever moves so far that a case would pay out too much, it is hidden until prices settle
+    c.off = back() > MAX_RETURN * 100;   // if the market ever moves so far that a case would pay out too much, it is hidden until prices settle
 }
 // Every prize is the NFT whose price is closest to its step. With coins on, a low step that no NFT fits pays plain Stars
 function steps(c, coins) {
-  const V = id => GIFTS[id].v, end = c.best.v, marks = LOSS_AT.slice().reverse().concat(WIN_AT).map(m => c.price * m);
-  const f = c.best.id === c.face && !c.best.k ? 0 : V(c.face), at = f ? marks.reduce((a, x) => (x > c.price) === (f > c.price) && Math.abs(x - f) < Math.abs(a - f) ? x : a, Infinity) : 0;
-  let seed = 7; for (const ch of c.face) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
-  const out = [c.best]; let last = 0;
-  for (const x of marks) {
-    let id = f && x === at ? c.face : null;
-    if (!id) {
-      const ok = ORDER.filter(k => !NO_ART.includes(k) && k !== c.face && k !== c.best.id && V(k) > last * 1.02 && V(k) < end * .97 && (x > c.price ? V(k) > c.price * 1.03 : V(k) < c.price * .97) && (!f || (x < at ? V(k) < f * .98 : V(k) > f * 1.02)) && Math.abs(V(k) - x) <= (coins && x < c.price ? c.price * .06 : x * .12));
-      if (!ok.length) { if (coins && STARS_AT.some(m => Math.abs(c.price * m - x) < .01)) out.push({ id: null, v: Math.round(x), p: 0 }); continue; }
-      const best = Math.min(...ok.map(k => Math.abs(V(k) - x))), close = ok.filter(k => Math.abs(V(k) - x) <= best + c.price * .01);
-      id = close[(seed = (seed * 1103515245 + 12345) >>> 0) % close.length];
+    const V = id => GIFTS[id].v, end = c.best.v, marks = LOSS_AT.slice().reverse().concat(WIN_AT).map(m => c.price * m);
+    const f = c.best.id === c.face && !c.best.k ? 0 : V(c.face), at = f ? marks.reduce((a, x) => (x > c.price) === (f > c.price) && Math.abs(x - f) < Math.abs(a - f) ? x : a, Infinity) : 0;
+    let seed = 7; for (const ch of c.face) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
+    const out = [c.best]; let last = 0;
+    for (const x of marks) {
+        let id = f && x === at ? c.face : null;
+        if (!id) {
+            const ok = ORDER.filter(k => !NO_ART.includes(k) && k !== c.face && k !== c.best.id && V(k) > last * 1.02 && V(k) < end * .97 && (x > c.price ? V(k) > c.price * 1.03 : V(k) < c.price * .97) && (!f || (x < at ? V(k) < f * .98 : V(k) > f * 1.02)) && Math.abs(V(k) - x) <= (coins && x < c.price ? c.price * .06 : x * .12));
+            if (!ok.length) { if (coins && STARS_AT.some(m => Math.abs(c.price * m - x) < .01)) out.push({ id: null, v: Math.round(x), p: 0 }); continue; }
+            const best = Math.min(...ok.map(k => Math.abs(V(k) - x))), close = ok.filter(k => Math.abs(V(k) - x) <= best + c.price * .01);
+            id = close[(seed = (seed * 1103515245 + 12345) >>> 0) % close.length];
+        }
+        last = V(id); out.push({ id, v: last, p: 0 });
     }
-    last = V(id); out.push({ id, v: last, p: 0 });
-  }
-  return out.sort((a, b) => b.v - a.v);
+    return out.sort((a, b) => b.v - a.v);
 }
 function ladder(c) {
-  const fits = coins => { c.prizes = steps(c, coins); setOdds(c); return c.prizes.filter(x => x.v <= c.price).length > 1 && c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price <= RETURN * 100 + .5; };
-  if (c.price < NFT_ONLY || !fits(false)) fits(true);
-  return c.prizes;
+    const fits = coins => { c.prizes = steps(c, coins); setOdds(c); return c.prizes.filter(x => x.v <= c.price).length > 1 && c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price <= RETURN * 100 + .5; };
+    if (c.price < NFT_ONLY || !fits(false)) fits(true);
+    return c.prizes;
 }
 const GLOW = D.cases.glow;
 // NFT on the front, rough price (the exact one is a quarter of the best prize), trunk, colour turn in degrees, names, and for dear cases a rare model as the best prize with its price in multiples of the collection's lowest
@@ -230,10 +230,6 @@ const BACKDROPS = D.gifts.backdrops;
 const ORDINARY = BACKDROPS.length;
 BACKDROPS.push(...D.gifts.black);
 // Promo codes for top-ups: code and bonus in percent. Each works once per player
-// Top-up with an NFT. The player pastes a t.me/nft link and gets Stars at the lowest market price of that model.
-// The backdrop counts only when it is Black or Onyx Black: then 10% less than the lowest price of that backdrop in the collection
-const BLACKS = D.gifts.black.map(x => x[0]);
-const BLACK_CUT = D.settings.prices.blackCut;
 // Market server (server/server.py, set its address as giftApi in config.js). It reads Telegram Market inside the Telegram app:
 //   /?gift=PlushPepe-1 -> model, backdrop and today's lowest prices in Stars     /prices -> the lowest price of every collection
 // Without it an NFT counts at the lowest price of its collection
@@ -242,8 +238,8 @@ const GIFT_API = link(CFG.giftApi).split('?')[0].replace(/\/+$/, '');
 const PROMO_BONUS = D.settings.topUp.promoBonus;   // percent, the same for every code
 // Bloggers' codes are listed in config.js: promoCodes: ['LOOT5', 'ANNA']
 const PROMO = Object.fromEntries((Array.isArray(CFG.promoCodes) ? CFG.promoCodes : ['LOOT5']).map(c => String(c).trim().toUpperCase()).filter(c => /^[A-Z0-9А-ЯЁІЇЄҐ_-]{2,20}$/.test(c)).map(c => [c, PROMO_BONUS]));
-const STAR_RATE = D.settings.topUp.brptPerStar;   // BRPT for 1 Telegram Star. The TON rate follows the market, see tonRate
-const LIMITS = D.settings.topUp.limits;   // smallest and largest top-up
+const STAR_RATE = D.settings.topUp.brptPerStar;   // BRPT for 1 Telegram Star
+const LIMITS = D.settings.topUp.limits;   // smallest and largest top-up, in Stars
 // The bot keeps 5% on the smallest chances and a little more as the chance grows, up to 13% at 80%. The wheel always shows the real chance
 const UPGRADE_RATE = D.settings.upgrade.rate, UPGRADE_FADE = D.settings.upgrade.fade;
 const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE, 100 * UPGRADE_RATE * q / (1 + UPGRADE_FADE * q)); };
@@ -277,30 +273,30 @@ const OWNER = String(CFG.owner || '');
 const SUPPORT = SUPPORT_LINK && '@' + SUPPORT_LINK.split('?')[0].split('/').pop();
 const QUICK = D.settings.upgrade.quickButtons;   // standard quick buttons: three percentages, three multipliers
 const sha256 = (() => {
-  const K = [], H = [], frac = x => (x - Math.floor(x)) * 4294967296 | 0, rot = (x, k) => x >>> k | x << 32 - k;
-  for (let n = 2; K.length < 64; n++) { let prime = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { prime = false; break; } if (prime) { if (H.length < 8) H.push(frac(Math.sqrt(n))); K.push(frac(Math.cbrt(n))); } }
-  return text => {
-    const b = new TextEncoder().encode(text), m = new Int32Array(((b.length + 8 >> 6) + 1) * 16), h = H.slice(), w = new Int32Array(64);
-    b.forEach((x, i) => { m[i >> 2] |= x << 24 - i % 4 * 8; }); m[b.length >> 2] |= 128 << 24 - b.length % 4 * 8; m[m.length - 1] = b.length * 8;
-    for (let o = 0; o < m.length; o += 16) {
-      let [a, c, d, e, f, g, k, l] = h;
-      for (let i = 0; i < 64; i++) {
-        w[i] = i < 16 ? m[o + i] : (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ w[i - 2] >>> 10) + w[i - 7] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ w[i - 15] >>> 3) + w[i - 16] | 0;
-        const t1 = l + (rot(f, 6) ^ rot(f, 11) ^ rot(f, 25)) + (f & g ^ ~f & k) + K[i] + w[i] | 0, t2 = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
-        l = k; k = g; g = f; f = e + t1 | 0; e = d; d = c; c = a; a = t1 + t2 | 0;
-      }
-      [a, c, d, e, f, g, k, l].forEach((x, i) => { h[i] = h[i] + x | 0; });
-    }
-    return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
-  };
+    const K = [], H = [], frac = x => (x - Math.floor(x)) * 4294967296 | 0, rot = (x, k) => x >>> k | x << 32 - k;
+    for (let n = 2; K.length < 64; n++) { let prime = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { prime = false; break; } if (prime) { if (H.length < 8) H.push(frac(Math.sqrt(n))); K.push(frac(Math.cbrt(n))); } }
+    return text => {
+        const b = new TextEncoder().encode(text), m = new Int32Array(((b.length + 8 >> 6) + 1) * 16), h = H.slice(), w = new Int32Array(64);
+        b.forEach((x, i) => { m[i >> 2] |= x << 24 - i % 4 * 8; }); m[b.length >> 2] |= 128 << 24 - b.length % 4 * 8; m[m.length - 1] = b.length * 8;
+        for (let o = 0; o < m.length; o += 16) {
+            let [a, c, d, e, f, g, k, l] = h;
+            for (let i = 0; i < 64; i++) {
+                w[i] = i < 16 ? m[o + i] : (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ w[i - 2] >>> 10) + w[i - 7] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ w[i - 15] >>> 3) + w[i - 16] | 0;
+                const t1 = l + (rot(f, 6) ^ rot(f, 11) ^ rot(f, 25)) + (f & g ^ ~f & k) + K[i] + w[i] | 0, t2 = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+                l = k; k = g; g = f; f = e + t1 | 0; e = d; d = c; c = a; a = t1 + t2 | 0;
+            }
+            [a, c, d, e, f, g, k, l].forEach((x, i) => { h[i] = h[i] + x | 0; });
+        }
+        return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    };
 })();
 const randHex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2, '0')).join('');
 function freshSeed(client = randHex(8), n = 1) { const seed = randHex(32); return { seed, hash: sha256(seed), client, n }; }
 // A number from 0 to 1 made of the seed, the player's own text and the game number
 const fairNum = p => parseInt(sha256(`${p.s}:${p.c}:${p.n}`).slice(0, 13), 16) / 4503599627370496;
 function draw(k = 1) {
-  const f = S.fair, all = Array.from({ length: k }, (_, i) => { const p = { s: f.seed, h: f.hash, c: f.client, n: k > 1 ? `${f.n}.${i + 1}` : f.n }; p.x = fairNum(p); return p; });
-  S.fair = freshSeed(f.client, f.n + 1); return all;
+    const f = S.fair, all = Array.from({ length: k }, (_, i) => { const p = { s: f.seed, h: f.hash, c: f.client, n: k > 1 ? `${f.n}.${i + 1}` : f.n }; p.x = fairNum(p); return p; });
+    S.fair = freshSeed(f.client, f.n + 1); return all;
 }
 
 const TINT = D.cases.colors;
@@ -310,94 +306,90 @@ const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\
    the same 40/60 split and the same return as everywhere else, and out of all fitting prices the one where the best prize is closest to four prices */
 const PLAYER = new Map();
 function mineOdds(ids) {
-  const list = [...new Set(ids)].map(id => ({ id, v: GIFTS[id].v, p: 0 })).sort((a, b) => b.v - a.v), top = list[0].v;
-  const sum = (a, p) => a.reduce((n, x, i) => n + x.v * p[i], 0) / 100, round = x => { const st = x < 2000 ? 10 : x < 10000 ? 50 : 100; return Math.max(st, Math.ceil(x / st) * st); };
-  let out = null;
-  for (let w = 1; w < list.length; w++) {
-    const up = list.slice(0, w).reverse(), down = list.slice(w);
-    for (const a of [1, 2, 3, 5]) for (const b of [.4, 1, 2, 3]) {
-      const pu = share(up.map(x => Math.pow(up[0].v / x.v, a)), PAYBACK), pd = share(down.map(x => Math.pow(down[0].v / x.v, b)), 100 - PAYBACK), price = round((sum(up, pu) + sum(down, pd)) / RETURN);
-      if (price <= down[0].v || price >= up[0].v) continue;
-      const far = Math.abs(Math.log(top / price / TOP_X)); if (!out || far < out.far - .02) out = { far, price, up, down, pu, pd };
+    const list = [...new Set(ids)].map(id => ({ id, v: GIFTS[id].v, p: 0 })).sort((a, b) => b.v - a.v), top = list[0].v;
+    const sum = (a, p) => a.reduce((n, x, i) => n + x.v * p[i], 0) / 100, round = x => { const st = x < 2000 ? 10 : x < 10000 ? 50 : 100; return Math.max(st, Math.ceil(x / st) * st); };
+    let out = null;
+    for (let w = 1; w < list.length; w++) {
+        const up = list.slice(0, w).reverse(), down = list.slice(w);
+        for (const a of [1, 2, 3, 5]) for (const b of [.4, 1, 2, 3]) {
+            const pu = share(up.map(x => Math.pow(up[0].v / x.v, a)), PAYBACK), pd = share(down.map(x => Math.pow(down[0].v / x.v, b)), 100 - PAYBACK), price = round((sum(up, pu) + sum(down, pd)) / RETURN);
+            if (price <= down[0].v || price >= up[0].v) continue;
+            const far = Math.abs(Math.log(top / price / TOP_X)); if (!out || far < out.far - .02) out = { far, price, up, down, pu, pd };
+        }
     }
-  }
-  if (!out) return null;
-  out.up.forEach((x, i) => { x.p = out.pu[i]; }); out.down.forEach((x, i) => { x.p = out.pd[i]; });
-  return { price: out.price, prizes: [...out.up.map(x => ({ ...x })).reverse(), ...out.down.map(x => ({ ...x }))] };
+    if (!out) return null;
+    out.up.forEach((x, i) => { x.p = out.pu[i]; }); out.down.forEach((x, i) => { x.p = out.pd[i]; });
+    return { price: out.price, prizes: [...out.up.map(x => ({ ...x })).reverse(), ...out.down.map(x => ({ ...x }))] };
 }
 /* A player's case is published only after an admin approves it. The author sends its link to support, an admin opens it and taps Approve,
    the server checks who that is and adds a mark to the link (o.ok). Every phone asks the server about the mark once (o.sure), so it can't be made up */
 let guest = null, checking = '', checkFail = '';   // guest: a case opened by a link that isn't approved or checked yet, so it isn't saved
 const isLive = c => !c.player || !!(c.o.ok && c.o.sure);
 function loadMine() {
-  PLAYER.clear();
-  for (const [list, mine] of [[S.mine, true], [S.shared, false], [guest ? [guest] : [], false]]) for (const o of list) {
-    let odds = mineOdds(o.ids);
-    if (!odds) {   // prices moved and 40/60 no longer fits: one common rule, dearer is rarer, and the price still covers the prizes
-      const list = o.ids.map(id => ({ id, v: GIFTS[id].v })).sort((a, b) => b.v - a.v), p = share(list.map(x => list[0].v / x.v), 100);
-      odds = { price: Math.ceil(list.reduce((n, x, i) => n + x.v * p[i], 0) / 100 / RETURN / 10) * 10, prizes: list.map((x, i) => ({ ...x, p: p[i] })) };
+    PLAYER.clear();
+    for (const [list, mine] of [[S.mine, true], [S.shared, false], [guest ? [guest] : [], false]]) for (const o of list) {
+        let odds = mineOdds(o.ids);
+        if (!odds) {   // prices moved and 40/60 no longer fits: one common rule, dearer is rarer, and the price still covers the prizes
+            const list = o.ids.map(id => ({ id, v: GIFTS[id].v })).sort((a, b) => b.v - a.v), p = share(list.map(x => list[0].v / x.v), 100);
+            odds = { price: Math.ceil(list.reduce((n, x, i) => n + x.v * p[i], 0) / 100 / RETURN / 10) * 10, prizes: list.map((x, i) => ({ ...x, p: p[i] })) };
+        }
+        PLAYER.set(o.id, { id: o.id, player: true, mine, o, face: odds.prizes[0].id, box: TINT[o.box] ? o.box : 'royal', hue: 0, ru: o.name, en: o.name, price: odds.price, prizes: odds.prizes });
     }
-    PLAYER.set(o.id, { id: o.id, player: true, mine, o, face: odds.prizes[0].id, box: TINT[o.box] ? o.box : 'royal', hue: 0, ru: o.name, en: o.name, price: odds.price, prizes: odds.prizes });
-  }
 }
 const refresh = () => { reprice(); setAims(); loadMine(); };
 // Prices the server sends: { usd, date, stars, none }. The server takes the same ones, so both count the same chances
 function takePrices(p) {
-  for (const c of CASES) c.off = false;
-  MARKET.usd = p.usd; MARKET.date = p.date; MARKET.none = p.none; MARKET.live = Object.assign({}, MARKET_SEEN.stars, p.stars);
-  useMarket(MARKET.live, MARKET.none); refresh();
+    for (const c of CASES) c.off = false;
+    MARKET.usd = p.usd; MARKET.date = p.date; MARKET.none = p.none; MARKET.live = Object.assign({}, MARKET_SEEN.stars, p.stars);
+    useMarket(MARKET.live, MARKET.none); refresh();
 }
 const IDS = Object.keys(GIFTS), BOXES = Object.keys(TINT);
 const codeOf = o => `c_${o.by || meId()}_${BOXES.indexOf(o.box)}${o.ids.map(id => IDS.indexOf(id).toString(36).padStart(2, '0')).join('')}_${btoa(String.fromCharCode(...new TextEncoder().encode(o.name))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 const caseLink = o => linkFor(o.ok ? `k_${o.ok}_${codeOf(o).slice(2)}` : codeOf(o));
 function readCase(p) {
-  try {
-    const [, by, body, ...rest] = p.split('_'), ids = body.slice(1).match(/../g).map(x => IDS[parseInt(x, 36)]), raw = rest.join('_').replace(/-/g, '+').replace(/_/g, '/');
-    if (ids.length < MINE[0] || ids.length > MINE[1] || ids.some(id => !id) || new Set(ids).size !== ids.length || !/^\w{1,20}$/.test(by) || !BOXES[+body[0]]) return null;
-    return { id: 'sh' + hash(p).toString(36), name: clean(new TextDecoder().decode(Uint8Array.from(atob(raw), c => c.charCodeAt(0)))), ids, box: BOXES[+body[0]], by };
-  } catch (e) { return null; }
+    try {
+        const [, by, body, ...rest] = p.split('_'), ids = body.slice(1).match(/../g).map(x => IDS[parseInt(x, 36)]), raw = rest.join('_').replace(/-/g, '+').replace(/_/g, '/');
+        if (ids.length < MINE[0] || ids.length > MINE[1] || ids.some(id => !id) || new Set(ids).size !== ids.length || !/^\w{1,20}$/.test(by) || !BOXES[+body[0]]) return null;
+        return { id: 'sh' + hash(p).toString(36), name: clean(new TextDecoder().decode(Uint8Array.from(atob(raw), c => c.charCodeAt(0)))), ids, box: BOXES[+body[0]], by };
+    } catch (e) { return null; }
 }
 function drawFrom(c, r = rnd() * 100) {
-  for (const x of c.prizes) { r -= x.p; if (r < 0) return x; }
-  return c.prizes[c.prizes.length - 1];
-}
-function priceGift(g) {
-  const black = BLACKS.includes(g.backdrop) && g.backdropFloor > 0, floor = black ? g.backdropFloor : g.exact ? g.modelFloor || g.floor || market(g.id) : g.fail ? 0 : market(g.id);
-  return { black, floor, stars: Math.floor(floor * (black ? 1 - BLACK_CUT : 1)) };
+    for (const x of c.prizes) { r -= x.p; if (r < 0) return x; }
+    return c.prizes[c.prizes.length - 1];
 }
 function upEntry(uid, want) {
-  let uids = [].concat(uid || []).map(Number).filter(giftBy).slice(0, MAX_STAKE);
-  if (!uids.length) {
-    const best = S.gifts.filter(g => !want || priceOf(g) < aimOf(want).v).sort((a, b) => priceOf(b) - priceOf(a))[0];
-    if (best) uids = [best.uid];
-  }
-  return { s: 'upgrade', uids, stars: 0, ch: 50, mul: 0, lock: want || null };
+    let uids = [].concat(uid || []).map(Number).filter(giftBy).slice(0, MAX_STAKE);
+    if (!uids.length) {
+        const best = S.gifts.filter(g => !want || priceOf(g) < aimOf(want).v).sort((a, b) => priceOf(b) - priceOf(a))[0];
+        if (best) uids = [best.uid];
+    }
+    return { s: 'upgrade', uids, stars: 0, ch: 50, mul: 0, lock: want || null };
 }
 function calc(e) {
-  e.uids = e.uids.filter(giftBy);
-  const gs = e.uids.map(giftBy), g = gs[0], gv = gs.reduce((n, x) => n + priceOf(x), 0);
-  if (e.lock && !(aimOf(e.lock) && aimOf(e.lock).v > gv)) e.lock = null;   // the stake outgrew the chosen prize
-  const lv = e.lock ? aimOf(e.lock).v : 0;
-  const maxStars = lv && !e.mul ? clamp(Math.min(Math.ceil((powerFor(MAX_CHANCE, lv) - gv) / SELL_RATE), lv - gv - 1), 0, S.balance) : S.balance;
-  e.stars = clamp(e.stars, 0, maxStars);
-  const stake = gv + e.stars, power = gv + e.stars * SELL_RATE, u = { g, gs, gv, stake, power, maxStars, chance: 0, target: e.lock, top: 0, low: 0 };
-  if (!stake) return u;
-  const odds = a => chanceOf(power, a.v);
-  // A prize is always one NFT dearer than the stake. u.target is its key in AIMS
-  const list = AIMS.filter(a => a.v > stake && odds(a) >= MIN_CHANCE);
-  if (list.length) { u.top = cents(odds(list[0])); u.low = cents(odds(list[list.length - 1])); }
-  if (e.mul) { const goal = Math.log(e.mul * stake), a = list.reduce((x, y) => !x || Math.abs(Math.log(y.v) - goal) < Math.abs(Math.log(x.v) - goal) ? y : x, null); u.target = a && a.key; e.lock = null; }
-  else if (!lv) {
-    // The percentage stays exactly as the player set it, and the prize is the best NFT it can pay for
-    u.target = null;
-    if (list.length) {
-      u.chance = clamp(e.ch, u.low, u.top);
-      for (const a of list) if (odds(a) >= u.chance - .005) u.target = a.key;
-      return u;
+    e.uids = e.uids.filter(giftBy);
+    const gs = e.uids.map(giftBy), g = gs[0], gv = gs.reduce((n, x) => n + priceOf(x), 0);
+    if (e.lock && !(aimOf(e.lock) && aimOf(e.lock).v > gv)) e.lock = null;   // the stake outgrew the chosen prize
+    const lv = e.lock ? aimOf(e.lock).v : 0;
+    const maxStars = lv && !e.mul ? clamp(Math.min(Math.ceil((powerFor(MAX_CHANCE, lv) - gv) / SELL_RATE), lv - gv - 1), 0, S.balance) : S.balance;
+    e.stars = clamp(e.stars, 0, maxStars);
+    const stake = gv + e.stars, power = gv + e.stars * SELL_RATE, u = { g, gs, gv, stake, power, maxStars, chance: 0, target: e.lock, top: 0, low: 0 };
+    if (!stake) return u;
+    const odds = a => chanceOf(power, a.v);
+    // A prize is always one NFT dearer than the stake. u.target is its key in AIMS
+    const list = AIMS.filter(a => a.v > stake && odds(a) >= MIN_CHANCE);
+    if (list.length) { u.top = cents(odds(list[0])); u.low = cents(odds(list[list.length - 1])); }
+    if (e.mul) { const goal = Math.log(e.mul * stake), a = list.reduce((x, y) => !x || Math.abs(Math.log(y.v) - goal) < Math.abs(Math.log(x.v) - goal) ? y : x, null); u.target = a && a.key; e.lock = null; }
+    else if (!lv) {
+        // The percentage stays exactly as the player set it, and the prize is the best NFT it can pay for
+        u.target = null;
+        if (list.length) {
+            u.chance = clamp(e.ch, u.low, u.top);
+            for (const a of list) if (odds(a) >= u.chance - .005) u.target = a.key;
+            return u;
+        }
     }
-  }
-  if (u.target) u.chance = cents(odds(aimOf(u.target)));
-  return u;
+    if (u.target) u.chance = cents(odds(aimOf(u.target)));
+    return u;
 }
 const log = (k, x) => { S.hist.unshift(Object.assign({ k, t: Date.now() }, x)); S.hist.length = Math.min(S.hist.length, 100); };
 const hash = x => { let h = 2166136261; for (const ch of x) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; };
@@ -416,9 +408,6 @@ const step = () => LEVELS.filter(([, v]) => S.dep >= v).length - 1, level = () =
 const onSale = id => look(id, MARKET.date + '#shop' + S.uid);
 const jackpots = c => { const many = c.cheap ? c.prizes.filter(x => x.id && x.v >= c.price * TOP_X) : []; return many.length ? many : [c.prizes.reduce((a, x) => x.v > a.v ? x : a)]; };
 const worthOf = priceOf;   // the shown price and the selling price are the same
-const market = id => Math.floor(GIFTS[id].gram * MARKET.usd / STAR_USD + 1e-6);   // without our 7%
-const inStars = ton => Math.floor(ton * MARKET.usd / STAR_USD);
-const tonRate = () => MARKET.usd / STAR_USD;   // Stars for 1 TON, follows the daily price
 const cents = x => Math.floor(x * 100 + 1e-7) / 100;
 /* The rules of the game for the server. Everything above comes from the page itself (see tools/core.py), so the prices, prizes and chances
    a player sees are the ones that decide the result. game.py holds the data of the players and calls play() for every action. */
@@ -476,20 +465,6 @@ const ACT = {
     need(typeof id === 'string' && Object.hasOwn(GIFTS, id), 'gone'); const d = GIFTS[id]; need(!d.none, 'gone'); need(S.balance >= d.full, 'stars');
     const lk = onSale(id); S.balance -= d.full; const g = newGift(id, lk); log('buy', { id, lk, n: -d.full }); return { uid: g.uid };
   },
-  // Test top-ups. game.py puts the NFT in after it has asked the market, the page can't do that
-  top({ by, amt, code, nft }) {
-    let base = 0;
-    if (by === 'nft') { need(nft && !S.sent.includes(nft.slug), 'sent'); base = priceGift(nft).stars; }
-    else { need(LIMITS[by] && typeof amt === 'number' && amt >= LIMITS[by][0] && amt <= LIMITS[by][1], 'bad'); base = Math.floor(amt * (by === 'ton' ? tonRate() : STAR_RATE) + 1e-6); }
-    need(base > 0, 'bad');
-    if (code) { need(Object.hasOwn(PROMO, code), 'no code'); need(!S.promos.includes(code), 'used code'); S.promos.push(code); }
-    const n = base + Math.floor(base * (PROMO[code] || 0) / 100);
-    S.dep += base; S.balance += n; log('top', { by, n, p: PROMO[code] || 0, id: nft && nft.id, num: nft && nft.num });
-    if (nft) S.sent.push(nft.slug);
-    fx.push({ do: 'top', by, amt: by === 'nft' ? 1 : amt, base, plus: n - base });
-    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
-    return { n };
-  },
   // The NFTs leave the items at once and wait for an admin
   out({ uids }) {
     const list = items(uids); need(list.length <= OUT_MAX, 'bad'); need(S.outs.filter(o => o.st === 'wait').length < OUT_WAIT, 'waiting');
@@ -509,6 +484,24 @@ const ACT = {
 };
 // What only the server itself does
 const SELF = {
+  // What a top-up with this many Stars gives. Changes nothing
+  quote({ n, code }) {
+    need(int(n, ...LIMITS.stars), 'bad');
+    if (code) { need(Object.hasOwn(PROMO, code), 'no code'); need(!S.promos.includes(code), 'used code'); }
+    const base = Math.floor(n * STAR_RATE + 1e-6); need(base > 0, 'bad'); return { n: base + (code ? Math.floor(base * PROMO_BONUS / 100) : 0) };
+  },
+  // Telegram has confirmed a payment of n Stars. The code was checked with the invoice, here it only must not count twice
+  paid({ n: stars, code }) {
+    need(int(stars, 1, 1e9), 'bad'); const base = Math.floor(stars * STAR_RATE + 1e-6), p = code && !S.promos.includes(code) ? PROMO_BONUS : 0, n = base + Math.floor(base * p / 100);
+    if (p) S.promos.push(code);
+    S.dep += base; S.balance += n; log('top', { by: 'stars', n, p });
+    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
+    return { n };
+  },
+  // Telegram has given the Stars back. What is already spent can't be taken
+  refund({ stars, n }) {
+    const took = Math.min(S.balance, n); S.balance -= took; S.dep = Math.max(0, S.dep - Math.floor(stars * STAR_RATE + 1e-6)); log('back', { n: -took }); return { n: took };
+  },
   settle({ id, ok, undo }) {
     const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o, 'gone'); o.st = ok ? 'ok' : 'no';
     if (undo) { S.outs = S.outs.filter(x => x !== o); S.hist = S.hist.filter(h => !(h.k === 'out' && h.o === id)); } else for (const h of S.hist) if (h.k === 'out' && h.o === id) h.st = o.st;

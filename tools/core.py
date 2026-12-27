@@ -31,15 +31,17 @@ SPANS = [
     ('const IDS = Object.keys(GIFTS)', 'async function shareText'),
 ]
 # whole functions
-FUNCS = ['function drawFrom(', 'function priceGift(', 'function upEntry(', 'function calc(']
+FUNCS = ['function drawFrom(', 'function upEntry(', 'function calc(']
 # single lines
 LINES = ['const log = ', 'const hash = ', 'const look = ', 'const offer = ', 'const best = ', 'const caseBy = ', 'const giftBy = ',
          'const clamp = ', 'const rnd = ', 'const priceOf = ', 'const newGift = ', 'const left = ', 'const freeOk = ', 'const step = ',
-         'const onSale = ', 'const jackpots = ', 'const worthOf = ', 'const market = ', 'const inStars = ', 'const tonRate = ', 'const cents = ']
+         'const onSale = ', 'const jackpots = ', 'const worthOf = ', 'const cents = ']
 
 
 def core(page, rules):
     """The text of core.js"""
+    if '\n    const D = window.LOOTUP_DATA;' in page:      # a formatter has indented everything inside LOOTUP_RUN
+        page = re.sub(r'(?m)^    ', '', page)
     def at(start):
         i = page.find('\n' + start)
         if i < 0:

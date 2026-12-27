@@ -26,9 +26,8 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `prices.starUsd` | what one Star is worth when prices are counted, in dollars |
 | `prices.markup` | the shop's price above the market, 0.07 = 7% |
 | `prices.sellRate` | the price an NFT sells for, part of the shop's price |
-| `prices.blackCut` | taken off the backdrop's lowest price when an NFT on Black or Onyx Black is added |
 | `topUp.brptPerStar` | BRPT for one Star |
-| `topUp.limits` | smallest and largest top-up |
+| `topUp.limits` | smallest and largest top-up, in Stars |
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
 | `cases.topPrize` | the best prize is worth this many case prices |
 | `cases.topChance` | its chance in percent |

@@ -80,8 +80,11 @@ By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button 
 Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
 
 - `core.js` holds the rules: how prizes and chances are counted. `python tools/core.py` makes it from `scripts/game.js` and `tools/rules.js`, so don't edit it by hand: change one of those two and run the program again. It comes from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
-- **Payments are not connected yet.** A top-up adds BRPT for free (1 Star = 1 BRPT, TON and NFTs are converted to Stars first), an approved withdrawal sends nothing. The app says so in the top-up window.
-- The data are in `lootup-game.bin`, an encrypted file in the admins' Telegram group. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read. This is enough for testing. Before real players come, a database is needed.
+- **Payments are in Telegram Stars only**, 1 Star = 1 BRPT. The page asks the server for an invoice, Telegram takes the Stars and tells the server, and only then the BRPT are credited and written to the database. They need `BOT_TOKEN`, no payment provider. After every start the server also reads Telegram's own list of payments and credits what is missing. An approved withdrawal sends nothing.
+- `/refund @name` in the bot (owner only) lists a player's payments and gives the Stars back. Telegram requires an answer to `/paysupport`: the bot sends players to support.
+- The data are in a SQLite database (`db.py`): balances, gifts, and a ledger with every change of a balance. The file is `server/data/lootup.db`, or the path in the environment variable `LOOTUP_DB`. It is not encrypted, so keep it private and never commit it. Only one server may use it at a time.
+- The backup is `lootup-game.bin`, an encrypted file in the admins' Telegram group, saved a few seconds after a change. It is read only when the database has no players. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read.
+- Render's free plan has no disk: the database is gone after every restart and comes back from the backup, without the ledger and without changes of the last seconds. Before real players come, a permanent disk (with `LOOTUP_DB` on it) or Neon is needed.
 
 ## Scripts of the page / Скрипты страницы
 

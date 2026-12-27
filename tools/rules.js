@@ -54,20 +54,6 @@ const ACT = {
     need(typeof id === 'string' && Object.hasOwn(GIFTS, id), 'gone'); const d = GIFTS[id]; need(!d.none, 'gone'); need(S.balance >= d.full, 'stars');
     const lk = onSale(id); S.balance -= d.full; const g = newGift(id, lk); log('buy', { id, lk, n: -d.full }); return { uid: g.uid };
   },
-  // Test top-ups. game.py puts the NFT in after it has asked the market, the page can't do that
-  top({ by, amt, code, nft }) {
-    let base = 0;
-    if (by === 'nft') { need(nft && !S.sent.includes(nft.slug), 'sent'); base = priceGift(nft).stars; }
-    else { need(LIMITS[by] && typeof amt === 'number' && amt >= LIMITS[by][0] && amt <= LIMITS[by][1], 'bad'); base = Math.floor(amt * (by === 'ton' ? tonRate() : STAR_RATE) + 1e-6); }
-    need(base > 0, 'bad');
-    if (code) { need(Object.hasOwn(PROMO, code), 'no code'); need(!S.promos.includes(code), 'used code'); S.promos.push(code); }
-    const n = base + Math.floor(base * (PROMO[code] || 0) / 100);
-    S.dep += base; S.balance += n; log('top', { by, n, p: PROMO[code] || 0, id: nft && nft.id, num: nft && nft.num });
-    if (nft) S.sent.push(nft.slug);
-    fx.push({ do: 'top', by, amt: by === 'nft' ? 1 : amt, base, plus: n - base });
-    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
-    return { n };
-  },
   // The NFTs leave the items at once and wait for an admin
   out({ uids }) {
     const list = items(uids); need(list.length <= OUT_MAX, 'bad'); need(S.outs.filter(o => o.st === 'wait').length < OUT_WAIT, 'waiting');
@@ -87,6 +73,24 @@ const ACT = {
 };
 // What only the server itself does
 const SELF = {
+  // What a top-up with this many Stars gives. Changes nothing
+  quote({ n, code }) {
+    need(int(n, ...LIMITS.stars), 'bad');
+    if (code) { need(Object.hasOwn(PROMO, code), 'no code'); need(!S.promos.includes(code), 'used code'); }
+    const base = Math.floor(n * STAR_RATE + 1e-6); need(base > 0, 'bad'); return { n: base + (code ? Math.floor(base * PROMO_BONUS / 100) : 0) };
+  },
+  // Telegram has confirmed a payment of n Stars. The code was checked with the invoice, here it only must not count twice
+  paid({ n: stars, code }) {
+    need(int(stars, 1, 1e9), 'bad'); const base = Math.floor(stars * STAR_RATE + 1e-6), p = code && !S.promos.includes(code) ? PROMO_BONUS : 0, n = base + Math.floor(base * p / 100);
+    if (p) S.promos.push(code);
+    S.dep += base; S.balance += n; log('top', { by: 'stars', n, p });
+    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
+    return { n };
+  },
+  // Telegram has given the Stars back. What is already spent can't be taken
+  refund({ stars, n }) {
+    const took = Math.min(S.balance, n); S.balance -= took; S.dep = Math.max(0, S.dep - Math.floor(stars * STAR_RATE + 1e-6)); log('back', { n: -took }); return { n: took };
+  },
   settle({ id, ok, undo }) {
     const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o, 'gone'); o.st = ok ? 'ok' : 'no';
     if (undo) { S.outs = S.outs.filter(x => x !== o); S.hist = S.hist.filter(h => !(h.k === 'out' && h.o === id)); } else for (const h of S.hist) if (h.k === 'out' && h.o === id) h.st = o.st;
