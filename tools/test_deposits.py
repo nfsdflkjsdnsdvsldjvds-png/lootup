@@ -112,6 +112,11 @@ async def main():
         looks.sold.clear()                                 # every question starts anew here
         return {'success': True, 'response': {'cursor': None, 'items': [{'address': f'EQ{i}', 'name': f'Plush Pepe #{i}', 'timestamp': int(time.time() - i * 60) * 1000, 'hash': f"h{i}-{last['ton']}", 'typeData': {'type': 'sold', 'priceNano': str(int(last['ton'] * 1e9)), 'currency': 'TON'}} for i in (1, 2, 3)]}}
     d.get = get
+    pack = {'gram': '2,000.00'}
+    async def page_of(url):
+        whole, _, part = pack['gram'].partition('.')
+        return f'<input name="stars" value="50"><div class="icon-ton">1<span class="mini-frac">.01</span></div><input name="stars" value="100000"><div class="x icon-ton">{whole}<span class="mini-frac">.{part}</span></div>' if part else ''
+    d.page_of = page_of
     ann, bob = {'id': ANN, 'first_name': 'Ann', 'language_code': 'en'}, {'id': BOB, 'first_name': 'Bob', 'language_code': 'en'}
     x, balance = D.TEXT['en'], lambda who: (game.players[str(who)]['s'] or {}).get('balance', 0)
     async def new(kind):
@@ -166,7 +171,13 @@ async def main():
         assert str(e) == 'market' and 'The market' in d.failed
     down.clear()
 
-    # TON: 1 TON = 0.65 / 0.013 = 50 BRPT
+    # Gram: 1 Gram = 50 Stars on Fragment, whatever is far from the market or missing there doesn't count
+    d.fragged = -1e9
+    assert await d.stars() == 50
+    for wrong in ('80.00', ''):
+        pack['gram'], d.fragged = wrong, -1e9
+        assert await d.stars() == 43.33, 'the usual price of a Star'
+    pack['gram'], d.fragged = '2,000.00', -1e9
     await d.ask_ton(ann, '10', x)
     a = (await new('ton'))[0]
     assert a['brpt'] == 500 and a['id'] in sent[-1][1]
@@ -286,6 +297,36 @@ async def main():
     h = game.players[str(ANN)]['s']['hist']
     assert [e['by'] for e in h] == ['nft', 'nft', 'nft', 'ton', 'ton'] and h[0]['id'] == 'plushpepe' and h[0]['num'] == 7
     assert game.db.deposited()['ton'] == (2, 9500000000, 475)
+
+    # the tab "Gram": the rate, the promo code once, a changed amount keeps the comment
+    game.codes(['LOOT5'])
+    r = (await page('rate'))['res']
+    assert r == {'stars': 50, 'lo': D.TON['min'], 'hi': D.TON['max']}, r
+    for bad, why in (({'amt': '0.5'}, 'howton'), ({'amt': '1e3'}, 'howton'), ({}, 'howton'), ({'amt': '5', 'code': 'NO'}, 'no code')):
+        try:
+            await page('gram', **bad)
+            raise SystemExit(f'accepted: {bad}')
+        except No as e:
+            assert str(e) == why, (bad, str(e))
+    one = (await page('gram', amt='5', code='LOOT5'))['res']
+    two = (await page('gram', amt='10', code='LOOT5'))['res']
+    assert one['id'] == two['id'] and one['n'] == 262 and two['n'] == 525 and f"text={two['id']}" in two['url'] and two['amt'] == '10', two
+    assert (await page('arrived', id=two['id']))['res']['st'] == 'new'
+    was, dep = balance(ANN), game.players[str(ANN)]['s']['dep']
+    pays('g1', 10, two['id'])
+    got = await page('arrived', id=two['id'])
+    assert got['res'] == {'st': 'paid', 'n': 525} and balance(ANN) == was + 525 and game.players[str(ANN)]['s']['dep'] == dep + 500, got
+    assert game.players[str(ANN)]['s']['hist'][0]['p'] == 5 and '525' in sent[-1][1] + sent[-2][1]
+    pays('g2', 10, two['id'])
+    await d.look_ton(); await d.look_ton()
+    assert balance(ANN) == was + 1025, 'the code counts once'
+    try:
+        await page('gram', amt='5', code='LOOT5')
+        raise SystemExit('a used code')
+    except No as e:
+        assert str(e) == 'used code'
+    assert game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(ANN)).fetchone()[0] == balance(ANN)
+    assert game.db.ask("SELECT SUM(brpt) FROM deposits WHERE proof IN ('ton:g1', 'ton:g2')").fetchone()[0] == 1025
     await d.close(); await game.close()
     print('All deposit checks passed')
 

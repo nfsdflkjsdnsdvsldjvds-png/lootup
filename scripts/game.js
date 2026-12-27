@@ -17,7 +17,7 @@ window.LOOTUP_RUN = () => {
         const num = (o, file, path, lo, hi, whole) => { const v = at(o, path); if (typeof v !== 'number' || !(v >= lo && v <= hi) || whole && !Number.isInteger(v)) bad(file, `${path} must be a${whole ? ' whole' : ''} number from ${lo} to ${hi}, now it is ${JSON.stringify(v)}`); return v; };
         const S = (...a) => num(s, 'settings.json', ...a), list = (o, file, path, ok, what) => { const v = at(o, path); if (!Array.isArray(v) || !v.length || !v.every(ok)) bad(file, `${path} must be a list of ${what}`); return v; };
         const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
-        S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true);
+        S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
         { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
         S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
         for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
@@ -423,7 +423,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'd0a668683f';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'f70291d4fe';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -1102,7 +1102,7 @@ window.LOOTUP_RUN = () => {
         const [title, sub] = h.k === 'case' ? [c ? esc(name(c)) : t('cases'), id ? (c && c.mono && h.lk ? `${nft(id)}, ${esc(h.lk[2] || h.lk[0])}` : nft(id)) : `${t('onlyS')}: ${S.hide.bal ? DOTS : nf(h.v)}`]
             : h.k === 'up' ? [t(h.won ? 'winT' : 'loseT'), h.won ? nft(h.to) : h.q > 1 ? t('lostQ', { n: h.q }) : h.from ? t('lostN', { n: nft(h.from) }) : t('onlyS')]
                 : h.k === 'sell' ? [t('hSell'), nft(id)] : h.k === 'all' ? [t('hSell'), t('hAll', { n: nf(h.q) })]
-                    : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'TON' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
+                    : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'Gram' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
                         : h.k === 'gift' ? [t('hGift'), t('support')] : [t('hOut') + (h.n0 ? ` ${t('num', { n: h.n0 })}` : ''), nft(id) + (pending24(h) ? `, ${t('outWait')}` : h.st ? `, ${t(h.st === 'ok' ? 'outYes' : 'outNo')}` : '')];
         const at = new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(h.t);
         const game = h.k === 'case' || h.k === 'up', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
@@ -1383,11 +1383,11 @@ window.LOOTUP_RUN = () => {
     const base = () => Math.floor(paid() * STAR_RATE + 1e-6);
     const extra = () => Math.floor(base() * (PROMO[pay.code] || 0) / 100);
     const gain = () => base() + extra();
-    const topMain = () => topTab === 'nft' ? giftMain() : paid() ? { text: t('payBtn', { g: nf(gain()), n: nf(paid()) + ' ★' }), on: paySheet } : { text: t('enterAmt'), off: true };
-    // The top-up has two tabs: Stars, and an NFT gift that the player hands over in the chat with our account
+    const topMain = () => topTab === 'nft' ? giftMain() : topTab === 'gram' ? gramMain() : paid() ? { text: t('payBtn', { g: nf(gain()), n: nf(paid()) + ' ★' }), on: paySheet } : { text: t('enterAmt'), off: true };
+    // The top-up has three tabs: Stars, Gram, and an NFT gift that the player hands over in the chat with our account
     let topTab = 'stars';
-    const topIntro = () => t(topTab === 'nft' ? 'ngB' : 'topB');
-    const topHtml = () => `<div class="seg toptabs" role="group" aria-label="${t('topup')}">${[['stars', 'Telegram Stars'], ['nft', t('ngTab')]].map(([v, l]) => `<button class="${v === topTab ? 'on' : ''}" aria-pressed="${v === topTab}" data-a="topTab" data-v="${v}">${l}</button>`).join('')}</div>` + (topTab === 'nft' ? giftHtml() : starsHtml());
+    const topIntro = () => t(topTab === 'nft' ? 'ngB' : topTab === 'gram' && LIVE ? 'grB' : 'topB');
+    const topHtml = () => `<div class="seg toptabs" role="group" aria-label="${t('topup')}">${[['stars', 'Stars'], ['gram', 'Gram'], ['nft', t('ngTab')]].map(([v, l]) => `<button class="${v === topTab ? 'on' : ''}" aria-pressed="${v === topTab}" data-a="topTab" data-v="${v}">${l}</button>`).join('')}</div>` + (topTab === 'nft' ? giftHtml() : topTab === 'gram' ? gramHtml() : starsHtml());
     const drawTop = () => { if (sheet) drawTopup(); else redraw(); };
     const GIFT_LINK = link(CFG.giftLink), GIFT_NAME = '@' + GIFT_LINK.split('?')[0].split('/').pop();
     const gf = { link: '', q: null, dep: null, wait: false, note: '' };      // the link, its price, the deposit the server waits for
@@ -1464,10 +1464,90 @@ window.LOOTUP_RUN = () => {
     });
     const starsHtml = () => `<label class="amt"><span>${t('amount')}</span><input id="amt" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="8" placeholder="0" value="${esc(pay.amt)}"><b>${TGSTAR}</b></label>
   <p class="getl"><span id="getN"></span><span>1 ${TGSTAR} = ${val(STAR_RATE)}</span></p>
-  ${pay.code ? `<div class="promo on"><span>${t('promoOn', { c: pay.code, p: PROMO[pay.code] })}</span><button data-a="promoOff" aria-label="${t('close')}">${ico('i-x')}</button></div>`
+  ${promoHtml()}`;
+    const promoHtml = () => `${pay.code ? `<div class="promo on"><span>${t('promoOn', { c: pay.code, p: PROMO[pay.code] })}</span><button data-a="promoOff" aria-label="${t('close')}">${ico('i-x')}</button></div>`
             : `<div class="promo"><input id="promo" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="${t('promo')}" aria-label="${t('promo')}"><button data-a="promo">${t('apply')}</button></div>`}
   <p class="promo-n" id="promoN" role="status"></p>`;
+    // Gram, the coin of the TON network (Toncoin until June 2026). The player sends it from a wallet with a comment, and the server recognises the comment.
+    // The rate comes from the server, which reads the prices of Stars on Fragment. The demo in a browser has the one from settings.json
+    const GRAM = D.settings.topUp.gram, GRAMSIGN = '<svg class="st gramsign" aria-hidden="true"><use href="#i-gram"/></svg>';
+    const gm = { amt: '10', rate: LIVE ? 0 : GRAM.stars, lo: 1, hi: 1000, at: 0, asking: false, dep: null, went: false, wait: false, note: '' };
+    const gramStops = () => { const a = []; for (let n = Math.ceil(gm.lo); n < gm.hi; n += n < 20 ? 1 : n < 100 ? 5 : n < 500 ? 25 : 50) a.push(n); return [...a, gm.hi]; };
+    const grams = () => { const n = +gm.amt; return n >= gm.lo && n <= gm.hi ? n : 0; };
+    const gramBase = () => Math.floor(grams() * gm.rate * STAR_RATE + 1e-6);
+    const gramExtra = () => Math.floor(gramBase() * (PROMO[pay.code] || 0) / 100);
+    const gramHere = () => topTab === 'gram' && (sheet ? $('#sheet .toptabs') : cur().s === 'topup');
+    const gramDraw = () => { if (gramHere()) { drawTop(); syncAmount(); } };
+    function gramHtml() {
+        const d = gm.dep, row = (a, b, c) => `<div><small>${a}</small><b>${b}</b>${c ? `<button class="cp" data-a="gramCopy" data-v="${c}">${t('copy')}</button>` : ''}</div>`;
+        if (d) return `<div class="proof gramto">${row(t('grSend'), `${nf(+d.amt)} Gram`, 'amt')}${row(t('grTo'), `<span class="addr">${esc(d.to)}</span>`, 'to')}${row(t('grNote'), esc(d.id), 'id')}${row(t('payGet'), val(d.n))}</div>
+  <p class="kept left"><b>${t('grMust')}</b> ${t('grWait', { m: d.minutes })}</p>
+  <p class="promo-n" role="status">${gm.note}</p>
+  ${gm.went ? `<button class="pill q wide" data-a="gramWallet">${t('grOpen')}</button>` : `<button class="pill q wide" data-a="gramSent">${t('grSent')}</button>`}
+  <button class="pill q wide" data-a="gramNew">${t('grNew')}</button>`;
+        return `<label class="amt"><span>${t('amount')}</span><input id="gram" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="0" value="${esc(gm.amt)}"><b>${GRAMSIGN}</b></label>
+  <input type="range" id="gramS" min="0" max="${gramStops().length - 1}" step="1" aria-label="${t('grSlide')}">
+  <p class="getl"><span id="getN"></span></p>
+  ${promoHtml()}
+  <p class="promo-n" id="gramN" role="status" ${gm.note ? '' : 'hidden'}>${gm.note}</p>
+  <p class="gramr" id="gramR"></p>`;
+    }
+    function syncGram() {
+        const s = $('#gramS');
+        if (s) {
+            const a = gramStops(), i = a.reduce((b, n, k) => Math.abs(n - gm.amt) < Math.abs(a[b] - gm.amt) ? k : b, 0);
+            s.max = a.length - 1; s.value = i; s.style.setProperty('--f', i / (a.length - 1) * 100 + '%'); s.setAttribute('aria-valuetext', nf(a[i]) + ' Gram');
+            $('#getN').innerHTML = !grams() ? t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' }) : gm.rate ? `${t('youGet')} ${val(gramBase() + gramExtra())}${gramExtra() ? ` <small>(+${nf(gramExtra())})</small>` : ''}` : t('grAsk');
+            $('#gramR').innerHTML = gm.rate ? t('grRate', { n: nf(gm.rate) + ' ' + TGSTAR }) : '';
+            $('#gramN').hidden = !gm.note; $('#gramN').textContent = gm.note;
+            gramRate();
+        }
+        if (sheet) sheet.main = topMain();
+        syncMain();
+    }
+    // The rate is asked again every minute while the tab is used
+    async function gramRate() {
+        if (!LIVE || gm.asking || Date.now() - gm.at < 60000) return;
+        gm.asking = true;
+        try { const d = await server('rate'); Object.assign(gm, { rate: d.stars, lo: d.lo, hi: d.hi, note: '' }); } catch (e) { gm.rate = 0; gm.note = gramWhy(e); }
+        gm.at = Date.now(); gm.asking = false;
+        if (gramHere() && !gm.dep) syncGram();
+    }
+    const gramWhy = e => { const k = e instanceof Refusal && { rate: 'grNoRate', noton: 'grOff', many: 'ngMany', trouble: 'failT' }[e.message]; return k ? t(k) : whyNot(e); };
+    const gramMain = () => gm.wait ? { text: t('ngLooking'), off: true } : gm.dep ? gm.went ? { text: t('grSent'), on: gramSent } : { text: t('grOpen'), on: gramWallet }
+        : gm.note && !gm.rate ? { text: t('grAgain'), on: () => { gm.at = 0; gm.note = ''; syncGram(); } }
+        : grams() && gm.rate ? { text: t('payBtn', { g: nf(gramBase() + gramExtra()), n: nf(grams()) + ' Gram' }), on: gramPay } : { text: t(grams() ? 'grAsk' : 'enterAmt'), off: true };
+    async function gramDo(work) {
+        if (busy || gm.wait) return;
+        if (document.activeElement) document.activeElement.blur();
+        gm.wait = true; gm.note = ''; syncGram();
+        try { await work(); } catch (e) {
+            gm.wait = false; if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) return refused(e);
+            if (e.message === 'used code' || e.message === 'no code') pay.code = '';
+            gm.note = gramWhy(e); Haptic.note('error');
+        }
+        gm.wait = false; gramDraw();
+    }
+    const gramPay = () => LIVE ? gramDo(async () => { gm.dep = await server('gram', { amt: String(grams()), code: pay.code }); gm.went = false; }) : gramDemo();
+    async function gramDemo() {
+        const n = gramBase() + gramExtra(); if (busy || !n) return;
+        if (document.activeElement) document.activeElement.blur();
+        setBusy(true); Main.set({ text: topMain().text, busy: true }); const lvl = level(); await wait(600);
+        S.dep += gramBase(); S.balance += n; log('top', { by: 'ton', n, p: PROMO[pay.code] || 0 });
+        if (pay.code) { S.promos.push(pay.code); pay.code = ''; }
+        save(); topped(n, lvl);
+    }
+    function gramWallet() {
+        if (!gm.dep) return;
+        gm.went = true; if (inTG && tg.openLink) tg.openLink(gm.dep.url); else window.open(gm.dep.url, '_blank', 'noopener'); gramDraw();
+    }
+    const gramSent = () => gramDo(async () => {
+        const lvl = level(), d = await server('arrived', { id: gm.dep.id });
+        if (d.st === 'paid') { Object.assign(gm, { dep: null, wait: false }); pay.code = ''; topped(d.n, lvl); }
+        else if (d.st === 'new') gm.note = t('grNotYet'); else { gm.dep = null; gm.note = t('ngOver'); }
+    });
     function syncAmount() {
+        if (topTab === 'gram') return syncGram();
         if (topTab === 'nft') { clipLook(); if (sheet) sheet.main = topMain(); return syncMain(); }
         const [lo, hi] = LIMITS.stars;
         $('#getN').innerHTML = paid() ? `${t('youGet')} ${val(gain())}${extra() ? ` <small>(+${nf(extra())})</small>` : ''}` : t('limits', { a: nf(lo), b: nf(hi) + ' ★' });
@@ -1916,6 +1996,9 @@ window.LOOTUP_RUN = () => {
         },
         topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
         giftPrice: () => giftPrice(), giftPaste: () => giftPaste(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
+        gramWallet, gramSent,
+        gramNew: () => { if (busy || gm.wait) return; gm.dep = null; gm.note = ''; gramDraw(); },
+        gramCopy: k => { if (!gm.dep) return; copy(String(gm.dep[k])); Haptic.note('success'); toast(t('grCopied')); },
         promoOff: () => { pay.code = ''; if (sheet) drawTopup(); else render(); },
         demo: demoSheet,
         sellAll: () => {
@@ -1995,6 +2078,13 @@ window.LOOTUP_RUN = () => {
             if (clean !== el.value) el.value = clean;
             pay.amt = clean; syncAmount(); return;
         }
+        if (ev.target.id === 'gram' || ev.target.id === 'gramS') {
+            if (busy || gm.wait) return;
+            const el = ev.target;
+            if (el.id === 'gramS') { const was = gm.amt; gm.amt = String(gramStops()[+el.value]); $('#gram').value = gm.amt; if (was !== gm.amt) Haptic.tick(); }
+            else { const clean = el.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/^(\d*(?:\.\d{0,2})?).*$/, '$1'); if (clean !== el.value) el.value = clean; gm.amt = clean; }
+            return syncGram();
+        }
         if (ev.target.classList.contains('qi')) { const el = ev.target, clean = el.value.replace(/[^\d.,]/g, '').replace(/^(\d*[.,]?\d{0,2}).*$/, '$1'); if (clean !== el.value) el.value = clean; fit(el); el.closest('label').classList.remove('bad'); return; }
         if (ev.target.id === 'client') { const c = ev.target.value.replace(/[^\w-]/g, ''); if (c !== ev.target.value) ev.target.value = c; return; }
         if (ev.target.id === 'gift') { gf.link = ev.target.value; gf.note = ''; $('#giftN').textContent = ''; ev.target.parentNode.classList.remove('bad'); if (gf.q) { gf.q = null; giftDraw(); const el = $('#gift'); el.focus(); el.setSelectionRange(gf.link.length, gf.link.length); } return; }
@@ -2017,7 +2107,7 @@ window.LOOTUP_RUN = () => {
         if (ev.target.id === 'starsN') { if (busy) { ev.target.blur(); return; } nextTry(); ev.target.value = cur().stars || ''; fitStars(); ev.target.select(); }
     });
     document.addEventListener('focusout', ev => { if (ev.target.id === 'starsN') setTimeout(() => { if (!busy && cur().s === 'upgrade' && $('#starsN')) { syncUpgrade(); syncMain(); } }); });
-    document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'promo') DO.promo(); if (ev.key === 'Enter' && ev.target.id === 'gift') giftPrice(); if (ev.key === 'Enter' && /^mk/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'client') DO.client(); if (ev.key === 'Enter' && /^(q\d|amt|starsN)$/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Escape') back(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'promo') DO.promo(); if (ev.key === 'Enter' && ev.target.id === 'gift') giftPrice(); if (ev.key === 'Enter' && /^mk/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'client') DO.client(); if (ev.key === 'Enter' && /^(q\d|amt|gram|starsN)$/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Escape') back(); });
     $('#mb').addEventListener('click', Main.press);
     $('#mb2').addEventListener('click', () => Main.pressSide());
 
@@ -2029,6 +2119,7 @@ window.LOOTUP_RUN = () => {
         const li = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
         $('#defs').innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   ${sym('i-coin', '<circle cx="12" cy="12" r="10.5" fill="#ffb300"/><circle cx="12" cy="12" r="7.9" fill="#ffd257"/><path d="M12 6.6l4.5 4.800h-2.700v5.600h-3.600v-5.600H7.500z" fill="#8a4b00"/>', '0 0 24 24')}
+  ${sym('i-gram', '<circle cx="12" cy="12" r="10.500" fill="#0098ea"/><path d="M7 8h10l-5 9.500zM12 8v9.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/>', '0 0 24 24')}
   ${sym('i-star', '<path d="M12 2.800l2.8 5.9 6.400.9-4.6 4.5 1.1 6.4-5.7-3.1-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z" fill="#ffb300" stroke="#ffb300" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 5.500l-1.9 4.3-4.600.6 4.2 1.600z" fill="#ffe08a"/>', '0 0 24 24')}
   ${sym('i-plus', `<path d="M12 5v14M5 12h14" ${li}/>`, '0 0 24 24')}
   ${sym('i-x', `<path d="M6 6l12 12M18 6L6 18" ${li}/>`, '0 0 24 24')}

@@ -1,6 +1,6 @@
 {
   "prices": {"starUsd": 0.013, "markup": 0.1111111111, "sellRate": 0.9},
-  "topUp": {"brptPerStar": 1, "limits": {"stars": [1, 100000]}, "promoBonus": 5},
+  "topUp": {"brptPerStar": 1, "limits": {"stars": [1, 100000]}, "promoBonus": 5, "gram": {"starUsd": 0.015, "stars": 47.85}},
   "cases": {
     "topPrize": 4,
     "topChance": 0.2,
