@@ -175,7 +175,8 @@
             "<b>What is sent cannot be recalled.</b> After sending, a gift or transfer cannot be returned. Any further Telegram restrictions on transferring, selling or exchanging a gift are set by Telegram; the Service does not control them (Telegram Terms, section 4).",
             "To receive a gift, a username (@username) must be set in your Telegram profile. Without it the request goes to manual review, and the gift may arrive with restrictions on transfer and sale. If you change or remove your username after the request, sending may fail.",
             "If a gift or transfer has not arrived, send support the request number. There is no need to create the request again or write several times — this does not speed up the review.",
-            "The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests."
+            "The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests.",
+            "<b>Simultaneous withdrawal of one NFT.</b> If two or more users withdraw the same NFT gift at the same time, LootUp may deliver to one or more of them another instance of the same collection and model with a different symbol, number and backdrop. A Black or Onyx Black backdrop is not replaced with another one. LootUp guarantees that the market value of that instance at the time of sending equals the value of the original one. In this case this clause applies instead of clause 9.9."
           ]
         ],
         [
@@ -280,6 +281,7 @@
           [
             "On our server: your Telegram ID, name, username and language, your balance and items, top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.",
             "The data are in our database at Neon (neon.com), a hosting service, on servers in Germany. An encrypted backup is kept in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.",
+            "If several players withdraw the same NFT at the same time, we compare their requests to pick a replacement of the same market value (clause 9.16 of the Terms). We don’t tell the other players who else made a request.",
             "LootUp and our main game share one database, so your Telegram ID, account and BRPT balance are used in both.",
             "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."
           ]
@@ -542,7 +544,8 @@
             "<b>Отправленное нельзя отозвать.</b> После отправки подарок или перевод вернуть нельзя. Дальнейшие ограничения Telegram на передачу, продажу или обмен подарка устанавливает Telegram; Сервис ими не управляет (Условия Telegram, раздел 4).",
             "Чтобы получить подарок, в вашем профиле Telegram должно быть указано имя пользователя (@username). Без него заявка переходит на ручную проверку, а подарок может прийти с ограничениями на передачу и продажу. Если вы измените или удалите имя пользователя после заявки, отправка может не состояться.",
             "Если подарок или перевод не пришёл, отправьте поддержке номер заявки. Создавать заявку заново или писать несколько раз не нужно — это не ускоряет проверку.",
-            "Сервис не отвечает за задержки и отказы на стороне Telegram, сети TON, рынков подарков и платёжных сервисов, но рассматривает обращения по собственным заявкам."
+            "Сервис не отвечает за задержки и отказы на стороне Telegram, сети TON, рынков подарков и платёжных сервисов, но рассматривает обращения по собственным заявкам.",
+            "<b>Одновременный вывод одного NFT.</b> Если два или несколько пользователей одновременно выводят один и тот же NFT-подарок, LootUp вправе передать одному или нескольким из них другой экземпляр той же коллекции и модели, у которого отличаются символ, номер и фон. Фон Black и Onyx Black на другой не заменяется. LootUp гарантирует, что рыночная стоимость такого экземпляра на момент отправки равна стоимости исходного. В этом случае вместо пункта 9.9 применяется этот пункт."
           ]
         ],
         [
@@ -647,6 +650,7 @@
           [
             "На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, пополнения, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.",
             "Данные хранятся в нашей базе данных у хостинга Neon (neon.com), на серверах в Германии. Зашифрованная резервная копия лежит в закрытой группе наших админов в Telegram, сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.",
+            "Если один и тот же NFT одновременно выводят несколько игроков, мы сопоставляем их заявки, чтобы подобрать замену той же рыночной стоимости (пункт 9.16 Условий). Другим игрокам мы не сообщаем, кто ещё подал заявку.",
             "У LootUp и нашей основной игры общая база данных, поэтому ваш ID в Telegram, аккаунт и баланс BRPT используются в обеих.",
             "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."
           ]

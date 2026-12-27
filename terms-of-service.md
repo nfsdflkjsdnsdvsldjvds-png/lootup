@@ -214,6 +214,8 @@
 
 **9.15.** The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests.
 
+**9.16.** **Simultaneous withdrawal of one NFT.** If two or more users withdraw the same NFT gift at the same time, LootUp may deliver to one or more of them another instance of the same collection and model with a different symbol, number and backdrop. A Black or Onyx Black backdrop is not replaced with another one. LootUp guarantees that the market value of that instance at the time of sending equals the value of the original one. In this case this clause applies instead of clause 9.9.
+
 ---
 
 ## 10. Bloggers, streamers, video creators and test accounts
