@@ -423,7 +423,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '975a5292e7';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'ecb0aaed58';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -667,7 +667,7 @@ window.LOOTUP_RUN = () => {
         return d.res || {};
     }
     // Why nothing happened, in words
-    const whyNot = e => { const k = { prices: 'svPrices', changed: 'svPrices', build: 'svBuild', blocked: 'svBlocked', 'too many': 'okMany', gone: 'svGone', waiting: 'svWaiting', 'used code': 'promoUsed', 'no code': 'promoNo', 'open it in Telegram': 'svOld', 'no pay': 'payOff', 'no group': 'svNoGroup', 'done already': 'svDone' }[e instanceof Refusal ? e.message : '']; return t(k || 'failT'); };
+    const whyNot = e => { const k = { prices: 'svPrices', changed: 'svPrices', build: 'svBuild', blocked: 'svBlocked', 'too many': 'okMany', gone: 'svGone', sending: 'outLocked', waiting: 'svWaiting', 'used code': 'promoUsed', 'no code': 'promoNo', 'open it in Telegram': 'svOld', 'no pay': 'payOff', 'no group': 'svNoGroup', 'done already': 'svDone' }[e instanceof Refusal ? e.message : '']; return t(k || 'failT'); };
     // After a refusal the page is drawn again with fresh data
     function refused(e) {
         Haptic.note('error'); if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) { deadWhy = e.message; dropSheet(); stack = [{ s: 'dead' }]; render(); return; }
@@ -1079,8 +1079,8 @@ window.LOOTUP_RUN = () => {
     const pending24 = h => LIVE ? h.st === 'wait' : !h.st && Date.now() - h.t < DAY;
     // What waits for an admin, one card for every request. The player can take it back until the admin decides
     function waitHtml() {
-        const list = LIVE ? S.outs.filter(o => o.st === 'wait').map(o => ({ id: o.id, n: o.n, items: o.items })) : S.hist.filter(h => h.k === 'out' && pending24(h)).map(h => ({ id: h.t, items: [h] }));
-        return list.length ? `<section class="sec"><h2>${t('outNow')}</h2>${list.map(o => `<div class="outc"><div class="outh"><b>${o.n ? t('num', { n: o.n }) : ''}</b><button data-a="unout" data-v="${o.id}">${t('outBack')}</button></div><div class="inv way">${o.items.filter(g => GIFTS[g.id]).map(g => `<div class="opt">${tile(g.id, '', '', g.lk, true)}<b>${GIFTS[g.id].en}</b><small>${t('outWait')}</small></div>`).join('')}</div></div>`).join('')}</section>` : '';
+        const list = LIVE ? S.outs.filter(o => o.st === 'wait').map(o => ({ id: o.id, n: o.n, on: o.on, items: o.items })) : S.hist.filter(h => h.k === 'out' && pending24(h)).map(h => ({ id: h.t, items: [h] }));
+        return list.length ? `<section class="sec"><h2>${t('outNow')}</h2>${list.map(o => `<div class="outc"><div class="outh"><b>${o.n ? t('num', { n: o.n }) : ''}</b>${o.on ? `<span>${t('outOn')}</span>` : `<button data-a="unout" data-v="${o.id}">${t('outBack')}</button>`}</div><div class="inv way">${o.items.filter(g => GIFTS[g.id]).map(g => `<div class="opt">${tile(g.id, '', '', g.lk, true)}<b>${GIFTS[g.id].en}</b><small>${t('outWait')}</small></div>`).join('')}</div></div>`).join('')}</section>` : '';
     }
     async function unout(id) {
         if (busy) return;

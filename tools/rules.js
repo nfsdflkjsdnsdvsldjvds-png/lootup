@@ -63,8 +63,8 @@ const ACT = {
     fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0] + (g.lk[2] ? ', ' + g.lk[2] : ''), v: worthOf(g) })) });
     return { id };
   },
-  // The player takes a request back while no admin has decided. Whoever comes first counts
-  unout({ id }) { need(int(id, 1, 1e9), 'bad'); return SELF.settle({ id, ok: false }); },
+  // The player takes a request back until an admin starts sending. Whoever comes first counts
+  unout({ id }) { need(int(id, 1, 1e9), 'bad'); need(!S.outs.some(o => o.id === id && o.st === 'wait' && o.on), 'sending'); return SELF.settle({ id, ok: false }); },
   make({ name: nm, box, ids }) {
     need(level() >= CASE_LEVEL, 'level'); need(S.mine.length < MINE_MAX, 'full'); need(Object.hasOwn(TINT, box), 'bad');
     need(Array.isArray(ids) && ids.length >= MINE[0] && ids.length <= MINE[1] && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && Object.hasOwn(GIFTS, id) && !GIFTS[id].none) && mineOdds(ids), 'bad');
@@ -102,8 +102,11 @@ const SELF = {
   refund({ stars, n }) {
     const took = Math.min(S.balance, n); S.balance -= took; S.dep = Math.max(0, S.dep - Math.floor(stars * STAR_RATE + 1e-6)); log('back', { n: -took }); return { n: took };
   },
-  settle({ id, ok, undo }) {
-    const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o, 'gone'); o.st = ok ? 'ok' : 'no';
+  // An admin starts sending: from now on the player can't cancel
+  hold({ id }) { const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o, 'gone'); need(!o.on, 'sending'); o.on = true; },
+  // The end of a request. held: it ends after the start of sending, otherwise before it. Buttons of the other step do nothing
+  settle({ id, ok, undo, held }) {
+    const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o && !!o.on === !!held, 'gone'); o.st = ok ? 'ok' : 'no';
     if (undo) { S.outs = S.outs.filter(x => x !== o); S.hist = S.hist.filter(h => !(h.k === 'out' && h.o === id)); } else for (const h of S.hist) if (h.k === 'out' && h.o === id) h.st = o.st;
     if (!ok) S.gifts.unshift(...o.items);
     return { v: o.v, q: o.items.length };

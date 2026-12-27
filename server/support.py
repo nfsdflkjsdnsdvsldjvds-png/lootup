@@ -82,6 +82,11 @@ def head(user):
     return f"#u{int(user['id'])} {name}" + (f" @{user['username']}" if user.get('username') else '') + ' ' + lang_of(user).upper()
 
 
+def veiled(user):
+    """The same line without the name: whom to send to is shown after "Start sending", so that nothing leaves while the player can still cancel"""
+    return f"#u{int(user['id'])} 🔒 {lang_of(user).upper()}"
+
+
 def sign_of(user):
     return '@' + user['username'] if user.get('username') else ' '.join(str(user.get('first_name') or 'admin').split())[:40]
 
@@ -820,7 +825,7 @@ class Support:
                 raise Refused('many')
             for last in (False, True):
                 try:
-                    await self.say(self.group, text(self.lang) + '\n\n' + head(user) + ADMIN[self.lang]['wnote'], buttons(TEXT[self.lang]), await self.shelf())
+                    await self.say(self.group, text(self.lang) + '\n\n' + veiled(user) + ADMIN[self.lang]['wnote'], buttons(TEXT[self.lang]), await self.shelf())
                     break
                 except Refused as e:                         # somebody deleted the topic: a new one is made
                     if last or 'thread not found' not in str(e) and 'TOPIC' not in str(e):
@@ -870,7 +875,7 @@ class Support:
             await self.say(self.group, t['p_go'].format(n=n))
             self.sending = asyncio.create_task(self.send_all(self.group, i, lang))
             return
-        n, uid, out = m.get('message_thread_id'), self.player_of(m), re.fullmatch(r'w([yn]):(\d{1,20}):(\d{1,9})', what or '')
+        n, uid, out = m.get('message_thread_id'), self.player_of(m), re.fullmatch(r'w([ynsf]):(\d{1,20}):(\d{1,9})', what or '')
         if (m.get('chat') or {}).get('id') != self.group or not n or not uid or not (out or what in ('ok', 'no', 'end')):
             return await hush()
         role = await self.game.level(user)
@@ -881,16 +886,27 @@ class Support:
         if what != 'end' and RANK[role] < RANK['admin']:
             return await hush(text=a['low'].format(l=a['admin']), show_alert=True)
         if out:                                              # a withdrawal
-            yes = out[1] == 'y'
-            number = await self.game.settle(out[2], int(out[3]), yes)
+            step, who, id_ = out[1], out[2], int(out[3])
+            if step == 'y':                                  # start sending. Pressed again (the message did not change, or two admins at once): the next buttons are shown once more
+                number, again = await self.game.hold(who, id_)
+            else:                                            # n: given back before the start, s: sent, f: could not be sent
+                number, again = await self.game.settle(who, id_, step == 's', step != 'n'), False
             if not number:
                 await hush(text=a['wold'], show_alert=True)
                 await self.attempt('editMessageReplyMarkup', chat_id=self.group, message_id=m['message_id'], reply_markup={'inline_keyboard': []})
                 return
-            await hush()
-            told = await self.attempt('sendMessage', chat_id=int(out[2]), text=ADMIN[theirs]['pyes' if yes else 'pno'].format(n=number))
-            note = a['wyes' if yes else 'wno'].format(a=sign_of(user)) + ('' if told else '\n' + t['lost'])
-            await self.attempt('editMessageText', chat_id=self.group, message_id=m['message_id'], text=(m.get('text') or '') + '\n\n' + note, link_preview_options={'is_disabled': True}, reply_markup={'inline_keyboard': []})
+            await hush(**({'text': a['wtaken'], 'show_alert': True} if again else {}))
+            body, rows = m.get('text') or '', []
+            if step == 'y':
+                p = self.game.players[who]
+                line = f"#u{who} {p.get('n') or ''}" + (f" @{p['u']}" if p.get('u') else '') + (' RU' if theirs == 'ru' else ' EN')
+                body = re.sub(r'(?ms)^#u\d.*\Z', lambda _: line, body)
+                rows = [[{'text': t['sent'], 'callback_data': f'ws:{who}:{id_}'}, {'text': t['unsent'], 'callback_data': f'wf:{who}:{id_}'}]]
+            note = a[{'y': 'wstart', 'n': 'wno', 's': 'wyes', 'f': 'wfail'}[step]].format(a='?' if again else sign_of(user))
+            show = lambda more='': self.attempt('editMessageText', chat_id=self.group, message_id=m['message_id'], text=body + '\n\n' + note + more, link_preview_options={'is_disabled': True}, reply_markup={'inline_keyboard': rows})
+            await show()                                     # first the buttons, so that a slow message to the player doesn't hold the admins up
+            if not again and not await self.attempt('sendMessage', chat_id=int(who), text=ADMIN[theirs][{'y': 'pyes', 'n': 'pno', 's': 'psent', 'f': 'pfail'}[step]].format(n=number)):
+                await show('\n' + t['lost'])
             return
         links = [b.get('url', '') for row in (m.get('reply_markup') or {}).get('inline_keyboard', []) for b in row]
         code = next((x[1] for u in links if (x := re.search(r'startapp=(' + CASE + ')$', u, re.ASCII))), '')
