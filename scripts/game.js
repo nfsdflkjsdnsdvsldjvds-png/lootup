@@ -1339,7 +1339,7 @@ window.LOOTUP_RUN = () => {
     const GIFT_LINK = link(CFG.giftLink), GIFT_NAME = '@' + GIFT_LINK.split('?')[0].split('/').pop();
     const gf = { link: '', q: null, dep: null, wait: false, note: '' };      // the link, its price, the deposit the server waits for
     const giftSlug = () => { const x = /(?:^|\/\/|\s)(?:t\.me|telegram\.me)\/nft\/([A-Za-z0-9]{2,40}-\d{1,9})(?![\w-])/i.exec(gf.link); return x ? x[1] : ''; };
-    const giftWhy = e => { const k = e instanceof Refusal && { nogift: 'ngNo', noprice: 'ngNoPrice', market: 'ngMarket', rate: 'ngMarket', notyours: 'ngOther', onchain: 'ngChain', nonft: 'ngOff', many: 'ngMany', trouble: 'failT' }[e.message]; return k ? t(k) : whyNot(e); };
+    const giftWhy = e => { const k = e instanceof Refusal && { nogift: 'ngNo', noprice: 'ngNoPrice', market: 'ngMarket', rate: 'ngRate', notyours: 'ngOther', onchain: 'ngChain', nonft: 'ngOff', many: 'ngMany', trouble: 'failT' }[e.message]; return k ? t(k) : whyNot(e); };
     const chatLink = a => `<button class="share chatl" data-a="giftChat">${ico('i-send')}${t('ngTalk', { a: esc(a) })}</button>`;
     // Pasting the link. Where the page may read the clipboard without asking, the button is there only while the clipboard holds a link.
     // Everywhere else (Telegram on phones among them) it is always there, and the clipboard is read when the player taps it
