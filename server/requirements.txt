@@ -3,3 +3,4 @@ aiohttp>=3.10,<4
 segno>=1.6,<2
 cryptography>=43,<47
 mini-racer==0.14.1
+psycopg[binary]>=3.2,<4

@@ -10,7 +10,7 @@
 With the connected account it only looks at gifts and prices. It never buys, sells, sends or writes anything from it: messages come from the bot.
 Settings (environment variables): TG_API_ID, TG_API_HASH, SETUP_KEY, TG_SESSION, BOT_TOKEN. Never put their values into this file or on GitHub.
 """
-import asyncio, base64, hashlib, hmac, html, json, logging, os, re, secrets, time
+import asyncio, base64, hashlib, hmac, html, json, logging, os, re, secrets, sys, time
 from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl
@@ -663,6 +663,10 @@ def build(market=None, support=None, game=None):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--env']:                        # python server.py --env ../.env.local: the address of the database on this computer. On Render it is an environment variable
+        with open(sys.argv[2], encoding='utf8') as file:
+            for x in re.finditer(r'''(?m)^(DATABASE_URL)=(["']?)(.+?)\2\s*$''', file.read()):
+                os.environ.setdefault(x[1], x[3])
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(name)s: %(message)s')
     logging.getLogger('telethon').setLevel(logging.WARNING)
 

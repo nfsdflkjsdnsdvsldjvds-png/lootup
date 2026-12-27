@@ -7,12 +7,14 @@ PAYMENTS are in Telegram Stars, 1 Star = 1 BRPT, the unit of the game. invoice()
 Only Telegram's own message about the payment gives BRPT, never the page. A payment, the balance and the ledger are written together, and Telegram's number of the payment counts only once.
 An approved withdrawal sends nothing.
 
-Data: the database, see db.py. Every action is written there as one transaction before the player gets the answer. The players are also kept in memory, so only one server may run at a time.
+Data: the database, see db.py. Every action is written there as one transaction before the player gets the answer. The players are also kept in memory. When a write fails, or another
+server has taken over, nobody knows for sure what is in the database: the memory is thrown away, and the next request reads everything again.
 The backup is one encrypted file in the admins' Telegram group, lootup-game.bin, saved a few seconds after every change. It is read only when the database has no players:
-on a server without a disk that is after every restart.
+that is the first start with a new database.
 """
-import asyncio, gzip, hashlib, json, logging, os, re, secrets, sqlite3, time
+import asyncio, gzip, hashlib, json, logging, os, re, secrets, time
 from collections import OrderedDict, defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl
 
@@ -22,7 +24,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from py_mini_racer import MiniRacer
 
 from constants import BOT, SETTINGS, SHARED, TEXTS, Broken
-from db import Db
+from db import ERRORS, Db, Taken
 from posts import GAME
 
 log = logging.getLogger('game')
@@ -99,29 +101,71 @@ class Game:
         self.looked, self.asking, self.saving = -1e9, None, asyncio.Lock()
         self.locks, self.done, self.count = defaultdict(asyncio.Lock), OrderedDict(), defaultdict(deque)
         self.batch, self.owed, self.wrote = None, set(), {}      # the players an action changes; those still to be written; when each was last written
+        self.turn, self.paying, self.jobs = asyncio.Lock(), asyncio.Lock(), set()      # one action at a time, one payment at a time
+        self.thread = ThreadPoolExecutor(1, 'database')
         try:
             self.db = db or Db()
-        except (OSError, sqlite3.Error, RuntimeError) as e:
+        except Exception as e:                            # the message of Postgres may hold a part of the address
             self.js.close()
-            raise Broken(f'The database can’t be opened: {e}') from None
+            raise Broken(f'The database can’t be opened: {e if isinstance(e, (OSError, RuntimeError)) else type(e).__name__}') from None
 
     # ------------------------------------------------------------ data
     def meta(self):
         return {'team': self.team, 'bank': self.bank, 'shares': self.shares, 'owner': self.owner, 'at': self.at}
 
-    def flush(self):
-        """Writes what is not an action of a player: rights, prices, blocked and deleted players"""
-        if not self.loaded:
-            return
+    async def use(self, what, *args):
+        """A call of db.py, in its own thread, so that the others don't wait for the network"""
         try:
-            self.db.write({k: self.players.get(k) for k in self.owed}, self.meta())
-            self.owed.clear()
-        except sqlite3.Error as e:                        # tried again with the next change or backup
-            log.error('The database: %s', e)
+            return await asyncio.get_running_loop().run_in_executor(self.thread, what, *args)
+        except ERRORS as e:
+            log.error('The database: %s', type(e).__name__)
+            raise Wait from None
 
-    def touch(self, *uids):
+    async def put(self, players, why=None, pays=()):
+        """Writes. Wait: it did not work, or nobody knows"""
+        try:
+            await self.use(self.db.write, *self.db.job(players, self.meta(), why, pays))
+        except BaseException as e:
+            self.drop()
+            if not isinstance(e, Exception):
+                raise
+            if not isinstance(e, Wait):
+                log.error('%s', 'Another server has taken over' if isinstance(e, Taken) else f'The database: {type(e).__name__} {e}')
+            raise (No('server problem') if isinstance(e, ValueError) else Wait) from None
+
+    def drop(self):
+        """What is in memory may be wrong. ready() reads it again"""
+        self.loaded, self.players, self.wrote = False, {}, {}
+        self.owed.clear()
+
+    async def note(self, *pays):
+        async with self.turn:
+            if not self.loaded:
+                raise Wait
+            await self.put({}, None, pays)
+
+    async def flush(self, *uids):
+        """Writes what is not an action of a player: rights, prices, blocked and deleted players"""
         self.owed.update(uids)
-        self.flush()
+        async with self.turn:
+            if not self.loaded:
+                raise Wait
+            await self.put({k: self.players.get(k) for k in self.owed})
+            self.owed.clear()
+        self.backup()
+
+    async def quiet(self):
+        """flush() when the main thing is already written: a problem here must not undo or repeat it"""
+        try:
+            await self.flush()
+        except (No, Wait):
+            pass
+
+    def touch(self):
+        """The same a moment later, for things that come again if they get lost"""
+        job = asyncio.create_task(self.quiet())
+        self.jobs.add(job)
+        job.add_done_callback(self.jobs.discard)
         self.backup()
 
     def backup(self):
@@ -132,7 +176,6 @@ class Game:
     async def later(self):
         for pause in (SAVE, 10, 20, 40, 60, 120):
             await asyncio.sleep(pause)
-            self.flush()
             if await self.save():
                 return
 
@@ -142,7 +185,7 @@ class Game:
                 return True
             self.dirty = False
             try:
-                await self.store.save({'v': 1, 'players': self.players, 'payments': self.db.payments(), **self.meta()})
+                await self.store.save({'v': 1, 'players': self.players, 'payments': await self.use(self.db.payments), **self.meta()})
                 return True
             except Exception as e:                        # a failed save is tried again
                 self.backup()
@@ -164,8 +207,8 @@ class Game:
                 if not self.support.on:
                     raise Wait
             try:
-                here = not self.db.empty()
-                d = {**self.db.meta(), 'players': self.db.players()} if here else await self.store.load() if self.support.group else None
+                here = await self.use(self.db.claim)
+                d = {**await self.use(self.db.meta), 'players': await self.use(self.db.players)} if here else await self.store.load() if self.support.group else None
             except InvalidTag:
                 self.trouble = 'the saved data were made with another SETUP_KEY'
                 raise Wait
@@ -174,15 +217,15 @@ class Game:
                 log.warning('The game was not loaded: %s', type(e).__name__)
                 raise Wait
             if d:
-                self.players, self.team, self.bank, self.shares = {**d['players'], **self.players}, d.get('team') or {}, d.get('bank') or {}, d.get('shares') or {}
+                self.players, self.team, self.bank, self.shares = d['players'], d.get('team') or {}, d.get('bank') or {}, d.get('shares') or {}
                 self.owner = self.owner or d.get('owner') or 0
                 if d.get('at'):
                     self.take(d['at'])
             try:                                          # the backup goes into the empty database as a whole
-                self.db.write({} if here else self.players, self.meta(), {k: ('import', '') for k in self.players}, () if here or not d else d.get('payments') or ())
-            except (sqlite3.Error, ValueError, KeyError) as e:
+                await self.use(self.db.write, *self.db.job({} if here else self.players, self.meta(), {k: ('import', '') for k in self.players}, () if here or not d else d.get('payments') or ()))
+            except Exception as e:
                 self.trouble = 'the database can’t be written right now'
-                log.error('The database: %s', e)
+                log.error('The database: %s', type(e).__name__)
                 raise Wait
             self.loaded, self.trouble = True, ''
 
@@ -190,12 +233,16 @@ class Game:
         for job in (self.saver, self.asking):
             if job:
                 job.cancel()
-        self.flush()
+        try:
+            await asyncio.wait_for(self.flush(), 8)
+        except Exception:
+            pass
         try:
             await asyncio.wait_for(self.save(), 8)
         except Exception:
             pass
-        self.db.close()
+        await self.use(self.db.close)
+        self.thread.shutdown(wait=False)
         self.js.close()
 
     # ------------------------------------------------------------ prices
@@ -272,33 +319,31 @@ class Game:
             self.touch()
 
     # ------------------------------------------------------------ players
-    def run(self, uid, act, args, day='', rid='', pay=None):
+    async def run(self, uid, act, args, day='', rid='', pay=None):
         """One action and all it gives to others, as one transaction, with the payment it belongs to. Nothing else runs meanwhile, so two actions never mix"""
-        if self.batch is not None:                        # a part of the action that is running
-            return self.step(uid, act, args, day, rid)
-        self.batch, bank = {}, dict(self.bank)
-        try:
-            d = self.step(uid, act, args, day, rid)
-            if self.batch:
-                why = {k: why for k, (_, why) in self.batch.items()}
+        async with self.turn:
+            if not self.loaded or uid not in self.players:
+                raise Wait
+            self.batch = {}
+            try:
+                d = self.step(uid, act, args, day, rid)
+            except Exception as e:
+                if self.batch:                            # it stopped in the middle
+                    self.drop()
+                if isinstance(e, No):
+                    raise
+                log.error('%s: %s', act, type(e).__name__)
+                raise No('server problem') from None
+            finally:
+                why, self.batch = self.batch, None
+            if why:
                 if pay:
                     pay, why[uid] = {'brpt': d['res']['n'], **pay}, (act, pay['id'])
-                self.db.write({k: self.players[k] for k in self.batch}, self.meta(), why, [pay] if pay else ())
-                for k in self.batch:
+                await self.put({k: self.players[k] for k in why}, why, [pay] if pay else ())
+                for k in why:
                     self.wrote[k] = time.time()
                 self.backup()
             return d
-        except Exception as e:                            # not written: it did not happen in memory either
-            for k, (before, _) in self.batch.items():
-                self.players[k].clear()
-                self.players[k].update(before)
-            self.bank = bank
-            if isinstance(e, No):
-                raise
-            log.error('%s was not written: %s: %s', act, type(e).__name__, e)
-            raise No('server problem') from None
-        finally:
-            self.batch = None
 
     def step(self, uid, act, args, day, rid):
         p = self.players[uid]
@@ -309,7 +354,7 @@ class Game:
                 raise No('server problem')
             raise No(d['error'])
         if act not in READS or not p.get('saved') or act == 'state' and time.time() - self.wrote.get(uid, 0) > 600:      # looking around is noted every ten minutes
-            self.batch.setdefault(uid, (dict(p), (act, rid)))
+            self.batch.setdefault(uid, (act, rid))
             p['saved'] = 1
         if rid:
             p['r'] = rid                                  # together with the action, so that it isn't done twice even after a crash
@@ -324,9 +369,9 @@ class Game:
             to = x.get('to')
             if to in self.players and to != uid:
                 if x['do'] == 'ref':
-                    self.run(to, '!ref', {'n': x['n'], 'dep': x['dep'], 'id': uid, 'who': who['n'][:24]})
+                    self.step(to, '!ref', {'n': x['n'], 'dep': x['dep'], 'id': uid, 'who': who['n'][:24]}, '', '')
                 elif x['do'] == 'author':
-                    self.run(to, '!author', {'n': x['n'], 'code': x['code'], 'opens': x['opens'], 'who': x['who']})
+                    self.step(to, '!author', {'n': x['n'], 'code': x['code'], 'opens': x['opens'], 'who': x['who']}, '', '')
 
     def meet(self, user, start=''):
         """The player who opened the game. A friend's link counts only the first time"""
@@ -377,10 +422,12 @@ class Game:
         if body.get('b') != self.build:
             raise No('build')
         async with self.locks[uid]:
+            await self.ready()                            # the action before this one may have lost the database
+            uid, p = self.meet(user, start)
             if (uid, rid) in self.done:                   # the answer got lost on the way, the action isn't done twice
                 return self.done[uid, rid]
             if rid == p.get('r'):
-                return self.answer({'error': 'done already', **{k: v for k, v in self.run(uid, 'state', {}).items() if k in ('view', 'hist')}}, body)
+                return self.answer({'error': 'done already', **{k: v for k, v in (await self.run(uid, 'state', {})).items() if k in ('view', 'hist')}}, body)
             now = datetime.now(timezone.utc)
             day = str(body.get('day') or '')              # the models on offer change at midnight, the page may still show the ones from before
             if abs((now.date() - (datetime.fromisoformat(day).date() if re.fullmatch(r'20\d\d-\d\d-\d\d', day) else now.date())).days) > 1:
@@ -391,7 +438,7 @@ class Game:
                 out = self.answer(await self.act(uid, p, act, body, day, user), body)
             except No as e:
                 if str(e) in ('gone', 'stars', 'sent', 'waiting', 'later', 'changed', 'used code'):      # the page shows something old: it gets fresh data with the refusal
-                    d = self.run(uid, 'state', {})
+                    d = await self.run(uid, 'state', {})
                     return self.answer({'error': str(e), 'view': d['view'], 'hist': d['hist']}, body)
                 raise
             if act not in ('state', 'check'):
@@ -407,24 +454,24 @@ class Game:
             code = body['code']
             if not isinstance(code, str) or not CASE.fullmatch(code) or not secrets.compare_digest(self.approved(code).encode(), str(body.get('sign') or '').encode()):
                 raise No('gone')
-            return self.run(uid, 'open', g('code', 'n'), day, rid)
+            return await self.run(uid, 'open', g('code', 'n'), day, rid)
         if act == 'open':
-            return self.run(uid, 'open', g('id', 'n'), day, rid)
+            return await self.run(uid, 'open', g('id', 'n'), day, rid)
         if act == 'upgrade':
-            return self.run(uid, 'upgrade', g('uids', 'stars', 'ch', 'mul', 'lock', 'target', 'chance'), day, rid)
+            return await self.run(uid, 'upgrade', g('uids', 'stars', 'ch', 'mul', 'lock', 'target', 'chance'), day, rid)
         if act == 'invoice':
             return await self.invoice(uid, p, body)
         if act == 'check':                                # has Telegram confirmed the payment?
-            pay = self.db.payment(str(body.get('id') or ''))
+            pay = await self.use(self.db.payment, str(body.get('id') or ''))
             if not pay or pay['player_id'] != uid:
                 raise No('gone')
             if pay['status'] == 'new':
                 return {'res': {'st': 'new'}}
-            now = self.run(uid, 'state', {})
+            now = await self.run(uid, 'state', {})
             return {'res': {'st': pay['status'], 'n': pay['brpt']}, 'view': now['view'], 'hist': now['hist']}
         if act == 'out':
             return await self.withdraw(uid, p, body, user, rid)
-        return self.run(uid, act, g(*{'sell': ('uids', 'all'), 'buy': ('id',), 'make': ('name', 'box', 'ids'), 'unmake': ('id',), 'client': ('text',)}.get(act, ())), day, rid)
+        return await self.run(uid, act, g(*{'sell': ('uids', 'all'), 'buy': ('id',), 'make': ('name', 'box', 'ids'), 'unmake': ('id',), 'client': ('text',)}.get(act, ())), day, rid)
 
     # ------------------------------------------------------------ payments in Telegram Stars
     async def invoice(self, uid, p, body):
@@ -432,7 +479,7 @@ class Game:
         if not self.support.on:
             raise No('no pay')
         stars_, code = body.get('amt'), str(body.get('code') or '')
-        gets = self.run(uid, '!quote', {'n': stars_, 'code': code})['res']['n']
+        gets = (await self.run(uid, '!quote', {'n': stars_, 'code': code}))['res']['n']
         id_, t, now = secrets.token_hex(12), TEXT[p['l']], int(time.time())
         try:
             url = await self.support.api('createInvoiceLink', title=t['inv_t'].format(n=stars(gets)), description=t['inv_d'].format(n=stars(gets)), payload=f'lu1:{id_}:{code}',
@@ -440,12 +487,8 @@ class Game:
         except Exception as e:
             log.warning('No invoice for %s Stars: %s %s', stars_, type(e).__name__, e)
             raise No('no pay') from None
-        try:
-            self.db.write({}, {}, None, [{'id': id_, 'player_id': uid, 'stars': stars_, 'code': code, 'status': 'new', 'created_at': now}])
-            self.db.tidy(now - 86400)
-        except sqlite3.Error as e:
-            log.error('The database: %s', e)
-            raise No('server problem') from None
+        await self.note({'id': id_, 'player_id': uid, 'stars': stars_, 'code': code, 'status': 'new', 'created_at': now})
+        await self.use(self.db.tidy, now - 86400)
         return {'res': {'id': id_, 'url': url, 'n': gets}}
 
     async def checkout(self, q):
@@ -453,10 +496,11 @@ class Game:
         uid, t = str(q['from']['id']), TEXT['ru' if re.match(r'ru|uk|be|kk', str(q['from'].get('language_code') or ''), re.I) else 'en']
         try:
             await asyncio.wait_for(self.ready(), 7)
+            x = PAYLOAD.fullmatch(str(q.get('invoice_payload') or ''))
+            pay = await asyncio.wait_for(self.use(self.db.payment, x[1]), 2) if x else None
         except (Wait, asyncio.TimeoutError):
             return t['inv_busy']
-        x, p = PAYLOAD.fullmatch(str(q.get('invoice_payload') or '')), self.players.get(uid)
-        pay = self.db.payment(x[1]) if x else None
+        p = self.players.get(uid)
         if p and p.get('b'):
             return t['inv_no']
         if not pay or not p or pay['status'] != 'new' or pay['player_id'] != uid or q.get('currency') != 'XTR' or q.get('total_amount') != pay['stars'] or x[2] != pay['code'] \
@@ -470,29 +514,34 @@ class Game:
         if not x or not charge:
             log.error('A payment that is not a top-up: %s Stars', stars_)
             return
+        async with self.paying:                           # Telegram may send the same message twice at once
+            await self.credit(user, uid, stars_, x, charge)
+        await self.save()
+
+    async def credit(self, user, uid, stars_, x, charge):
         await self.ready()
-        if self.db.charged(charge):
+        if await self.use(self.db.charged, charge):
             return
         if uid not in self.players:
             self.meet(user)
-        old, now = self.db.payment(x[1]), int(time.time())
+        old, now = await self.use(self.db.payment, x[1]), int(time.time())
         id_ = x[1] if not old or old['status'] == 'new' and old['player_id'] == uid else secrets.token_hex(12)      # one link paid twice is two payments
-        self.run(uid, '!paid', {'n': stars_, 'code': x[2]}, pay={'id': id_, 'player_id': uid, 'stars': stars_, 'code': x[2], 'status': 'paid', 'charge_id': charge, 'created_at': old['created_at'] if old else now, 'paid_at': now})
+        await self.run(uid, '!paid', {'n': stars_, 'code': x[2]}, pay={'id': id_, 'player_id': uid, 'stars': stars_, 'code': x[2], 'status': 'paid', 'charge_id': charge, 'created_at': old['created_at'] if old else now, 'paid_at': now})
         log.info('A payment of %s Stars is credited', stars_)
-        await self.save()
 
     async def refunded(self, charge):
         """Telegram has given the Stars back. Returns the BRPT taken from the player, None when there was nothing to do"""
-        await self.ready()
-        pay = self.db.charged(charge)
-        if not pay or pay['status'] == 'refunded':
-            return None
-        pay, took = {**pay, 'status': 'refunded', 'refunded_at': int(time.time())}, 0
-        if pay['player_id'] in self.players:
-            took = self.run(pay['player_id'], '!refund', {'stars': pay['stars'], 'n': pay['brpt']}, pay=pay)['res']['n']
-        else:                                             # the player's data were deleted
-            self.db.write({}, self.meta(), None, [pay])
-            self.backup()
+        async with self.paying:
+            await self.ready()
+            pay = await self.use(self.db.charged, charge)
+            if not pay or pay['status'] == 'refunded':
+                return None
+            pay, took = {**pay, 'status': 'refunded', 'refunded_at': int(time.time())}, 0
+            if pay['player_id'] in self.players:
+                took = (await self.run(pay['player_id'], '!refund', {'stars': pay['stars'], 'n': pay['brpt']}, pay=pay))['res']['n']
+            else:                                         # the player's data were deleted
+                await self.note(pay)
+                self.backup()
         await self.save()
         return took
 
@@ -502,17 +551,17 @@ class Game:
         if not self.support.on or not self.support.group:
             raise No('no group')
         last = p.get('r', '')
-        x = next(f for f in self.run(uid, 'out', {'uids': body.get('uids')}, '', rid)['fx'] if f['do'] == 'out')
+        x = next(f for f in (await self.run(uid, 'out', {'uids': body.get('uids')}, '', rid))['fx'] if f['do'] == 'out')
         n = self.bank['requests'] = self.bank.get('requests', 0) + 1
-        self.run(uid, '!numbered', {'id': x['id'], 'n': n})
+        await self.run(uid, '!numbered', {'id': x['id'], 'n': n})
         await self.save()                                 # before anybody sees the number, so it is never given twice
         try:
             chat = await self.support.withdrawal(user, n, lambda lang: self.describe(n, x, lang), lambda t: [[{'text': t['take'], 'callback_data': f'wy:{uid}:{x["id"]}'}, {'text': t['back'], 'callback_data': f'wn:{uid}:{x["id"]}'}]], {'q': len(x['list']), 'v': stars(x['v'])})
         except Exception as e:
             log.warning('A withdrawal did not reach the admins: %s', type(e).__name__)
-            self.run(uid, '!settle', {'id': x['id'], 'ok': False, 'undo': True}, '', last)      # the request did not happen, it may come again
+            await self.run(uid, '!settle', {'id': x['id'], 'ok': False, 'undo': True}, '', last)      # the request did not happen, it may come again
             raise No('too many' if str(e) == 'many' else 'no group')
-        now = self.run(uid, 'state', {})
+        now = await self.run(uid, 'state', {})
         return {'res': {'n': n, 'chat': chat}, 'view': now['view'], 'hist': now['hist']}
 
     def describe(self, n, x, lang):
@@ -525,12 +574,12 @@ class Game:
         if uid not in self.players:
             return 0
         try:
-            d = self.run(uid, '!settle', {'id': number, 'ok': ok})['res']
+            d = (await self.run(uid, '!settle', {'id': number, 'ok': ok}))['res']
         except No:
             return 0
         if ok:
             self.bank['outs'], self.bank['out'] = self.bank.get('outs', 0) + 1, self.bank.get('out', 0) + d['v']
-            self.touch()
+            await self.quiet()
         return next((o.get('n') for o in self.players[uid]['s']['outs'] if o['id'] == number), 0) or number
 
     async def mark(self, uid, code, **what):
@@ -538,7 +587,7 @@ class Game:
         try:
             await self.ready()
             if str(uid) in self.players:
-                self.run(str(uid), '!mark', {'code': code, **what})
+                await self.run(str(uid), '!mark', {'code': code, **what})
         except (No, Wait) as e:
             log.warning('A case was not marked: %s', type(e).__name__)
 
@@ -619,11 +668,12 @@ class Game:
         name = rest[0].lstrip('@')
         uid = self.find(name) or next((k for k, v in self.team.items() if k[0] not in '@-' and v.get('n', '').lower() == '@' + name.lower()), '')
         self.team.pop('-' + name.lower(), None)
-        self.touch()
         if not uid:
             self.team['@' + name.lower()] = {'l': role}
+            await self.flush()
             return t['later'].format(n='@' + name, l=t[role], b=self.support.name)
         self.team[uid] = {'l': role, 'n': self.tag(uid), 'seed': name.lower()}
+        await self.flush()
         await self.support.greet(uid, TEXT[self.players.get(uid, {}).get('l', 'en')]['hi'], role)
         return t['added'].format(n=self.tag(uid), l=t[role])
 
@@ -643,7 +693,7 @@ class Game:
         if name in self.seeds:
             self.team['-' + name] = {'l': ''}
         self.shares.pop('@' + name, None)
-        self.touch()
+        await self.flush()
         return t['gone'].format(n='@' + name)
 
     async def do_player(self, user, rest, t, here, mine, cmd):
@@ -652,7 +702,7 @@ class Game:
             return t['which'].format(c='/' + cmd)
         if uid not in self.players:
             return t['nobody']
-        p, a = self.players[uid], self.run(uid, '!about', {})['res']
+        p, a = self.players[uid], (await self.run(uid, '!about', {}))['res']
         out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'items', 'worth', 'cases', 'ups', 'wins', 'out', 'wait')})
         return (t['isblocked'] + '\n' if p.get('b') else '') + out + ('\n\n' + t['best'] + '\n' + '\n'.join(a['best']) if a['best'] else '')
 
@@ -665,9 +715,9 @@ class Game:
         if uid not in self.players:
             return t['nobody']
         n = int(num.replace('−', '-'))
-        self.run(uid, '!give', {'n': n})
+        await self.run(uid, '!give', {'n': n})
         self.bank['given'] = self.bank.get('given', 0) + n
-        self.touch()
+        await self.quiet()
         log.info('Test Stars from an admin: %s', n)
         return t['gave'].format(n=self.tag(uid), q=('+' if n > 0 else '') + stars(n), b=stars(self.players[uid]['s']['balance']))
 
@@ -680,7 +730,7 @@ class Game:
         if cmd == 'block' and (uid in self.team or uid == str(user['id']) or await self.level({'id': int(uid)}) == 'owner'):
             return t['noself']
         self.players[uid]['b'] = 1 if cmd == 'block' else 0
-        self.touch(uid)
+        await self.flush(uid)
         return t['blocked' if cmd == 'block' else 'unblocked'].format(n=self.tag(uid))
     do_unblock = do_block
 
@@ -697,20 +747,21 @@ class Game:
         for k in [k for k in self.done if k[0] == uid]:
             del self.done[k]
         self.support.forget(uid)
-        self.touch(uid)
+        await self.flush(uid)
         return t['forgot'].format(n=name)
 
     async def do_refund(self, user, rest, t, here, mine, cmd):
         """/refund @name lists the payments of a player, /refund number yes gives the Stars back"""
         if not rest and not here:
             return t['which'].format(c='/' + cmd)
-        pay = self.db.payment(rest[0].lower()) if rest else None
+        pay = await self.use(self.db.payment, rest[0].lower()) if rest else None
         if not pay:
             uid = self.find(rest[0]) if rest else here
             if uid not in self.players:
                 return t['nobody']
             day = lambda n: datetime.fromtimestamp(n, timezone.utc).strftime('%d.%m.%Y %H:%M')
-            rows = [f"{day(x['paid_at'])}: {stars(x['stars'])} ★" + (f" ({t['refdone']})" if x['status'] == 'refunded' else f"\n/refund {x['id']}") for x in self.db.pay("player_id = ? AND status <> 'new' ORDER BY paid_at DESC LIMIT 10", uid)]
+            pays = await self.use(self.db.pay, "player_id = ? AND status <> 'new' ORDER BY paid_at DESC LIMIT 10", uid)
+            rows = [f"{day(x['paid_at'])}: {stars(x['stars'])} ★" + (f" ({t['refdone']})" if x['status'] == 'refunded' else f"\n/refund {x['id']}") for x in pays]
             return '\n'.join([self.tag(uid)] + (rows or [t['refnone']]))
         if pay['status'] != 'paid':
             return t['refdone'] if pay['status'] == 'refunded' else t['refnone']
@@ -725,8 +776,8 @@ class Game:
         took = await self.refunded(pay['charge_id'])      # None: Telegram's own message about it was faster
         return t['refok'].format(s=stars(pay['stars']), n=n, b=stars(took) if took is not None else '…')
 
-    def sums(self):
-        a = [self.run(k, '!about', {})['res'] for k, p in list(self.players.items()) if p['s']]
+    async def sums(self):
+        a = [(await self.run(k, '!about', {}))['res'] for k, p in list(self.players.items()) if p['s']]
         return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'ups', 'wins', 'wait', 'out')}
 
     async def do_gifts(self, user, rest, t, here, mine, cmd):
@@ -735,19 +786,19 @@ class Game:
         for name, v in json.loads(self.js.eval(f'JSON.stringify({json.dumps(rows)}.map(([id, k]) => [GIFTS[id].en, worth(id, k)]))')):
             q = got.setdefault(name, [0, 0])
             q[0], q[1] = q[0] + 1, q[1] + v
-        s, list_ = self.sums(), sorted(got.items(), key=lambda x: -x[1][1])
+        s, list_ = await self.sums(), sorted(got.items(), key=lambda x: -x[1][1])
         wait = [o for p in self.players.values() if p['s'] for o in p['s'].get('outs') or [] if o['st'] == 'wait']
         out = t['gifts'].format(q=len(rows), v=stars(s['worth'])) + '\n' + '\n'.join(f'{n} × {q}: {stars(v)} ★' for n, (q, v) in list_[:60]) + ('\n' + t['more'].format(n=len(list_) - 60) if len(list_) > 60 else '') if rows else t['nogifts']
         return out + ('\n\n' + t['waits'].format(q=sum(len(o['items']) for o in wait), v=stars(s['waiting'])) if wait else '')
 
     async def do_stats(self, user, rest, t, here, mine, cmd):
-        s = self.sums()
-        return t['stats'].format(all=len(self.players), day=len([1 for p in self.players.values() if time.time() - p.get('t', 0) < 86400]), tops=self.db.received()[0], **{k: stars(s[k]) for k in ('cases', 'ups', 'wins', 'out', 'wait')})
+        s = await self.sums()
+        return t['stats'].format(all=len(self.players), day=len([1 for p in self.players.values() if time.time() - p.get('t', 0) < 86400]), tops=(await self.use(self.db.received))[0], **{k: stars(s[k]) for k in ('cases', 'ups', 'wins', 'out', 'wait')})
 
     async def do_money(self, user, rest, t, here, mine, cmd):
-        s, b = self.sums(), self.bank
+        s, b = await self.sums(), self.bank
         held = s['balance'] + s['worth'] + s['waiting']
-        q, got, back = self.db.received()
+        q, got, back = await self.use(self.db.received)
         left = got - back - held - b.get('out', 0)
         out = t['money'].format(q=q, s=stars(got), r=stars(back), held=stars(held), out=stars(b.get('out', 0)), rest=stars(left))
         return out + '\n\n' + (t['shares'] + '\n' + '\n'.join(f'{k} {v}%: {stars(max(0, left) * v / 100)}' for k, v in self.shares.items()) if self.shares else t['nosplit'])
@@ -758,5 +809,5 @@ class Game:
         if len(pairs) < 1 or len(shares) != len(pairs) or abs(sum(shares.values()) - 100) > .001:
             return t['badsplit']
         self.shares = {k: int(v) if v == int(v) else v for k, v in shares.items()}
-        self.touch()
+        await self.flush()
         return await self.do_money(user, [], t, here, mine, cmd)

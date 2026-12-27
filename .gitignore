@@ -4,3 +4,9 @@
 *.db-wal
 *.db-shm
 __pycache__/
+# Passwords and keys, for example the address of the Neon database
+.env
+.env.*
+!.env.example
+node_modules/
+.neon

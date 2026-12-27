@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from aiohttp import ClientSession, ClientTimeout, FormData
 
 from constants import BOT, SOURCE, TEXTS
-from game import COMMANDS, PAYLOAD, RANK, TEXT as ADMIN
+from game import COMMANDS, PAYLOAD, RANK, TEXT as ADMIN, Wait
 from posts import GAME, HELLO, POSTS, caption
 
 log = logging.getLogger('support')
@@ -402,7 +402,7 @@ class Support:
 
     async def status(self):
         """For the owner: does support work, and is the group ready"""
-        out = {'support': self.state, 'constants': SOURCE}
+        out = {'support': self.state, 'constants': SOURCE, 'database': self.game.db.kind}
         if self.on:
             chat = self.group and await self.attempt('getChat', chat_id=self.group)
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'
@@ -433,7 +433,7 @@ class Support:
                 return True
             async with self.lock:
                 await self.handle(u)
-        except (Later, asyncio.TimeoutError, asyncio.CancelledError):
+        except (Later, Wait, asyncio.TimeoutError, asyncio.CancelledError):
             self.seen.pop(n, None)
             return False
         except Exception as e:

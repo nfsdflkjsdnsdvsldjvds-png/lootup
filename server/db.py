@@ -1,12 +1,16 @@
 """The database of the game: who owns which gifts and how much BRPT. All SQL is in this file.
 
-Now it is SQLite, one file on the disk of the server: LOOTUP_DB, or data/lootup.db next to this program. The file is not encrypted and is never committed.
-Neon (Postgres) is planned. The tables and queries are written so that both understand them; only what is marked "SQLite only" has to change, and the ? in the queries.
+With DATABASE_URL it is Postgres at Neon, that is the real one. Without it, it is SQLite, one file on this computer, for trying things out: LOOTUP_DB, or data/lootup.db next to this program.
+Both understand the same tables and queries. Nothing here is async: game.py calls it in a thread of its own, one call after another.
 
 core.js counts with one object per player. Here its balance, gifts and item counter have their own columns and rows, everything else is JSON in players.rest.
+The server keeps all players in memory, so only one may write. The one that has read the data last signs in meta ("server"), and every transaction checks that signature first:
+after a new version has started, the old one can't write over it.
 """
-import json, os, sqlite3, time
+import json, os, secrets, sqlite3, time
 from contextlib import contextmanager
+
+import psycopg
 
 VERSION = 1
 TABLES = '''
@@ -71,56 +75,109 @@ GIFT = {'uid', 'id', 'lk', 'k'}
 dump = lambda d: json.dumps(d, ensure_ascii=False, separators=(',', ':'))
 
 
+ERRORS = (sqlite3.Error, psycopg.Error)
+
+
+class Taken(Exception):
+    """Another server has read the data after this one"""
+
+
 class Db:
-    def __init__(self, path=''):                          # SQLite only
-        path = path or os.environ.get('LOOTUP_DB') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'lootup.db')
-        if path != ':memory:':
-            os.makedirs(os.path.dirname(os.path.abspath(path)), mode=0o700, exist_ok=True)
-            os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))      # only this program's user may read it
-        self.db = sqlite3.connect(path, isolation_level=None)
-        self.db.execute('PRAGMA journal_mode = WAL')
-        self.db.execute('PRAGMA foreign_keys = ON')
-        self.db.executescript(TABLES)
+    def __init__(self, path='', url=None):
+        self.url, self.path = os.environ.get('DATABASE_URL', '').strip() if url is None and not path else url or '', path
+        self.kind, self.db, self.inside, self.token = 'postgres' if self.url else 'sqlite', None, False, ''
+        self.connect()
         self.known = {}                                   # what meta already holds, so that only changes are written
+        if not self.url:
+            self.db.executescript(TABLES)
+        elif not self.ask("SELECT to_regclass('meta')").fetchone()[0]:      # the first start. Plain CREATE statements work through the pooler too, Neon's direct address isn't needed
+            with self.db.transaction():
+                self.db.execute(TABLES)
         found = self.meta().get('schema')
         if found not in (None, VERSION):
             raise RuntimeError(f'the database has schema {found}, this program needs {VERSION}')
         with self.whole():
             self.put_meta({'schema': VERSION})
 
+    def connect(self):
+        if self.url:                                      # through Neon's pooler, which doesn't keep prepared statements for one client
+            if self.db:
+                self.db.close()
+            self.db = psycopg.connect(self.url, autocommit=True, prepare_threshold=None, connect_timeout=4, keepalives_idle=30, tcp_user_timeout=15000, application_name='lootup')
+            return
+        path = self.path or os.environ.get('LOOTUP_DB') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'lootup.db')
+        if path != ':memory:':
+            os.makedirs(os.path.dirname(os.path.abspath(path)), mode=0o700, exist_ok=True)
+            os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))      # only this program's user may read it
+        self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+        self.db.execute('PRAGMA journal_mode = WAL')
+        self.db.execute('PRAGMA foreign_keys = ON')
+
     def ask(self, sql, *args):
-        return self.db.execute(sql, args)
+        if not self.url:
+            return self.db.execute(sql, args)
+        sql = sql.replace('?', '%s')
+        try:
+            return self.db.execute(sql, args or None)
+        except psycopg.OperationalError:                  # Neon sleeps when nobody plays, and the old connection is gone then
+            if self.inside:                               # in the middle of a transaction nothing is repeated
+                raise
+            self.connect()
+            return self.db.execute(sql, args or None)
 
     @contextmanager
     def whole(self):
         """Everything inside happens, or nothing"""
         known = dict(self.known)
-        self.ask('BEGIN IMMEDIATE')                       # SQLite only: Postgres says BEGIN
+        self.ask('BEGIN' if self.url else 'BEGIN IMMEDIATE')
+        self.inside = True
         try:
+            if self.token:
+                now = self.ask("SELECT value FROM meta WHERE key = 'server'" + (' FOR UPDATE' if self.url else '')).fetchone()
+                if not now or now[0] != self.token:
+                    raise Taken
             yield
             self.ask('COMMIT')
         except BaseException:
             self.known = known
-            if self.db.in_transaction:
+            try:
                 self.ask('ROLLBACK')
+            except ERRORS:        # already over, or the connection is gone and Postgres does it itself
+                pass
             raise
+        finally:
+            self.inside = False
+
+    def claim(self):
+        """From now on only this server writes. Returns whether there are players"""
+        self.token = ''
+        mark = dump(secrets.token_hex(8))
+        with self.whole():
+            self.ask("INSERT INTO meta (key, value) VALUES ('server', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", mark)
+        self.token = mark
+        return self.ask('SELECT 1 FROM players LIMIT 1').fetchone() is not None
 
     def close(self):
         self.db.close()
 
     # ------------------------------------------------------------ writing
-    def write(self, players, meta, why=None, pays=()):
-        """One transaction. players: {id: the player as in game.py, None: delete}. why: {id: (action, request)}, for the ledger and for gifts that are gone. pays: payments that are new or have changed"""
+    @staticmethod
+    def job(players, meta, why=None, pays=()):
+        """What write() needs, as it is at this moment: the game goes on while it is written. p['s'] is never changed in place, only replaced"""
+        return {k: p and dict(p) for k, p in players.items()}, {k: dump(v) for k, v in meta.items()}, why or {}, list(pays)
+
+    def write(self, players, meta, why, pays):
+        """One transaction, from job(). players: {id: the player as in game.py, None: delete}. why: {id: (action, request)}, for the ledger and for gifts that are gone. pays: payments that are new or have changed"""
         now = int(time.time())
         with self.whole():
             for uid, p in players.items():
                 if p is None:
                     self.ask('DELETE FROM players WHERE id = ?', uid)
                 else:
-                    self.put_player(uid, p, now, *(why or {}).get(uid, ('', '')))
+                    self.put_player(uid, p, now, *why.get(uid, ('', '')))
             for pay in pays:
                 self.put_payment(pay)
-            self.put_meta(meta)
+            self.put_texts(meta)
 
     def put_payment(self, pay):
         row = {'code': '', 'brpt': 0, 'charge_id': None, 'paid_at': None, 'refunded_at': None, **pay}
@@ -132,8 +189,10 @@ class Db:
         self.ask("DELETE FROM payments WHERE status = 'new' AND created_at < ?", before)
 
     def put_meta(self, meta):
-        for key, value in meta.items():
-            text = dump(value)
+        self.put_texts({k: dump(v) for k, v in meta.items()})
+
+    def put_texts(self, meta):
+        for key, text in meta.items():
             if self.known.get(key) != text:
                 self.ask('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, text)
                 self.known[key] = text
@@ -179,9 +238,6 @@ class Db:
         self.known = dict(self.ask('SELECT key, value FROM meta').fetchall())
         return {k: json.loads(v) for k, v in self.known.items()}
 
-    def empty(self):
-        return self.ask('SELECT 1 FROM players LIMIT 1').fetchone() is None
-
     def players(self):
         """All players, the way game.py and core.js know them"""
         gifts = {}
@@ -223,4 +279,4 @@ class Db:
 
     def received(self):
         """Payments, their Stars, and the Stars given back"""
-        return self.ask("SELECT COUNT(*), COALESCE(SUM(stars), 0), COALESCE(SUM(CASE WHEN status = 'refunded' THEN stars ELSE 0 END), 0) FROM payments WHERE status <> 'new'").fetchone()
+        return tuple(int(n) for n in self.ask("SELECT COUNT(*), COALESCE(SUM(stars), 0), COALESCE(SUM(CASE WHEN status = 'refunded' THEN stars ELSE 0 END), 0) FROM payments WHERE status <> 'new'").fetchone())
