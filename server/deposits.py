@@ -203,6 +203,9 @@ class Deposits:
     def fail(self, why):
         self.failed = f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} Telegram Market: {why}"
 
+    async def getgems(self, slug, p):
+        return self.game.looks.price(key_of(slug.rsplit('-', 1)[0]), p['model'], p['backdrop'] if p['backdrop'] in BLACKS else '')
+
     async def quote(self, slug):
         """{gift, model, backdrop, markets: {name: Stars}, low, brpt, review}. Never remembered here: a deposit needs today's price"""
         try:
@@ -224,7 +227,7 @@ class Deposits:
         markets, floors = {}, []
         if x['price']:
             markets['Telegram Market'], floors = x['price'], [x['floor']] if x['floor'] else []
-        for name, ask in (('Portals', self.portals), ('MRKT', self.mrkt if os.environ.get('GIFTASSET_KEY', '').strip() else None)):
+        for name, ask in (('Getgems', self.getgems), ('Portals', self.portals), ('MRKT', self.mrkt if os.environ.get('GIFTASSET_KEY', '').strip() else None)):
             try:
                 x = await ask(slug, p) if ask and rate else None
             except Exception as e:

@@ -35,7 +35,7 @@ const D = window.LOOTUP_DATA;
     g.rareModels.forEach(x => { known(x[0], 'gifts.json, rareModels'); if (!plus(x[2])) bad('gifts.json', 'rareModels: the third value is a price multiple'); }); Object.keys(p.stars).forEach(id => known(id, 'prices.json'));
     s.demo.gifts.forEach(x => known(x.id, 'settings.json, demo'));
     const all = [c.free, ...c.cases, ...c.single, ...c.cheap], seen = new Set();
-    for (const x of all) { const id = x.id || x.face; if (seen.has(id)) bad('cases.json', `"${id}" is there twice`); seen.add(id); if (!c.colors[x.box] || !c.glow[x.box]) bad('cases.json', `"${id}": there is no trunk "${x.box}"`); if (!x.en || !x.ru) bad('cases.json', `"${id}" needs a name in en and ru`); if (x.face) known(x.face, `cases.json, "${id}"`); (x.cheap || []).forEach(i => known(i, `cases.json, "${id}"`)); (x.mono || []).forEach(m => { if (!plus(m[1]) || m[0] && m[0][0] === '*' && !g.black.some(b => '*' + b[0] === m[0])) bad('cases.json', `"${id}": check ${JSON.stringify(m)}`); }); if (x !== c.free && !plus(x.price)) bad('cases.json', `"${id}" needs a price`); }
+    for (const x of all) { const id = x.id || x.face; if (seen.has(id)) bad('cases.json', `"${id}" is there twice`); seen.add(id); if (!c.colors[x.box] || !c.glow[x.box]) bad('cases.json', `"${id}": there is no trunk "${x.box}"`); if (!x.en || !x.ru) bad('cases.json', `"${id}" needs a name in en and ru`); if (x.face) known(x.face, `cases.json, "${id}"`); (x.cheap || []).forEach(i => known(i, `cases.json, "${id}"`)); (x.mono || []).forEach(m => { if (!plus(m[1]) || m[0] && m[0][0] === '*' && ![...g.black, ...g.backdrops].some(b => '*' + b[0] === m[0])) bad('cases.json', `"${id}": check ${JSON.stringify(m)}`); }); if (x !== c.free && !plus(x.price)) bad('cases.json', `"${id}" needs a price`); }
     for (const id in c.themes) { if (!seen.has(id)) bad('cases.json', `the theme "${id}" has no case`); c.themes[id].list.forEach(x => { if (x[0]) known(x[0], `cases.json, theme "${id}"`); if (!plus(x[2])) bad('cases.json', `theme "${id}": the third value is a price multiple`); }); }
 })();
 const NFTS = D.gifts.collections;
@@ -69,7 +69,7 @@ function reprice() {
     for (const c of CASES) if (c.price && !c.mono && !c.cheap && !THEMES[c.id]) {
         c.base = c.base || c.price;
         const want = c.base * k * TOP_X, V = id => GIFTS[id].v;
-        if (c.top) c.best = { id: c.face, v: worth(c.face, c.top[1]), p: 0, k: c.top[1], lk: [c.top[0], hashOf(c.id) % ORDINARY] };
+        if (c.top) c.best = { id: c.face, v: worth(c.face, times(c.face, ...c.top)), p: 0, k: times(c.face, ...c.top), lk: [c.top[0], hashOf(c.id) % ORDINARY] };
         else {
             const free = ORDER.filter(id => !NO_ART.includes(id) && !taken.includes(V(id)) && Math.abs(V(id) / want - 1) < .15), id = near(free.length ? free : ORDER, want);
             taken.push(V(id)); c.best = { id, v: V(id), p: 0 };
@@ -87,16 +87,27 @@ function reprice() {
     }
 }
 // The price of a gift in a certain model or on a certain backdrop
+// How many times dearer than the collection's cheapest NFT a model, a "*backdrop" or a "#symbol" is. The server looks at the market every hour (KS).
+// Until it has, and for looks nobody sells now, the number from the data files counts. One strange offer can't move it more than three times
+let KS = {};
+const traitOf = m => m[0] === '*' ? 'b' : m[0] === '#' ? 's' : 'm', bare = m => traitOf(m) === 'm' ? m : m.slice(1);
+const times = (id, m, k) => { const now = m && ((KS[id] || {})[traitOf(m)] || {})[bare(m)]; return now > 0 ? Math.max(1, k / 3, Math.min(k * 3, now)) : k; };
 const worth = (id, k = 1) => saleOf(Math.round(GIFTS[id].full * k));
 const hashOf = s => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 const near = (list, v) => list.reduce((a, id) => !a || Math.abs(Math.log(GIFTS[id].v / v)) < Math.abs(Math.log(GIFTS[a].v / v)) ? id : a, null);
 // Rounded down, so the best prize is never less than four prices
 const quarter = v => { const x = v / TOP_X, step = x < 2000 ? 10 : x < 10000 ? 50 : 100; return Math.max(step, Math.floor(x / step) * step); };
 function monoPrizes(c) {
-    const plainModel = c.mono.filter(m => m[0] && m[0][0] !== '*').sort((a, b) => a[1] - b[1])[0][0];
-    c.price = quarter(worth(c.face, Math.max(...c.mono.map(m => m[0] ? m[1] : 0))));
-    c.prizes = c.mono.map(([m, k]) => {
+    const now = c.mono.map(([m, k]) => [m, m ? times(c.face, m, k) : k]), all = LOOKS[c.face];
+    const plainModel = (now.filter(m => m[0] && traitOf(m[0]) === 'm').sort((a, b) => a[1] - b[1])[0] || [])[0];
+    c.trait = now.some(m => m[0] && m[0][0] === '#') ? 's' : now.some(m => m[0] && m[0][0] === '*') && !plainModel ? 'b' : 'm';
+    c.price = quarter(worth(c.face, Math.max(...now.map(m => m[0] ? m[1] : 0))));
+    c.prizes = now.map(([m, k]) => {
         if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
+        if (c.trait !== 'm') {
+            const kind = traitOf(m), model = all[hashOf(m + c.id) % all.length], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
+            return { id: c.face, v: worth(c.face, k), p: 0, k, lk: kind === 's' ? [model, b, bare(m)] : [model, b], nm: bare(m), dark: b >= ORDINARY };
+        }
         const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
         return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [plainModel, dark], dark: dark >= 0 };
     }).sort((a, b) => b.v - a.v);
@@ -115,14 +126,19 @@ function cheapPrizes(c) {
 // Upgrades also offer rare models at their real prices, so there is a fitting prize for every stake and no holes between two NFTs
 const RARE = D.gifts.rareModels;
 let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare model, its name and price multiple
-const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k, v: worth(id, k) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
+const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
 const aimOf = key => AIMS.find(a => a.key === key);
 // The exact model and backdrop a win pays out
-const aimLook = a => a.m ? [a.m, hash(a.key + today() + S.stats.ups) % ORDINARY] : offer(a.id);
+const aimLook = a => {
+    if (!a.m) return offer(a.id);
+    const b = hash(a.key + today() + S.stats.ups) % ORDINARY, kind = traitOf(a.m); if (kind === 'm') return [a.m, b];
+    const model = LOOKS[a.id][hash(a.key + 'm' + today() + S.stats.ups) % LOOKS[a.id].length];
+    return kind === 's' ? [model, b, bare(a.m)] : [model, BACKDROPS.findIndex(x => x[0] === bare(a.m))];
+};
 function themePrizes(c) {
-    const all = THEMES[c.id].list, sold = all.filter(x => !x[0] || !GIFTS[x[0]].none), few = sold.filter(x => x[0]).length < 4, list = few ? all : sold, V = x => worth(x[0], x[2]);
+    const all = THEMES[c.id].list, sold = all.filter(x => !x[0] || !GIFTS[x[0]].none), few = sold.filter(x => x[0]).length < 4, list = few ? all : sold, K = x => times(x[0], x[1], x[2]), V = x => worth(x[0], K(x));
     c.price = quarter(Math.max(...list.filter(x => x[0]).map(V)));
-    c.prizes = list.map(x => !x[0] ? { id: null, v: Math.round(c.price * x[2]), p: 0 } : x[1] ? { id: x[0], v: V(x), p: 0, k: x[2], lk: [x[1], hashOf(x[1] + c.id) % ORDINARY] } : { id: x[0], v: V(x), p: 0 }).sort((a, b) => b.v - a.v);
+    c.prizes = list.map(x => !x[0] ? { id: null, v: Math.round(c.price * x[2]), p: 0 } : x[1] ? { id: x[0], v: V(x), p: 0, k: K(x), lk: [x[1], hashOf(x[1] + c.id) % ORDINARY] } : { id: x[0], v: V(x), p: 0 }).sort((a, b) => b.v - a.v);
     setOdds(c);
     if (few || GIFTS[c.face].none) c.off = true;
 }
@@ -158,15 +174,28 @@ function share(weights, total) {
     return out.map(x => x / 10);
 }
 // Finds the chances of a case: first how steeply the winning side falls, then how steeply the losing side does, until the case returns what RETURN says
+// The winning side normally has PAYBACK percent. Where its prizes are so dear that the case would pay out too much, or only the smallest prizes were left
+// for the rest, it gets a smaller share. The average return stays the same
 function setOdds(c) {
+    let least = Infinity, kept = null;
+    for (const part of [1, .85, .7, .55, .4, .3]) {
+        tryOdds(c, Math.round(PAYBACK * part));
+        const small = c.prizes.filter(x => !x.id).reduce((n, x) => n + x.p, 0), back = c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price / 100;
+        const miss = (c.off ? 100 : 0) + Math.max(0, Math.abs(back - RETURN) - .02) * 10 + (c.trait === 'b' || c.trait === 's' ? Math.max(0, small - 35) / 100 : 0);
+        if (miss < least) { least = miss; kept = [c.off, c.prizes.map(x => x.p)]; }
+        if (!miss) return;
+    }
+    c.off = kept[0]; c.prizes.forEach((x, i) => { x.p = kept[1][i]; });
+}
+function tryOdds(c, pay) {
     const up = c.prizes.filter(x => x.v > c.price).sort((a, b) => a.v - b.v), down = c.prizes.filter(x => x.v <= c.price).sort((a, b) => b.v - a.v);
-    const sumOf = (list, p) => list.reduce((n, x, i) => n + x.v / c.price * p[i], 0), lossAt = q => share(down.map((_, i) => Math.pow(q, i)), 100 - PAYBACK);
-    const winAt = s => share(up.map((_, i) => i === up.length - 1 ? TOP_ODDS * Math.pow(.6, s - 1) : Math.pow(WIN_ODDS[i] || .3, s)), PAYBACK), goal = RETURN * 100;
+    const sumOf = (list, p) => list.reduce((n, x, i) => n + x.v / c.price * p[i], 0), lossAt = q => share(down.map((_, i) => Math.pow(q, i)), 100 - pay);
+    const winAt = s => share(up.map((_, i) => i === up.length - 1 ? TOP_ODDS * Math.pow(.6, s - 1) : Math.pow(WIN_ODDS[i] || .3, s)), pay), goal = RETURN * 100;
     const hi = sumOf(down, lossAt(1.02)), lo = sumOf(down, lossAt(2.4));
     let s = 1, win = winAt(1);
     for (let i = 0; i < 80; i++) { const need = goal - sumOf(up, win); if (need < lo) s += .05; else if (need > hi) s -= .02; else break; if (s < .2) break; win = winAt(s); }
     let a = 1, b = 6, need = goal - sumOf(up, win);
-    for (let i = 0; i < 40; i++) { const q = (a + b) / 2; sumOf(down, down.map((_, k) => Math.pow(q, k)).map((w, _, all) => w / all.reduce((x, y) => x + y, 0) * (100 - PAYBACK))) > need ? a = q : b = q; }
+    for (let i = 0; i < 40; i++) { const q = (a + b) / 2; sumOf(down, down.map((_, k) => Math.pow(q, k)).map((w, _, all) => w / all.reduce((x, y) => x + y, 0) * (100 - pay))) > need ? a = q : b = q; }
     const loss = lossAt(a);
     up.forEach((x, i) => { x.p = win[i]; }); down.forEach((x, i) => { x.p = loss[i]; });
     // Tenths of a percent are coarse, so the last crumbs move between two losing prizes. A dearer prize never gets more often than a cheaper one
@@ -180,7 +209,8 @@ function setOdds(c) {
         if (!pick) break;
         down.forEach((x, n) => { x.p = pick[n] / 10; });
     }
-    c.off = back() > MAX_RETURN * 100;   // if the market ever moves so far that a case would pay out too much, it is hidden until prices settle
+    c.off = !up.length || !down.length || !(back() <= MAX_RETURN * 100);   // without a prize on both sides of the price the chances don't add up to 100
+    // if the market ever moves so far that a case would pay out too much, it is hidden until prices settle
 }
 // Every prize is the NFT whose price is closest to its step. With coins on, a low step that no NFT fits pays plain Stars
 function steps(c, coins) {
@@ -340,6 +370,7 @@ const refresh = () => { reprice(); setAims(); loadMine(); };
 // Prices the server sends: { usd, date, stars, none }. The server takes the same ones, so both count the same chances
 function takePrices(p) {
     for (const c of CASES) c.off = false;
+    KS = p.ks || {};
     MARKET.usd = p.usd; MARKET.date = p.date; MARKET.none = p.none; MARKET.live = Object.assign({}, MARKET_SEEN.stars, p.stars);
     useMarket(MARKET.live, MARKET.none); refresh();
 }
@@ -471,7 +502,7 @@ const ACT = {
     const id = ++S.made, o = { id, st: 'wait', t: Date.now(), v: list.reduce((s, g) => s + worthOf(g), 0), items: list };
     S.outs.unshift(o); S.outs = S.outs.filter((x, i) => i < 20 || x.st === 'wait'); S.gifts = S.gifts.filter(g => !uids.includes(g.uid));
     for (const g of list) log('out', { id: g.id, lk: g.lk, n: 0, o: id, st: 'wait' });
-    fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0], v: worthOf(g) })) });
+    fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0] + (g.lk[2] ? ', ' + g.lk[2] : ''), v: worthOf(g) })) });
     return { id };
   },
   make({ name: nm, box, ids }) {
@@ -547,6 +578,15 @@ globalThis.play = (state, act, args, random, me, day) => {
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };
+// The models, backdrops and symbols whose prices the game needs: { collection: { m: [], b: [], s: [] } }, see looks.py
+globalThis.wanted = () => {
+  const out = {}, add = (id, m) => { const o = out[id] = out[id] || { m: [], b: [], s: [] }; if (m && !o[traitOf(m)].includes(bare(m))) o[traitOf(m)].push(bare(m)); };
+  for (const id in GIFTS) add(id);
+  for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
+  for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
+  for (const x of RARE) add(x[0], x[1]);
+  return JSON.stringify({ all: out, colours: CASES.filter(c => c.mono && c.trait === 'b').map(c => c.face) });
+};
 globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };
 globalThis.idOf = name => { const id = String(name).toLowerCase().replace(/[^a-z]/g, ''); return Object.hasOwn(GIFTS, id) ? id : ''; };
 S = NEW(); refresh();

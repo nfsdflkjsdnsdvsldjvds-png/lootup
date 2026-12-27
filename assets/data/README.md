@@ -31,7 +31,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
 | `cases.topPrize` | the best prize is worth this many case prices |
 | `cases.topChance` | its chance in percent |
-| `cases.winShare` | percent of openings with a prize worth more than the case |
+| `cases.winShare` | percent of openings with a prize worth more than the case. A case takes a smaller share by itself when its prizes are very dear |
 | `cases.averageReturn`, `maxReturn` | what a case returns on average, and the most it may return before it is hidden |
 | `cases.winSteps`, `winWeights`, `lossSteps`, `brptSteps`, `cheapBrpt` | the steps of the prizes as parts of the case price, and how the chances are shared |
 | `cases.nftOnlyFrom` | from this price a case has only NFTs |
@@ -48,5 +48,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `times` | length of the animations in milliseconds |
 | `casesShown` | cases of a group before "Show all" |
 | `demo` | what a visitor has in the browser demo |
+
+In `cases.json`, `single` holds cases with one collection: `mono` is a list of `[look, price multiple]`. `"Angel"` is a model, `"*Black"` a backdrop, `"#Paw"` a symbol, `null` is BRPT. The same words work in `rareModels` in `gifts.json`. The multiples count until the server has looked at the market, see MARKET.md.
 
 The chances under the prizes always come from these numbers, so players see what really counts. Some texts and the documents name numbers too (90%, 300 BRPT, 7 days, 1%). When you change one of those, change the text as well.

@@ -106,9 +106,20 @@ Players can also write to the bot: `/price` or the link of an NFT shows its lowe
 
 How it is proven that something has arrived: TON by the finished transaction on the blockchain with the comment of this deposit; an NFT by Telegram itself, asked through the connected account. The NFT must belong to that account now, and Telegram's own message about the transfer must be in the chat with this very player and newer than the deposit. Links and screenshots never count. Each transaction and each message counts once. NFTs sent to other admins can't be checked.
 
-Prices: Telegram Market and Portals. MRKT only through giftasset.gifts: put its key into Render as `GIFTASSET_KEY`. Tonnel has closed its market. Portals has no official API, so it may stop working one day; it is left out then. `TONCENTER_KEY` (optional, free from toncenter.com) allows more questions to the blockchain.
+Prices: Telegram Market, Getgems (with a key) and Portals. MRKT only through giftasset.gifts: put its key into Render as `GIFTASSET_KEY`. Tonnel has closed its market. Portals has no official API, so it may stop working one day; it is left out then. `TONCENTER_KEY` (optional, free from toncenter.com) allows more questions to the blockchain.
 
 `/deposits` shows the latest deposits and TON that came without a known comment. Test: `python tools/test_deposits.py`.
+
+## Hourly prices of models, backdrops and symbols
+
+While the server is awake, `server/looks.py` looks at the market every hour, and also right after a start. The prices of the cases, the chances in them and the prizes of upgrades follow what it finds.
+
+- **Getgems** needs a key: open https://getgems.io/public-api, sign in with a TON wallet, buy access (10 GRAM a month, as of December 2026) and put the key into Render as `GETGEMS_KEY`. Then the prices of the collections come from Getgems too, unless they are far from Telegram Market, and `/price` and NFT deposits count it as one more market.
+- **Without a key** Portals is used for models and symbols, and for the backdrops of the cases "Backdrops". Other backdrops keep the numbers from the data files. The prices of the collections come from Telegram Market.
+- `/bot` on the server shows the source, the time of the last look and collections that Getgems doesn't have.
+- A price can move a look at most three times up or down from the number in the data files. A case that would pay out too much hides until prices settle.
+
+Test: `python tools/test_looks.py`.
 
 ## Scripts of the page / Скрипты страницы
 

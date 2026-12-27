@@ -287,7 +287,7 @@
         [
           "Outside services",
           [
-            "NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Telegram Market, or from GitHub, and the code for running inside Telegram from telegram.org.",
+            "NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Telegram Market, Getgems and Portals, or from GitHub, and the code for running inside Telegram from telegram.org.",
             "The TON rate and the backup prices come from Baltic Assets, balticassets.eu, licence CC BY 4.0.",
             "Our server runs at Render, render.com. The page itself is on GitHub Pages.",
             "These services see your IP address, like any website you open.",
@@ -654,7 +654,7 @@
         [
           "Сторонние сервисы",
           [
-            "Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Telegram Market, или с GitHub, а код для работы внутри Telegram с telegram.org.",
+            "Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Telegram Market, Getgems и Portals, или с GitHub, а код для работы внутри Telegram с telegram.org.",
             "Курс TON и запасные цены берутся у Baltic Assets, balticassets.eu, лицензия CC BY 4.0.",
             "Наш сервер работает на Render, render.com. Сама страница лежит на GitHub Pages.",
             "Эти сервисы видят ваш IP-адрес, как любой сайт, который вы открываете.",
