@@ -423,7 +423,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'f70291d4fe';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '975a5292e7';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -978,13 +978,13 @@ window.LOOTUP_RUN = () => {
         },
 
         items: () => {
-            const sum = allSum(), out = S.hist.filter(h => h.k === 'out' && GIFTS[h.id] && pending24(h));
+            const sum = allSum();
             return `
     <div class="pg"><h1>${t('items')}</h1>${S.gifts.length ? `<p>${t('itemsN', { n: nf(S.gifts.length), v: own(val(sum)) })}</p>` : ''}</div>
     ${S.gifts.length ? `<div class="two" style="margin-top:14px"><button class="pill q" data-a="page" data-v="withdraw">${ico('i-out')}${t('outGo')}</button><button class="pill q" data-a="sellAll">${t('sellAll')}</button></div>
     ${outTime()}
     <div class="inv" style="margin-top:14px">${S.gifts.map(g => `<button class="opt" data-a="gift" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`).join('')}</div>` : noItems()}
-    ${out.length ? `<section class="sec"><h2>${t('outNow')}</h2>${S.gifts.length ? '' : outTime()}<div class="inv way">${out.map(h => `<div class="opt">${tile(h.id, '', '', h.lk, true)}<b>${GIFTS[h.id].en}</b><small>${t('outWait')}</small></div>`).join('')}</div></section>` : ''}`;
+    ${waitHtml()}`;
         },
 
         history: () => `
@@ -995,7 +995,7 @@ window.LOOTUP_RUN = () => {
             e.sel = (e.sel || []).filter(giftBy);
             return `
     <div class="pg"><h1>${t('withdraw')}</h1><p>${t('outB')}</p></div>${S.gifts.length ? outTime() : ''}
-    ${S.gifts.length ? `<div class="inv" style="margin-top:14px">${S.gifts.map(g => { const on = e.sel.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mark" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`; }).join('')}</div>` : noItems()}`;
+    ${S.gifts.length ? `<div class="inv" style="margin-top:14px">${S.gifts.map(g => { const on = e.sel.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mark" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`; }).join('')}</div>` : noItems()}${waitHtml()}`;
         },
 
         shop: () => `
@@ -1076,7 +1076,19 @@ window.LOOTUP_RUN = () => {
     const esc = x => x.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
     const match = (id, q) => !q || GIFTS[id].en.toLowerCase().replace(/’/g, "'").includes(q.trim().toLowerCase().replace(/’/g, "'"));
     // A withdrawal usually takes about a day, so it stays "in progress" for that long
-    const pending24 = h => LIVE ? h.st === 'wait' : Date.now() - h.t < DAY;
+    const pending24 = h => LIVE ? h.st === 'wait' : !h.st && Date.now() - h.t < DAY;
+    // What waits for an admin, one card for every request. The player can take it back until the admin decides
+    function waitHtml() {
+        const list = LIVE ? S.outs.filter(o => o.st === 'wait').map(o => ({ id: o.id, n: o.n, items: o.items })) : S.hist.filter(h => h.k === 'out' && pending24(h)).map(h => ({ id: h.t, items: [h] }));
+        return list.length ? `<section class="sec"><h2>${t('outNow')}</h2>${list.map(o => `<div class="outc"><div class="outh"><b>${o.n ? t('num', { n: o.n }) : ''}</b><button data-a="unout" data-v="${o.id}">${t('outBack')}</button></div><div class="inv way">${o.items.filter(g => GIFTS[g.id]).map(g => `<div class="opt">${tile(g.id, '', '', g.lk, true)}<b>${GIFTS[g.id].en}</b><small>${t('outWait')}</small></div>`).join('')}</div></div>`).join('')}</section>` : '';
+    }
+    async function unout(id) {
+        if (busy) return;
+        setBusy(true);
+        try { if (LIVE) await server('unout', { id: +id }); else await request(); } catch (err) { setBusy(false); if (LIVE) return refused(err); Haptic.note('error'); return toast(t('failT')); }
+        if (!LIVE) { const h = S.hist.find(x => x.k === 'out' && x.t === +id && pending24(x)); if (h) { h.st = 'no'; newGift(h.id, h.lk); save(); } }
+        setBusy(false); redraw(); syncBalance(); syncMain(); Haptic.note('success'); toast(t('outTaken'));
+    }
     const outTime = () => `<p class="outt">${ico('i-clock')}${t('outTime')}</p>`;
     // What an NFT in the player's items is worth: exactly what selling it pays
     const worthOf = priceOf;   // the shown price and the selling price are the same
@@ -2038,7 +2050,7 @@ window.LOOTUP_RUN = () => {
         },
         topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
         giftPrice: () => giftPrice(), giftPaste: () => giftPaste(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
-        gramWallet, gramSent, gramHand,
+        unout, gramWallet, gramSent, gramHand,
         gramSet: n => { if (busy || gm.wait) return; if (document.activeElement) document.activeElement.blur(); gm.amt = String(n); $('#gram').value = gm.amt; Haptic.tick(); syncGram(); },
         gramOff: async () => { if (!tc || gm.wait) return; try { await tc.disconnect(); } catch (e) { } if ($('#gramW')) $('#gramW').innerHTML = walletHtml(); },
         gramNew: () => { if (busy || gm.wait) return; gm.dep = null; gm.hand = false; gm.note = ''; gramDraw(); },

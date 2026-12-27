@@ -828,6 +828,11 @@ class Support:
                     self.outs = 0
             return bool(await self.attempt('sendMessage', chat_id=user['id'], text=ADMIN[lang_of(user)]['pout'].format(n=number, **told)))
 
+    async def unwithdrawn(self, user, number):
+        """The player has taken a withdrawal back"""
+        if self.group:
+            await self.say(self.group, ADMIN[self.lang]['wgone'].format(n=number, a=sign_of(user)), None, self.outs)
+
     async def tell(self, uid, code, ok, lang='en'):
         """The result goes to the player"""
         t = TEXT[lang]
