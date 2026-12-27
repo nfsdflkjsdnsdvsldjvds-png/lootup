@@ -114,7 +114,7 @@ Getgems counts first. It needs a key: open https://getgems.io/public-api, sign i
 
 **Telegram Market** (needs only the account from /setup):
 
-- The price in TON counts, not the one in Stars. Telegram's commission is taken off, how much it is says Telegram itself (`ton_stargift_resale_commission_permille`). TON are turned into Stars at today's rate and `prices.starUsd`.
+- The price in TON counts, not the one in Stars. In cases, items and upgrades an NFT counts the full price: the Stars a player pays for it, withdrawn from the bot, buy the same NFT. For deposits Telegram's commission is taken off, how much it is says Telegram itself (`ton_stargift_resale_commission_permille`). TON are turned into Stars at today's rate and `prices.starUsd`.
 - For an NFT somebody wants to hand over: the lowest offer of the same model (of the backdrop when it is Black or Onyx Black), minus 10%. Then the history: when this NFT or one of the four cheapest of its kind was bought for less in the last `saleDays` days, that price counts. A purchase never raises the price, because it can be staged. With `minSales` other offers or fewer the lowest price of the collection counts and an admin has to agree.
 - For the cases: the collections every hour, then their models, backdrops and symbols, all of one collection and kind in one question. When Telegram asks to wait, the look goes on afterwards, more slowly. `/prices?looks` shows every price, `/bot` how far the look is.
 
@@ -125,7 +125,7 @@ Getgems counts first. It needs a key: open https://getgems.io/public-api, sign i
 - **A sale can be staged** between two accounts of one person. So an admin also has to agree when the last sale is more than 10% above the lowest offer of the model, half above the sales before it, or three times the lowest price of the collection. Earlier sales of the very same NFT never count.
 - A price of a whole collection that jumps more than 2.5 times counts only when the next look finds it again.
 - A look that costs more than three times the number in the data files counts only when Telegram Market has a second offer close to it. Otherwise the number in the data files counts. Low prices count as they are.
-- In every paid case 36 to 40% of the openings bring a prize worth more than the case. A case that would return more than 86% on average hides until prices settle: an NFT costs the bot about 4% more than it counts in the case, and friends and promo codes take up to 10% more.
+- In every paid case 36 to 40% of the openings bring a prize worth more than the case. A case that would return more than 86% on average hides until prices settle: an NFT costs the bot what it counts in the case, and friends and promo codes take up to 10% more.
 - `/bot` on the server shows the time of the last look and collections that Getgems doesn't have.
 
 Test: `python tools/test_looks.py` and `python tools/test_telegram.py`.

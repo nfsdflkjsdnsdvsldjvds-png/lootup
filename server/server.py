@@ -116,6 +116,7 @@ class Market:
         self.gifts, self.sales = Cache(5000), Cache(2000)
         self.ids, self.parts = dict(IDS), {}      # collection: its number at Telegram; number: {'m': {model: its number}, 'b': {}, 's': {}}
         self.rest = 2.0                           # seconds between two questions of the hourly look
+        self.star = 0.0                           # dollars for a withdrawn Star, as Telegram says
         self.share, self.ratio = 0, 0.0           # what a seller gets of 1000 nanoTON; Stars for 1 TON, learned from offers that show both prices
         self.pause = 0.0          # Telegram asked to wait until this moment
         self.me = self.bot = 0    # numbers of the connected account and of the bot
@@ -226,11 +227,12 @@ class Market:
 
     # ------------------------------------------------------------ Telegram Market
     async def kept(self):
-        """The part of a TON price that is left after Telegram's commission. Telegram itself says how much: core.telegram.org/api/config"""
+        """The part of a TON price that is left after Telegram's commission. Telegram itself says how much, and how many dollars a withdrawn Star brings: core.telegram.org/api/config"""
         if not self.share:
             r = await self.call(f.help.GetAppConfigRequest(hash=0))
-            n = next((x.value.value for x in r.config.value if x.key == 'ton_stargift_resale_commission_permille' and isinstance(x.value, t.JsonNumber)), 0)
-            self.share = n if 500 <= n <= 1000 else 900
+            has = {x.key: x.value.value for x in r.config.value if isinstance(x.value, t.JsonNumber)}
+            n = has.get('ton_stargift_resale_commission_permille', 0)
+            self.share, self.star = n if 500 <= n <= 1000 else 900, has.get('stars_usd_withdraw_rate_x1000', 0) / 100000
         return self.share / 1000
 
     def ton(self, gift):
@@ -246,13 +248,13 @@ class Market:
         return ton or (stars / self.ratio if self.ratio else 0)
 
     async def offers(self, gift_id, kind='', name=''):
-        """The cheapest NFTs on sale at this moment, all of a collection or only of one model, backdrop or symbol: [(TON without the commission, slug)]"""
+        """The cheapest NFTs on sale at this moment, all of a collection or only of one model, backdrop or symbol: [(TON, slug)]"""
         make = {'m': t.StarGiftAttributeIdModel, 'b': t.StarGiftAttributeIdBackdrop, 's': t.StarGiftAttributeIdPattern}
         number = (await self.names(gift_id))[kind].get(plain(name)) if kind else None
         if kind and number is None:
             return []
         # A small question: with fifty offers and all the names at once Telegram failed for half of the collections
-        kept, offset, seen = await self.kept(), '', set()
+        offset, seen = '', set()
         for limit in (10, 30, 30):                        # the cheapest ones may come without a price we can read, then the next ones count
             r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset=offset, limit=limit, sort_by_price=True, attributes=[make[kind](number)] if kind else None))
             out = []
@@ -260,7 +262,7 @@ class Market:
                 if isinstance(g, t.StarGiftUnique):
                     self.gifts.keep(g.slug.lower(), g)
                     if (p := self.ton(g)) > 0:
-                        out.append((p * kept, g.slug.lower()))
+                        out.append((p, g.slug.lower()))
                 seen.add(type(g).__name__ + ':' + '+'.join(type(a).__name__ for a in getattr(g, 'resell_amount', None) or ['none']))
             offset = r.next_offset
             if out or not offset:
@@ -270,10 +272,10 @@ class Market:
         return sorted(out)
 
     async def lows(self, gift_id, kind, names):
-        """The lowest offers of many models, backdrops or symbols of a collection: {name: TON without the commission}. Telegram takes them all in one question and
+        """The lowest offers of many models, backdrops or symbols of a collection: {name: TON}. Telegram takes them all in one question and
         gives the cheapest offers of any of them. The next question is only about those that were not among them, until all are found or nobody sells the rest"""
         word, make = {'m': (t.StarGiftAttributeModel, t.StarGiftAttributeIdModel), 'b': (t.StarGiftAttributeBackdrop, t.StarGiftAttributeIdBackdrop), 's': (t.StarGiftAttributePattern, t.StarGiftAttributeIdPattern)}[kind]
-        all_, kept, out = (await self.names(gift_id))[kind], await self.kept(), {}
+        all_, out = (await self.names(gift_id))[kind], {}
         left = {plain(n): all_[plain(n)] for n in names if plain(n) in all_}
         offset, empty = '', 0
         while left:
@@ -282,7 +284,7 @@ class Market:
             for g in r.gifts:
                 name = next((plain(a.name) for a in getattr(g, 'attributes', None) or [] if isinstance(a, word)), '')
                 if name in left and (p := self.ton(g)) > 0:
-                    new[name] = min(new.get(name, 1e18), p * kept)
+                    new[name] = min(new.get(name, 1e18), p)
             if new:
                 out.update(new)
                 left = {n: i for n, i in left.items() if n not in new}

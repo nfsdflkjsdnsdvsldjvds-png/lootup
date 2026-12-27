@@ -96,6 +96,8 @@ async def main():
             e = Exception()
             e.code = 'not connected'
             raise e
+        async def kept(self):
+            await self.number('')
     game.market = Off()
     try:
         await look.round()

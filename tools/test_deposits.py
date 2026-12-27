@@ -201,16 +201,17 @@ async def main():
     # without a key: Telegram Market in TON without the commission
     key = os.environ.pop('GETGEMS_KEY')
     async def number(name): return 5
-    async def offers(gift_id, kind='', name=''): return [(150.0, 'plushpepe-7'), (180.0, 'plushpepe-8'), (190.0, 'plushpepe-9'), (200.0, 'plushpepe-10')]
+    async def offers(gift_id, kind='', name=''): return [(150.0, 'plushpepe-7'), (200.0, 'plushpepe-8'), (210.0, 'plushpepe-9'), (220.0, 'plushpepe-10')]
+    async def kept(): return .9
     async def sold(slug): return None
-    market.number, market.offers, market.sold = number, offers, sold
+    market.number, market.offers, market.sold, market.kept = number, offers, sold, kept
     q = await d.quote('PlushPepe-7')
     assert (q['market'], q['by'], q['low'], q['brpt'], q['review']) == ('Telegram Market', 'model', 9000, 8100, ''), q
     await d.show(ann, 'PlushPepe-7', x)
     assert 'without the commission' in sent[-1][1] and '8 100 BRPT' in sent[-1][1]
     assert all(k in D.TEXT[lang] for lang in ('en', 'ru') for k in ('worthtg', 'by_last'))
     os.environ['GETGEMS_KEY'] = key
-    del market.number, market.offers, market.sold
+    del market.number, market.offers, market.sold, market.kept
     d.quotes.clear()
 
     # an NFT

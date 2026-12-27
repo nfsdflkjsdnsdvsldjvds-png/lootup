@@ -23,8 +23,8 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 
 | Key | Meaning |
 | --- | --- |
-| `prices.starUsd` | what one Star is worth when prices are counted, in dollars |
-| `prices.markup` | the shop's price above the market, 0.07 = 7% |
+| `prices.starUsd` | what one Star brings when it is withdrawn from the bot, in dollars. `/bot` on the server shows the rate Telegram has now |
+| `prices.markup` | the shop's price above the market, 0.11 = 11%. Together with `sellRate` it makes an NFT in a case worth exactly its market price: (1 + 0.1111) × 0.9 = 1 |
 | `prices.sellRate` | the price an NFT sells for, part of the shop's price |
 | `topUp.brptPerStar` | BRPT for one Star |
 | `topUp.limits` | smallest and largest top-up, in Stars |

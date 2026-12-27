@@ -1,11 +1,12 @@
 """Prices of NFTs. Getgems counts: its official API (https://api.getgems.io/public-api/docs), with a key in GETGEMS_KEY.
-While there is no key, or Getgems doesn't answer, Telegram Market counts: its prices in TON without the commission, see offered().
+While there is no key, or Getgems doesn't answer, Telegram Market counts: its prices in TON. For the cases
+the full price, because that is what it takes to buy the NFT, for deposits without the commission, see offered().
 
 Every hour: one question per collection gives the lowest offer of every model, backdrop and symbol. The prices of the collections, the cases, their chances
 and the upgrades follow it. The game gets multiples: the lowest price of a model divided by the lowest price of its collection.
 For every NFT somebody wants to hand over: the latest finished sales of its collection, asked at that moment, see worth().
 """
-import asyncio, json, logging, os, random, re, time
+import asyncio, json, logging, math, os, random, re, time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from urllib.parse import unquote
@@ -112,6 +113,7 @@ class Looks:
         What is found counts bit by bit"""
         market, found, unsold, numbers, self.unread = self.game.market, {}, [], {}, {}
         names, usd = {key_of(x[0]): x[0] for x in GIFTS['collections']}, await self.game.deposits.coin()
+        await self.patient(market.kept)
         for id_ in want:
             try:
                 numbers[id_] = await self.patient(lambda: market.number(slug_of(names[id_])))
@@ -168,7 +170,8 @@ class Looks:
         gift_id = await market.number(slug.rsplit('-', 1)[0])
         if not gift_id:
             return None
-        others = lambda rows: [x for x in rows if x[1] != own]      # the player's own offer never sets the price
+        kept = await market.kept()
+        others = lambda rows: [(p * kept, s) for p, s in rows if s != own]      # the player's own offer never sets the price
         kind, name = ('b', backdrop) if backdrop.lower() in BLACKS else ('m', model)
         alike, all_ = others(await market.offers(gift_id, kind, name)), others(await market.offers(gift_id))
         prices = {'collection': all_[0][0]} if all_ else {}
@@ -202,7 +205,7 @@ class Looks:
                 for name in names:
                     ton = f and f[kind].get(plain(name))
                     if ton:
-                        ks.setdefault(id_, {}).setdefault(kind, {})[name] = round(max(1, ton / f['floor']), 3)
+                        ks.setdefault(id_, {}).setdefault(kind, {})[name] = round(max(1, ton / f['floor']), 6)
                     elif old := (self.ks or self.game.at.get('ks', {})).get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = old
         for id_, names in self.sure.items():
@@ -210,7 +213,7 @@ class Looks:
                 ks[id_]['ok'] = sorted(names)
         floors = {}
         for id_, f in found.items():
-            stars, last = round(f['floor'] * usd / STAR_USD), self.game.at['stars'].get(id_) or START.get(id_) or 0
+            stars, last = math.ceil(f['floor'] * usd / STAR_USD - 1e-6), self.game.at['stars'].get(id_) or START.get(id_) or 0
             if stars < 1:
                 continue
             if last and not .4 < stars / last < 2.5 and not .8 < stars / self.odd.get(id_, 1e9) < 1.25:
@@ -382,6 +385,8 @@ class Looks:
             text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for w, n in k.items() if w != 'ok')} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
         if self.source == 'Telegram Market':
+            if star := self.game.market.star:
+                out['withdrawn Star'] = f'{star} dollars, the game counts {STAR_USD}' + ('' if abs(star / STAR_USD - 1) < .01 else ': CHANGE prices.starUsd in settings.json')
             out['looks read'] = f"{len(self.looked)} collections of {sum(1 for w in self.game.wanted().values() if any(w.values()))}, a question every {self.game.market.rest:.1f} s"
         if self.unread:
             out['no price'] = '; '.join(f'{k}: {v}' for k, v in list(self.unread.items())[:8])

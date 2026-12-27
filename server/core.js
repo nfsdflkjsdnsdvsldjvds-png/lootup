@@ -45,11 +45,12 @@ const MARKET = { date: D.prices.date, usd: D.prices.coinUsd };
 const MARKET_SEEN = { date: D.prices.seen, stars: D.prices.stars };
 const LIVE_URL = D.settings.links.coinPrice;
 const STAR_USD = D.settings.prices.starUsd;   // what the bot itself gets for one Star. Players pay about 0.015, so prices counted at that rate would eat the whole margin
-const MARKUP = D.settings.prices.markup;        // the shop sells NFTs this much above the market
+const MARKUP = D.settings.prices.markup;        // the shop sells NFTs this much above the market. (1 + MARKUP) * SELL_RATE is 1, so everywhere else an NFT counts exactly what it costs on the market
 const SELL_RATE = D.settings.prices.sellRate;      // everywhere else an NFT is shown at the price it sells for: 90% of the shop price
 let DAYKEY = '', SKEW = 0;   // the server's day and how far this device's clock is from the server's
 const today = () => DAYKEY || new Date().toISOString().slice(0, 10);
-const saleOf = full => Math.max(1, Math.floor(full * SELL_RATE + 1e-9));
+// What an NFT is worth in cases, items and upgrades: the Stars that, withdrawn from the bot at STAR_USD, buy the TON it costs on the market. Rounded up, so they are enough
+const saleOf = market => Math.max(1, Math.ceil(market * (1 + MARKUP) * SELL_RATE - 1e-3));
 const GIFTS = {};
 for (const [nm, sup, gram, old] of NFTS) GIFTS[nm.toLowerCase().replace(/[^a-z]/g, '')] = { en: nm, ru: nm, sup, gram, old, v: 0 };
 // Prices of the open list turned into market prices. A collection the market has not answered for yet moves by the same share as the others
@@ -62,7 +63,7 @@ function useMarket(live, none) {
 useMarket(MARKET_SEEN.stars);
 let ORDER = [];
 function reprice() {
-    for (const id in GIFTS) { const g = GIFTS[id]; g.full = Math.max(1, Math.round(g.gram * MARKET.usd / STAR_USD * (1 + MARKUP))); g.v = saleOf(g.full); }
+    for (const id in GIFTS) { const g = GIFTS[id]; g.market = g.gram * MARKET.usd / STAR_USD; g.full = Math.max(1, Math.round(g.market * (1 + MARKUP))); g.v = saleOf(g.market); }
     ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
     // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
     const k = MARKET.usd / D.settings.cases.pricedAt.coinUsd * D.settings.cases.pricedAt.starUsd / STAR_USD * SELL_RATE, taken = [];
@@ -94,7 +95,7 @@ let KS = {};
 const traitOf = m => m[0] === '*' ? 'b' : m[0] === '#' ? 's' : 'm', bare = m => traitOf(m) === 'm' ? m : m.slice(1);
 const seen = (id, m) => m && ((KS[id] || {})[traitOf(m)] || {})[bare(m)] || 0;
 const times = (id, m, k) => { const now = seen(id, m); return now > 0 && (now <= k * 3 || (KS[id].ok || []).includes(m)) ? Math.max(1, now) : k; };
-const worth = (id, k = 1) => saleOf(Math.round(GIFTS[id].full * k));
+const worth = (id, k = 1) => saleOf(GIFTS[id].market * k);
 const hashOf = s => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 const near = (list, v) => list.reduce((a, id) => !a || Math.abs(Math.log(GIFTS[id].v / v)) < Math.abs(Math.log(GIFTS[a].v / v)) ? id : a, null);
 // Rounded down, so the best prize is never less than four prices
@@ -165,7 +166,7 @@ const TOP_ODDS = D.settings.cases.topChance;      // its chance before rounding,
 const PAYBACK = D.settings.cases.winShare;        // percent of openings where the prize sells for more than the case costs
 const SHOW_ODDS = true;    // the drop chance under every prize
 const RETURN = D.settings.cases.averageReturn;       // what a case returns on average, counted in selling prices. Lower it for a bigger profit
-const MAX_RETURN = D.settings.cases.maxReturn;  // a case that would return more than this is hidden: an NFT costs the bot about 4% more than its selling price
+const MAX_RETURN = D.settings.cases.maxReturn;  // a case that would return more than this is hidden: an NFT costs the bot what it counts here, and friends and promo codes take up to 10% more
 const WIN_AT = D.settings.cases.winSteps;
 const WIN_ODDS = D.settings.cases.winWeights;
 const LOSS_AT = D.settings.cases.lossSteps;

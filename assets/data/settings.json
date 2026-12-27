@@ -1,5 +1,5 @@
 {
-  "prices": {"starUsd": 0.013, "markup": 0.07, "sellRate": 0.9},
+  "prices": {"starUsd": 0.013, "markup": 0.1111111111, "sellRate": 0.9},
   "topUp": {"brptPerStar": 1, "limits": {"stars": [1, 100000]}, "promoBonus": 5},
   "cases": {
     "topPrize": 4,

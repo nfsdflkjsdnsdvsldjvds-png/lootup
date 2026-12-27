@@ -38,7 +38,7 @@ async def main():
         if state['busy'] and len(asked) > state['busy']:
             raise S.Problem('busy', 503)
         if name == 'GetAppConfigRequest':
-            return N(config=N(value=[N(key='ton_stargift_resale_commission_permille', value=t.JsonNumber(state['permille']))]))
+            return N(config=N(value=[N(key='ton_stargift_resale_commission_permille', value=t.JsonNumber(state['permille'])), N(key='stars_usd_withdraw_rate_x1000', value=t.JsonNumber(1300))]))
         if name == 'GetUniqueStarGiftRequest':
             return N(gift=gift(int(r.slug.rsplit('-', 1)[1])))
         if name == 'GetUniqueStarGiftValueInfoRequest':
@@ -82,7 +82,7 @@ async def main():
 
     # the cheapest offers come without a price
     offers[''] = [(100 + i, 0) for i in range(12)] + [(60, 40)]
-    assert await market.offers(BEAR) == [(36.0, 'toybear-60')]
+    assert await market.offers(BEAR) == [(40.0, 'toybear-60')]
     offers[''] = [(100, 0)]
     try:
         await market.offers(BEAR)
@@ -93,11 +93,11 @@ async def main():
     # many models in one question: the cheap one fills the first answer, the next question is about the others
     offers.clear(); offers.update({'': [(50, 40)], ('Model', 1): [(i, 50) for i in range(40)], ('Model', 2): [(20, 500)], ('Model', 3): []})
     asked.clear()
-    assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other', 'Unknown']) == {'frog': 45.0, "cat's eye": 450.0} and len(asked) == 3 and group == [3, 2], (asked, group)
+    assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other', 'Unknown']) == {'frog': 50.0, "cat's eye": 500.0} and len(asked) == 3 and group == [3, 2], (asked, group)
 
     # the cheapest offers of the group come without a price
     offers[('Model', 2)] = [(i, 0) for i in range(35)] + [(20, 500)]
-    assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other']) == {'frog': 45.0, "cat's eye": 450.0}
+    assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other']) == {'frog': 50.0, "cat's eye": 500.0}
 
     # the hourly look
     offers.clear(); offers[''] = [(50, 40)]
@@ -105,7 +105,10 @@ async def main():
     game.take({**game.at, 'stars': {i: 1700 for i in want}})
     asked.clear()
     assert await look.round() and look.source == 'Telegram Market' and look.at
-    assert set(game.at['stars'].values()) == {1800} and game.at['none'] == [], '40 TON without 10% = 36 TON = 1 800 Stars'
+    assert set(game.at['stars'].values()) == {2000} and game.at['none'] == [], '40 TON = 2 000 Stars: the full price, that is what the NFT costs'
+    d = S.json.loads(game.js.eval("JSON.stringify([GIFTS.toybear.v, GIFTS.toybear.full, worth('toybear', 2.5)])"))
+    assert d[0] == 2000 and d[2] == 5000 and d[1] == 2222, ('a prize is worth exactly the TON it costs, the shop takes 11% more', d)
+    assert market.star == .013 and 'CHANGE' not in look.status()['withdrawn Star']
     assert 'Telegram Market' in look.status()['hourly prices']
     # Telegram asks to wait in the middle: the look goes on afterwards, and a look nobody sells keeps its last price
     m = want['toybear']['m'][1]
