@@ -301,15 +301,26 @@ class Deposits:
         self.wake.set()
 
     async def receiver(self):
-        """The @name of the connected account"""
+        """The @name that gets the NFTs. It has to be the connected account: what goes to any other can't be checked"""
         if not self.name:
             me = next(iter(await self.market.call(f.users.GetUsersRequest(id=[t.InputUserSelf()]))), None)
             self.name = (me and (me.username or next((u.username for u in me.usernames or [] if u.active), ''))) or ''
             if me:
                 self.market.me = me.id
-        if not self.name:
+        if self.name.lower() != NFT['account'].lower():
+            log.error('NFT deposits are closed: the account connected on /setup is not @%s', NFT['account'])
             raise Closed('nonft')
         return self.name
+
+    async def status(self):
+        """For /bot"""
+        try:
+            nft = 'ready' if NFT['on'] and await self.receiver() else 'off'
+        except Closed:
+            nft = f"closed: connect @{NFT['account']} on /setup"
+        except Exception:
+            nft = 'the connected account doesn’t answer'
+        return {'TON deposits': 'ready' if WALLET else 'off', 'NFT deposits': nft}
 
     async def ask_nft(self, user, slug, x):
         if not NFT['on']:

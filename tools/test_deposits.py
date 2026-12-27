@@ -19,6 +19,7 @@ RAW = '0:' + '83DFD552E63729B472FCBCC8C45EBCC6691702558B68EC7527E1BA403A0F31A8'
 assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N') == RAW
 assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2M') == ''      # one wrong letter
 D.WALLET, D.TON['wallet'], D.NFT['on'] = RAW, RAW, True
+D.NFT['account'] = 'LootUp_NFT'
 ME, ANN, BOB = 500, 111, 222
 sent = []
 
@@ -135,6 +136,15 @@ async def main():
     except D.Closed as e:
         assert str(e) == 'notyours'
     await d.ask_nft(ann, 'PlushPepe-7', x)
+    D.NFT['account'], d.name = 'SomebodyElse', ''
+    assert (await d.status())['NFT deposits'].startswith('closed')
+    try:
+        await d.ask_nft(ann, 'PlushPepe-7', x)
+        raise SystemExit('an account that is not connected was named')
+    except D.Closed as e:
+        assert str(e) == 'nonft'
+    D.NFT['account'] = 'LootUp_NFT'
+    assert (await d.status())['NFT deposits'] == 'ready'
     async def look():
         await d.look_nft([n for n in await new('nft') if n['status'] == 'new'])
         return balance(ANN) - 475
