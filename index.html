@@ -531,7 +531,33 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
 .nsel span { color: var(--hint); } .nsel select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; text-align: right; text-align-last: right; appearance: none; -webkit-appearance: none; }
 .nsel option { background: #17181b; color: #fff; } .nsel svg { width: 16px; height: 16px; flex: none; color: var(--hint); transform: rotate(90deg); }
 .box .by { display: block; margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--hint); } .g .sym { position: absolute; right: 6%; top: 6%; width: 24%; aspect-ratio: 1; background: #fff; opacity: .92; -webkit-mask: var(--sy) center/contain no-repeat; mask: var(--sy) center/contain no-repeat; }
-.toptabs { margin-top: 16px; } #gramS { margin-top: 10px; } #gramS + .getl { margin-top: 2px; } .gramr { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--text); } .gramr .st { width: 14px; height: 14px; vertical-align: -2px; } .gramw { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 14px; color: var(--hint); } .gramw b { color: var(--text); font-weight: 600; } .gramw button { flex: none; min-height: 44px; color: var(--text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } .gramw button:disabled { opacity: .4; } #gramN[hidden] { display: none; } .gramto > div { align-items: center; } .gramto b { flex: 1; min-width: 0; } .gramto .addr { font: 500 12.5px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; } .gramto .cp { flex: none; min-height: 44px; padding: 0 12px; border-radius: 11px; background: var(--soft); font-size: 14px; font-weight: 600; } .pill.wide { display: flex; width: 100%; margin-top: 8px; } .pill.wide[hidden] { display: none; } .pill.wide svg, .chatl svg { width: 19px; height: 19px; flex: none; } .chatl { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--text); } .kept.left { text-align: left; } .promo input.plain { text-transform: none; }
+.toptabs { margin-top: 16px; } 
+.gcard { margin-top: 12px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.gcard:focus-within { border-color: var(--text); }
+.gpay { display: flex; align-items: center; gap: 10px; padding: 16px 16px 0; }
+.gpay > span, .gget > span { flex: none; color: var(--hint); } #gramN:not([hidden]) + #gramW { margin-top: 12px; } .gcard ~ #promoN:empty { min-height: 0; margin: 0; }
+.gpay input { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 400 34px/1 var(--display); text-align: right; user-select: text; -webkit-user-select: text; }
+.gpay input::placeholder { color: var(--hint); opacity: .5; }
+.gpay b { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 7px; border-radius: 18px; background: var(--soft); font-size: 15px; font-weight: 600; }
+.gpay .st { width: 24px; height: 24px; }
+#gramS { width: calc(100% - 32px); margin: 6px 16px 0; }
+.gquick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 4px 16px 16px; }
+.gquick button { min-height: 44px; text-align: center; border-radius: 11px; background: var(--soft); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gquick .on { background: var(--text); color: var(--bg); }
+.gquick button:disabled { opacity: .5; }
+.gget { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 68px; padding: 10px 16px; background: var(--soft); }
+.gget b { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; font: 400 24px/1.1 var(--display); text-align: right; }
+.gget small { padding: 5px 8px; border-radius: 8px; background: rgba(62, 207, 122, .16); color: #3ecf7a; font: 700 13px/1 system-ui, sans-serif; }
+.gget i { font: 500 15px/1.3 system-ui, sans-serif; color: var(--hint); }
+.gramw { display: flex; align-items: center; gap: 12px; margin-top: 8px; min-height: 60px; padding: 8px 8px 8px 14px; border-radius: 15px; background: var(--card); border: 1px solid var(--line); }
+.gramw i { flex: none; width: 24px; height: 24px; color: #0098ea; } .gramw i svg { width: 100%; height: 100%; }
+.gramw span { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.25; }
+.gramw small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--hint); }
+.gramw button { flex: none; max-width: 40%; min-height: 44px; padding: 0 12px; border-radius: 11px; background: var(--soft); color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.15; }
+.gramw button:disabled { opacity: .4; }
+.gramr { margin-top: 14px; text-align: center; font-size: 13px; font-weight: 600; color: var(--text); } .gramr .st { width: 14px; height: 14px; vertical-align: -2px; }
+@media (max-width: 350px) { .gpay input { font-size: 27px; } .gget b { font-size: 20px; } }
+#gramN[hidden] { display: none; } .gramto > div { align-items: center; } .gramto b { flex: 1; min-width: 0; } .gramto .addr { font: 500 12.5px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; } .gramto .cp { flex: none; min-height: 44px; padding: 0 12px; border-radius: 11px; background: var(--soft); font-size: 14px; font-weight: 600; } .pill.wide { display: flex; width: 100%; margin-top: 8px; } .pill.wide[hidden] { display: none; } .pill.wide svg, .chatl svg { width: 19px; height: 19px; flex: none; } .chatl { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--text); } .kept.left { text-align: left; } .promo input.plain { text-transform: none; }
 #nftBox > .nask { margin: 14px 0 8px; } .nseg button { font-size: 14px; }
 #nftBox > .nsum { margin-top: 12px; font-size: 17px; font-weight: 700; color: var(--text); }
 #nftBox > .kept { text-align: left; font-size: 13px; margin-top: 6px; }
@@ -742,7 +768,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=683ec224a4"></script>
+<script src="scripts/game.js?v=3a0cee0fa1"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>

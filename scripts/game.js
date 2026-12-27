@@ -1478,9 +1478,12 @@ window.LOOTUP_RUN = () => {
   <p class="promo-n" role="status">${gm.note}</p>
   ${gm.went ? `<button class="pill q wide" data-a="gramWallet">${t('grOpen')}</button>` : `<button class="pill q wide" data-a="gramSent">${t('grSent')}</button>`}
   <button class="pill q wide" data-a="gramNew">${t('grNew')}</button>`;
-        return `<label class="amt"><span>${t('amount')}</span><input id="gram" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="0" value="${esc(gm.amt)}"><b>${GRAMSIGN}</b></label>
-  <input type="range" id="gramS" min="0" max="${gramStops().length - 1}" step="1" aria-label="${t('grSlide')}">
-  <p class="getl"><span id="getN"></span></p>
+        return `<div class="gcard">
+    <label class="gpay"><span>${t('grPay')}</span><input id="gram" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="0" value="${esc(gm.amt)}"><b>${GRAMSIGN}Gram</b></label>
+    <input type="range" id="gramS" min="0" max="${gramStops().length - 1}" step="1" aria-label="${t('grSlide')}">
+    <div class="gquick" role="group" aria-label="${t('grSlide')}">${[5, 10, 25, 50, 100].filter(n => n >= gm.lo && n <= gm.hi).map(n => `<button data-a="gramSet" data-v="${n}">${n}</button>`).join('')}</div>
+    <div class="gget"><span>${t('youGet')}</span><b id="getN" aria-live="polite"></b></div>
+  </div>
   ${promoHtml()}
   <p class="promo-n" id="gramN" role="status" ${gm.note ? '' : 'hidden'}>${gm.note}</p>
   <div id="gramW">${walletHtml()}</div>
@@ -1491,7 +1494,8 @@ window.LOOTUP_RUN = () => {
         if (s) {
             const a = gramStops(), i = a.reduce((b, n, k) => Math.abs(n - gm.amt) < Math.abs(a[b] - gm.amt) ? k : b, 0);
             s.max = a.length - 1; s.value = i; s.style.setProperty('--f', i / (a.length - 1) * 100 + '%'); s.setAttribute('aria-valuetext', nf(a[i]) + ' Gram');
-            $('#getN').innerHTML = !grams() ? t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' }) : gm.rate ? `${t('youGet')} ${val(gramBase() + gramExtra())}${gramExtra() ? ` <small>(+${nf(gramExtra())})</small>` : ''}` : t('grAsk');
+            $('#getN').innerHTML = !grams() ? `<i>${t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' })}</i>` : gm.rate ? `${gramExtra() ? `<small>+${nf(gramExtra())}</small> ` : ''}${val(gramBase() + gramExtra())}` : `<i>${t('grAsk')}</i>`;
+            for (const b of $('.gquick').children) { const on = +b.dataset.v === +gm.amt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = gm.wait; }
             $('#gramR').innerHTML = gm.rate ? t('grRate', { n: nf(gm.rate) + ' ' + TGSTAR }) : '';
             $('#gramN').hidden = !gm.note; $('#gramN').textContent = gm.note;
             $('#gram').disabled = s.disabled = gm.wait; $('#gramW').innerHTML = walletHtml();
@@ -1537,7 +1541,9 @@ window.LOOTUP_RUN = () => {
     function walletHtml() {
         if (!LIVE) return '';
         const a = tc && tc.connected && tc.account ? TON_CONNECT_UI.toUserFriendlyAddress(tc.account.address) : '', who = a && tc.wallet && tc.wallet.name || '';
-        return a ? `<p class="gramw"><span>${t('grWallet')}: <b>${esc(who ? who + ', ' : '')}${esc(a.slice(0, 4) + '…' + a.slice(-4))}</b></span><button data-a="gramOff" ${gm.wait ? 'disabled' : ''}>${t('grOffW')}</button></p>` : `<p class="gramw"><span>${t('grHow')}</span><button data-a="gramHand" ${gm.wait || !grams() || !gm.rate ? 'disabled' : ''}>${t('grHand')}</button></p>`;
+        const box = (top, low, btn) => `<div class="gramw"><i>${ico('i-wallet')}</i><span>${top}<small>${low}</small></span>${btn}</div>`;
+        return a ? box(esc(who || t('grWallet')), esc(a.slice(0, 4) + '…' + a.slice(-4)), `<button data-a="gramOff" ${gm.wait ? 'disabled' : ''}>${t('grOffW')}</button>`)
+            : box(t('grAny'), t('grNext'), `<button data-a="gramHand" ${gm.wait || !grams() || !gm.rate ? 'disabled' : ''}>${t('grHand')}</button>`);
     }
     // A comment as wallets expect it: one cell with 32 zero bits and the text, written as a "bag of cells"
     const tonComment = text => { const n = 4 + text.length; return btoa(String.fromCharCode(0xb5, 0xee, 0x9c, 0x72, 1, 1, 1, 1, 0, n + 2, 0, 0, n * 2, 0, 0, 0, 0) + text); };
@@ -2033,6 +2039,7 @@ window.LOOTUP_RUN = () => {
         topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
         giftPrice: () => giftPrice(), giftPaste: () => giftPaste(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
         gramWallet, gramSent, gramHand,
+        gramSet: n => { if (busy || gm.wait) return; if (document.activeElement) document.activeElement.blur(); gm.amt = String(n); $('#gram').value = gm.amt; Haptic.tick(); syncGram(); },
         gramOff: async () => { if (!tc || gm.wait) return; try { await tc.disconnect(); } catch (e) { } if ($('#gramW')) $('#gramW').innerHTML = walletHtml(); },
         gramNew: () => { if (busy || gm.wait) return; gm.dep = null; gm.hand = false; gm.note = ''; gramDraw(); },
         gramCopy: k => { if (!gm.dep) return; copy(String(gm.dep[k])); Haptic.note('success'); toast(t('grCopied')); },
@@ -2156,6 +2163,7 @@ window.LOOTUP_RUN = () => {
         const li = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
         $('#defs').innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   ${sym('i-coin', '<circle cx="12" cy="12" r="10.5" fill="#ffb300"/><circle cx="12" cy="12" r="7.9" fill="#ffd257"/><path d="M12 6.6l4.5 4.800h-2.700v5.600h-3.600v-5.600H7.500z" fill="#8a4b00"/>', '0 0 24 24')}
+  ${sym('i-wallet', `<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500M16 13.800h.1" ${li}/>`, '0 0 24 24')}
   ${sym('i-gram', '<circle cx="12" cy="12" r="10.500" fill="#0098ea"/><path d="M7 8h10l-5 9.500zM12 8v9.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/>', '0 0 24 24')}
   ${sym('i-star', '<path d="M12 2.800l2.8 5.9 6.400.9-4.6 4.5 1.1 6.4-5.7-3.1-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z" fill="#ffb300" stroke="#ffb300" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 5.500l-1.9 4.3-4.600.6 4.2 1.600z" fill="#ffe08a"/>', '0 0 24 24')}
   ${sym('i-plus', `<path d="M12 5v14M5 12h14" ${li}/>`, '0 0 24 24')}
