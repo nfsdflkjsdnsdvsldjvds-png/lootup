@@ -205,7 +205,7 @@
           "What is stored",
           [
             "On our server: your Telegram ID, name, username and language, your balance and items, top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.",
-            "The server keeps this data in an encrypted file in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.",
+            "The data are in a database on our server. The database is not encrypted, and only we have access to it. An encrypted backup is kept in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.",
             "LootUp and our main game share one database, so your Telegram ID, account and BRPT balance are used in both.",
             "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."
           ]
@@ -498,7 +498,7 @@
           "Что хранится",
           [
             "На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, пополнения, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.",
-            "Сервер хранит эти данные в зашифрованном файле в закрытой группе наших админов в Telegram. Сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.",
+            "Данные хранятся в базе данных на нашем сервере. База не зашифрована, доступ к ней есть только у нас. Зашифрованная резервная копия лежит в закрытой группе наших админов в Telegram, сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.",
             "У LootUp и нашей основной игры общая база данных, поэтому ваш ID в Telegram, аккаунт и баланс BRPT используются в обеих.",
             "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."
           ]
