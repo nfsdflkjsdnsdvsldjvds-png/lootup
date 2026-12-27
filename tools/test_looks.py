@@ -12,7 +12,7 @@ import looks as L
 from db import Db
 from game import Game
 
-SEE = '''JSON.stringify({ cases: CASES.map(c => ({ id: c.id, off: !!c.off, price: c.price, one: !!c.mono, pr: (c.prizes || []).map(x => [x.nm || (x.lk ? x.lk[0] : x.id || 'BRPT'), x.v, x.p]) })),
+SEE = '''JSON.stringify({ cases: CASES.map(c => ({ id: c.id, off: !!c.off, price: c.price, one: !!c.mono, cheap: !!c.cheap, pr: (c.prizes || []).map(x => [x.nm || (x.lk ? x.lk[0] : x.id || 'BRPT'), x.v, x.p]) })),
   aims: AIMS.map(a => [a.id, a.m || '', a.v, a.k || 1, aimLook(a)]), backs: BACKDROPS.map(b => b[0]) })'''
 
 
@@ -35,6 +35,11 @@ async def main():
             assert back[-1] <= .8601, (name, 'pays too much', c)
             wins = sum(p for _, v, p in pr if v > c['price'])
             assert 35.9 <= wins <= 40.1, (name, 'chance to win the price back', wins, c)
+            if c['cheap']:
+                ups = [x for x in pr if x[1] > c['price']]
+                assert all(a[2] <= b[2] for a, b in zip(ups, ups[1:])), (name, 'a dearer prize drops more often', c)
+                if name in ('data files', 'back to the data files'):
+                    assert abs(back[-1] - .83) < .003 and 39.9 < wins < 40.1, (name, back[-1], wins, c)
             if c['one']:                                   # a dearer prize never drops more often than a cheaper one on the same side of the price (the sum of the rounded chances has to be 100)
                 for side in (lambda v: v > c['price'], lambda v: v <= c['price']):
                     row = [x for x in pr if side(x[1])]

@@ -33,6 +33,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `cases.topChance` | its chance in percent |
 | `cases.winShare` | percent of openings with a prize worth more than the case. A case may go down to 90% of it (36 of 40) when its prizes are very dear |
 | `cases.averageReturn`, `maxReturn` | what a case returns on average, and the most it may return before it is hidden |
+| `cases.cheapReturn` | the same average for the cheap cases (`cheap` in `cases.json`). There the NFTs get as much of the winning side as this allows |
 | `cases.winSteps`, `winWeights`, `lossSteps`, `brptSteps`, `cheapBrpt` | the steps of the prizes as parts of the case price, and how the chances are shared |
 | `cases.nftOnlyFrom` | from this price a case has only NFTs |
 | `cases.pricedAt` | the rates at which the case prices in `cases.json` were set |

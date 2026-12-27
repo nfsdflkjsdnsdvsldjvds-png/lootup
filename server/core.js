@@ -18,7 +18,7 @@ const D = window.LOOTUP_DATA;
     const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
     S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true);
     { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
-    S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
+    S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
     for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
     S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
     if (Math.abs(s.freeCase.brpt.reduce((n, x) => n + x[1], s.freeCase.nftChance) - 100) > 1e-6) bad('settings.json', 'the chances of freeCase must add up to 100');
@@ -152,6 +152,7 @@ const PICTURES = '';
 /* How a paid case is built
    - The best prize costs four times the case. The price is worked out from that prize, not the other way round.
    - Everything above the price together has a 40% chance (36% at least, where the prizes don't fit otherwise), everything below it 60%. The dearer the prize, the rarer it is.
+   - Cheap cases (CHEAP) give back 83%, and there most of the winning side beyond the smallest win goes to NFTs, see cheapWin.
    - On average a case gives back 80% of its price, counted in what the prizes sell for. That leaves the bot about 15% even if every NFT is withdrawn.
    - The chances are fixed. They don't change after wins or losses, and the same ones decide the result.
    - In cases under 1 000 a low step without a fitting NFT is plain Stars. */
@@ -182,19 +183,30 @@ function setOdds(c) {
     for (const part of [1, .95, .9]) {
         tryOdds(c, Math.round(PAYBACK * part));
         const small = c.prizes.filter(x => !x.id).reduce((n, x) => n + x.p, 0), back = c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price / 100;
-        const miss = (c.off ? 100 : 0) + Math.max(0, Math.abs(back - RETURN) - .02) * 10 + (c.trait === 'b' || c.trait === 's' ? Math.max(0, small - 35) / 100 : 0);
+        const miss = (c.off ? 100 : 0) + Math.max(0, Math.abs(back - returnOf(c)) - .02) * 10 + (c.trait === 'b' || c.trait === 's' ? Math.max(0, small - 35) / 100 : 0);
         if (miss < least) { least = miss; kept = [c.off, c.prizes.map(x => x.p)]; }
         if (!miss) return;
     }
     c.off = kept[0]; c.prizes.forEach((x, i) => { x.p = kept[1][i]; });
 }
+// The winning side of a cheap case: as much as possible goes to the NFTs. BRPT worth more than the smallest win drop just as often as the prize above them,
+// so a dearer prize still never drops more often than a cheaper one, and all the rest is the smallest win. up: from cheap to dear, room: what this side may return
+function cheapWin(c, up, pay, room) {
+    const nfts = up.filter(x => x.id), low = nfts.length ? nfts[0].v : 1, weight = [];
+    for (let i = up.length - 1; i > 0; i--) weight[i] = Math.max(weight[i + 1] || 0, up[i].id ? Math.pow(low / up[i].v, 3) : 0, .05);
+    const at = t => { const p = up.map((_, i) => i ? Math.max(1, Math.floor(weight[i] * t * 10)) / 10 : 0); p[0] = Math.round((pay - p.reduce((a, b) => a + b, 0)) * 10) / 10; return p; };
+    const fits = p => p[0] >= p[1] && up.reduce((n, x, i) => n + x.v / c.price * p[i], 0) <= room;
+    let t = 0; while (t < pay && fits(at(t + .02))) t += .02;
+    return at(t);
+}
 function tryOdds(c, pay) {
     const up = c.prizes.filter(x => x.v > c.price).sort((a, b) => a.v - b.v), down = c.prizes.filter(x => x.v <= c.price).sort((a, b) => b.v - a.v);
     const sumOf = (list, p) => list.reduce((n, x, i) => n + x.v / c.price * p[i], 0), lossAt = q => share(down.map((_, i) => Math.pow(q, i)), 100 - pay);
-    const winAt = s => share(up.map((_, i) => i === up.length - 1 ? TOP_ODDS * Math.pow(.6, s - 1) : Math.pow(WIN_ODDS[i] || .3, s)), pay), goal = RETURN * 100;
+    const winAt = s => share(up.map((_, i) => i === up.length - 1 ? TOP_ODDS * Math.pow(.6, s - 1) : Math.pow(WIN_ODDS[i] || .3, s)), pay), goal = returnOf(c) * 100;
     const hi = sumOf(down, lossAt(1.02)), lo = sumOf(down, lossAt(2.4));
     let s = 1, win = winAt(1);
-    for (let i = 0; i < 80; i++) { const need = goal - sumOf(up, win); if (need < lo) s += .05; else if (need > hi) s -= .02; else break; if (s < .2) break; win = winAt(s); }
+    if (c.cheap && up.length > 1) win = cheapWin(c, up, pay, goal - lo);
+    else for (let i = 0; i < 80; i++) { const need = goal - sumOf(up, win); if (need < lo) s += .05; else if (need > hi) s -= .02; else break; if (s < .2) break; win = winAt(s); }
     let a = 1, b = 6, need = goal - sumOf(up, win);
     for (let i = 0; i < 40; i++) { const q = (a + b) / 2; sumOf(down, down.map((_, k) => Math.pow(q, k)).map((w, _, all) => w / all.reduce((x, y) => x + y, 0) * (100 - pay))) > need ? a = q : b = q; }
     const loss = lossAt(a);
@@ -252,6 +264,8 @@ const THEMES = D.cases.themes;
 // Prices of models and backdrops: github.com/ssamy2/TG_Photos, 17 Dec 2026
 // Cheap cases: a fixed price, a few NFTs as rare prizes, and Stars for the rest, because no NFT on the market costs this little
 const CHEAP_STARS = D.settings.cases.cheapBrpt;
+const CHEAP_RETURN = D.settings.cases.cheapReturn;   // what a cheap case returns on average, instead of RETURN
+const returnOf = c => c.cheap ? CHEAP_RETURN : RETURN;
 const CHEAP = D.cases.cheap;
 const MONO = D.cases.single;
 const CASES = [D.cases.free].concat(D.cases.cases.map(c => ({ id: c.face, ...c })), MONO, CHEAP);
