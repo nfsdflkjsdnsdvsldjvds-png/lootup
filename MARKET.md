@@ -96,7 +96,7 @@ Players write to the bot: `/price` or the link of an NFT shows its lowest prices
 | --- | --- |
 | `ton.wallet` | the address of your TON wallet, `""` is off. Use a wallet of your own, not the deposit address of an exchange. Only the address, never the 24 words |
 | `ton.min`, `max`, `minutes`, `buttons` | limits in TON, how long the rate is held, the amounts on the buttons |
-| `nft.on` | `true` accepts NFTs. They go to the account connected on `/setup`, which needs a username |
+| `nft.on`, `nft.account` | `true` accepts NFTs, and the username that gets them. It must be the account connected on `/setup`, otherwise NFT deposits stay closed. `/bot` on the server shows it |
 | `nft.share` | 0.9 = the lowest market price minus 10% |
 | `nft.minMarkets`, `reviewOver` | with fewer markets, or above this price in Stars, an admin has to agree: `/deposits number yes` |
 

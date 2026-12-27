@@ -414,6 +414,7 @@ class Support:
             out['posts'] = 'ready' if self.loaded else 'no player list'
             out['game'] = 'ready' if self.game.loaded else self.game.trouble or 'waiting for the first player'
             out['withdrawals'] = 'ready' if self.outs else 'no topic yet'
+            out.update(await self.game.deposits.status())
             out['group'] = {'': 'ready', 'topics': 'turn on Topics', 'rights': 'the bot needs the right Manage topics', 'group': f'not connected: open @{self.name} as an admin and press Start'}[need]
         return out
 
