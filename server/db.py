@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS gifts (
   gift_id    TEXT NOT NULL,
   model      TEXT NOT NULL,
   backdrop   INTEGER NOT NULL,
+  symbol     TEXT NOT NULL DEFAULT '',
   k          DOUBLE PRECISION NOT NULL DEFAULT 1,
   state      TEXT NOT NULL CHECK (state IN ('owned', 'waiting', 'sent', 'sold', 'staked', 'removed')),
   withdrawal BIGINT,
@@ -117,11 +118,18 @@ class Db:
         if self.url and not self.ask("SELECT to_regclass('deposits')").fetchone()[0]:
             with self.db.transaction():
                 self.db.execute(DEPOSITS)
+        if not self.has_symbol():                         # came later too
+            self.ask("ALTER TABLE gifts ADD COLUMN symbol TEXT NOT NULL DEFAULT ''")
         found = self.meta().get('schema')
         if found not in (None, VERSION):
             raise RuntimeError(f'the database has schema {found}, this program needs {VERSION}')
         with self.whole():
             self.put_meta({'schema': VERSION})
+
+    def has_symbol(self):
+        if self.url:
+            return bool(self.ask("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'gifts' AND column_name = 'symbol'").fetchone())
+        return any(r[1] == 'symbol' for r in self.ask('PRAGMA table_info(gifts)'))
 
     def connect(self):
         if self.url:                                      # through Neon's pooler, which doesn't keep prepared statements for one client
@@ -253,10 +261,10 @@ class Db:
         was = {r[0]: r[1:] for r in self.ask("SELECT uid, state, withdrawal FROM gifts WHERE player_id = ? AND state IN ('owned', 'waiting')", uid)}
         for n, (g, state, out) in live.items():
             if n not in was:
-                if set(g) - GIFT or len(g['lk']) != 2:    # a new field in core.js needs a column here, otherwise it would get lost
+                if set(g) - GIFT or len(g['lk']) not in (2, 3):    # a new field in core.js needs a column here, otherwise it would get lost
                     raise ValueError(f'the table gifts has no place for {sorted(g)}')
-                self.ask('INSERT INTO gifts (player_id, uid, gift_id, model, backdrop, k, state, withdrawal, created_at, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                         uid, n, g['id'], g['lk'][0], g['lk'][1], g.get('k') or 1, state, out, now, now)
+                self.ask('INSERT INTO gifts (player_id, uid, gift_id, model, backdrop, symbol, k, state, withdrawal, created_at, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                         uid, n, g['id'], g['lk'][0], g['lk'][1], g['lk'][2] if len(g['lk']) > 2 else '', g.get('k') or 1, state, out, now, now)
             elif was[n] != (state, out):
                 self.ask('UPDATE gifts SET state = ?, withdrawal = ?, changed_at = ? WHERE player_id = ? AND uid = ?', state, out, now, uid, n)
         for n in was.keys() - live.keys():
@@ -270,9 +278,9 @@ class Db:
     def players(self):
         """All players, the way game.py and core.js know them"""
         gifts = {}
-        for uid, n, gift, model, backdrop, k, out in self.ask("""SELECT player_id, uid, gift_id, model, backdrop, k, withdrawal FROM gifts
+        for uid, n, gift, model, backdrop, symbol, k, out in self.ask("""SELECT player_id, uid, gift_id, model, backdrop, symbol, k, withdrawal FROM gifts
                 WHERE state IN ('owned', 'waiting') ORDER BY changed_at DESC, uid DESC"""):
-            g = {'uid': n, 'id': gift, 'lk': [model, backdrop]}
+            g = {'uid': n, 'id': gift, 'lk': [model, backdrop, symbol] if symbol else [model, backdrop]}
             if k != 1:
                 g['k'] = k
             gifts.setdefault((uid, out), []).append(g)

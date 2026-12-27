@@ -60,7 +60,7 @@ const ACT = {
     const id = ++S.made, o = { id, st: 'wait', t: Date.now(), v: list.reduce((s, g) => s + worthOf(g), 0), items: list };
     S.outs.unshift(o); S.outs = S.outs.filter((x, i) => i < 20 || x.st === 'wait'); S.gifts = S.gifts.filter(g => !uids.includes(g.uid));
     for (const g of list) log('out', { id: g.id, lk: g.lk, n: 0, o: id, st: 'wait' });
-    fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0], v: worthOf(g) })) });
+    fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0] + (g.lk[2] ? ', ' + g.lk[2] : ''), v: worthOf(g) })) });
     return { id };
   },
   make({ name: nm, box, ids }) {
@@ -136,6 +136,15 @@ globalThis.play = (state, act, args, random, me, day) => {
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };
+// The models, backdrops and symbols whose prices the game needs: { collection: { m: [], b: [], s: [] } }, see looks.py
+globalThis.wanted = () => {
+  const out = {}, add = (id, m) => { const o = out[id] = out[id] || { m: [], b: [], s: [] }; if (m && !o[traitOf(m)].includes(bare(m))) o[traitOf(m)].push(bare(m)); };
+  for (const id in GIFTS) add(id);
+  for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
+  for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
+  for (const x of RARE) add(x[0], x[1]);
+  return JSON.stringify({ all: out, colours: CASES.filter(c => c.mono && c.trait === 'b').map(c => c.face) });
+};
 globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };
 globalThis.idOf = name => { const id = String(name).toLowerCase().replace(/[^a-z]/g, ''); return Object.hasOwn(GIFTS, id) ? id : ''; };
 S = NEW(); refresh();

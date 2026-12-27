@@ -234,6 +234,7 @@ class Support:
                 await self.try_shelf()
                 self.catching = asyncio.create_task(self.catch_up())
                 self.game.deposits.start()
+                self.game.looks.start()
                 return
             except (Refused, Later) as e:
                 self.state = 'off: ' + ('BOT_TOKEN is not valid' if str(e) in ('Unauthorized', 'Not Found') else 'Telegram did not answer')
@@ -415,6 +416,7 @@ class Support:
             out['game'] = 'ready' if self.game.loaded else self.game.trouble or 'waiting for the first player'
             out['withdrawals'] = 'ready' if self.outs else 'no topic yet'
             out.update(await self.game.deposits.status())
+            out.update(self.game.looks.status())
             out['group'] = {'': 'ready', 'topics': 'turn on Topics', 'rights': 'the bot needs the right Manage topics', 'group': f'not connected: open @{self.name} as an admin and press Start'}[need]
         return out
 

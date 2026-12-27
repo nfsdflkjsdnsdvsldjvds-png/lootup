@@ -26,6 +26,7 @@ from py_mini_racer import MiniRacer
 from constants import BOT, SETTINGS, SHARED, TEXTS, Broken
 from db import ERRORS, Db, Taken
 from deposits import Deposits
+from looks import Looks
 from posts import GAME
 
 log = logging.getLogger('game')
@@ -105,6 +106,7 @@ class Game:
         self.turn, self.paying, self.jobs = asyncio.Lock(), asyncio.Lock(), set()      # one action at a time, one payment at a time
         self.thread = ThreadPoolExecutor(1, 'database')
         self.deposits = Deposits(self, market)
+        self.looks, self.telegram = Looks(self), {}          # telegram: the prices from Telegram Market alone
         try:
             self.db = db or Db()
         except Exception as e:                            # the message of Postgres may hold a part of the address
@@ -233,6 +235,7 @@ class Game:
 
     async def close(self):
         await self.deposits.close()
+        await self.looks.close()
         for job in (self.saver, self.asking):
             if job:
                 job.cancel()
@@ -316,10 +319,25 @@ class Game:
         if len(fresh) < 60:                               # not a complete answer
             return
         none = [] if len(none) > 40 else none
-        at = {'usd': self.usd or self.at['usd'], 'date': d['date'], 'stars': {k: v for k, v in sorted({**self.at['stars'], **fresh}.items()) if k not in none}, 'none': none}
+        self.telegram = fresh
+        self.renew({'usd': self.usd or self.at['usd'], 'date': d['date'], 'stars': {k: v for k, v in sorted({**self.at['stars'], **fresh, **self.looks.floors}.items()) if k not in none}, 'none': none})
+
+    def renew(self, at):
+        at['ks'] = self.looks.ks or self.at.get('ks', {})
         if at != self.at:
             self.take(at)
             self.touch()
+
+    def fresh_looks(self):
+        """The hourly look at the market has ended"""
+        if not self.asking or self.asking.done():          # otherwise look() takes the numbers with it
+            self.renew({**self.at, 'stars': {k: v for k, v in sorted({**self.at['stars'], **self.looks.floors}.items()) if k not in self.at['none']}})
+
+    def wanted(self):
+        return json.loads(self.js.call('wanted'))['all']
+
+    def colourful(self):
+        return json.loads(self.js.call('wanted'))['colours']
 
     # ------------------------------------------------------------ players
     async def run(self, uid, act, args, day='', rid='', pay=None):

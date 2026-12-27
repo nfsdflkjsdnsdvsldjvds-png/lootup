@@ -21,6 +21,8 @@ services:
         generateValue: true
       - key: DATABASE_URL            # Neon: the pooled address
         sync: false
+      - key: GETGEMS_KEY             # optional: prices from Getgems, see MARKET.md
+        sync: false
       - key: TG_API_ID
         sync: false
       - key: TG_API_HASH
