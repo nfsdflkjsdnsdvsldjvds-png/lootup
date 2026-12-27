@@ -5,7 +5,7 @@ Every action of a player is one call of core.js on a copy of the player's data: 
 
 PAYMENTS are in Telegram Stars (TON and NFTs: deposits.py), 1 Star = 1 BRPT, the unit of the game. invoice() makes the link the page opens, checkout() lets Telegram take the Stars, paid() credits them.
 Only Telegram's own message about the payment gives BRPT, never the page. A payment, the balance and the ledger are written together, and Telegram's number of the payment counts only once.
-An approved withdrawal sends nothing.
+After an approved withdrawal an admin sends the NFT by hand.
 
 Data: the database, see db.py. Every action is written there as one transaction before the player gets the answer. The players are also kept in memory. When a write fails, or another
 server has taken over, nobody knows for sure what is in the database: the memory is thrown away, and the next request reads everything again.

@@ -8,7 +8,7 @@
       ],
       [
         "Can I get a real NFT?",
-        "Not at the moment. An item is a record inside LootUp, not a Telegram gift. Section 9 of the Terms describes withdrawal options, but none of them is available yet: Withdraw freezes an item, and after an admin confirms, it disappears from your profile and nothing is sent to you."
+        "Yes, NFTs can be withdrawn. An item itself is a record inside LootUp. After you request a withdrawal and an admin approves it, the item leaves your profile, and the admin sends the NFT to your Telegram by hand, usually within 24 hours. In some cases it may take longer. Until the approval you can cancel the request. The other options from section 9 of the Terms are not available yet."
       ],
       [
         "What happens if an upgrade fails?",
@@ -27,7 +27,7 @@
       ],
       [
         "Можно получить настоящий NFT?",
-        "Сейчас нет. Предмет это запись внутри LootUp, а не подарок Telegram. В разделе 9 Условий описаны варианты вывода, но ни один пока не доступен: «Вывод» замораживает предмет, а когда админ подтвердит, он исчезает из профиля, и вам ничего не отправляется."
+        "Да, NFT можно вывести. Сам предмет это запись внутри LootUp. Когда администратор одобрит вашу заявку, предмет исчезнет из профиля, а администратор отправит NFT в ваш Telegram вручную, обычно в течение 24 часов. В отдельных случаях это может занять больше времени. До одобрения заявку можно отменить. Остальные варианты из раздела 9 Условий пока недоступны."
       ],
       [
         "Что будет, если апгрейд не удался?",
