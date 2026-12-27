@@ -423,7 +423,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'f70291d4fe';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '975a5292e7';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -978,13 +978,13 @@ window.LOOTUP_RUN = () => {
         },
 
         items: () => {
-            const sum = allSum(), out = S.hist.filter(h => h.k === 'out' && GIFTS[h.id] && pending24(h));
+            const sum = allSum();
             return `
     <div class="pg"><h1>${t('items')}</h1>${S.gifts.length ? `<p>${t('itemsN', { n: nf(S.gifts.length), v: own(val(sum)) })}</p>` : ''}</div>
     ${S.gifts.length ? `<div class="two" style="margin-top:14px"><button class="pill q" data-a="page" data-v="withdraw">${ico('i-out')}${t('outGo')}</button><button class="pill q" data-a="sellAll">${t('sellAll')}</button></div>
     ${outTime()}
     <div class="inv" style="margin-top:14px">${S.gifts.map(g => `<button class="opt" data-a="gift" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`).join('')}</div>` : noItems()}
-    ${out.length ? `<section class="sec"><h2>${t('outNow')}</h2>${S.gifts.length ? '' : outTime()}<div class="inv way">${out.map(h => `<div class="opt">${tile(h.id, '', '', h.lk, true)}<b>${GIFTS[h.id].en}</b><small>${t('outWait')}</small></div>`).join('')}</div></section>` : ''}`;
+    ${waitHtml()}`;
         },
 
         history: () => `
@@ -995,7 +995,7 @@ window.LOOTUP_RUN = () => {
             e.sel = (e.sel || []).filter(giftBy);
             return `
     <div class="pg"><h1>${t('withdraw')}</h1><p>${t('outB')}</p></div>${S.gifts.length ? outTime() : ''}
-    ${S.gifts.length ? `<div class="inv" style="margin-top:14px">${S.gifts.map(g => { const on = e.sel.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mark" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`; }).join('')}</div>` : noItems()}`;
+    ${S.gifts.length ? `<div class="inv" style="margin-top:14px">${S.gifts.map(g => { const on = e.sel.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mark" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`; }).join('')}</div>` : noItems()}${waitHtml()}`;
         },
 
         shop: () => `
@@ -1076,7 +1076,19 @@ window.LOOTUP_RUN = () => {
     const esc = x => x.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
     const match = (id, q) => !q || GIFTS[id].en.toLowerCase().replace(/’/g, "'").includes(q.trim().toLowerCase().replace(/’/g, "'"));
     // A withdrawal usually takes about a day, so it stays "in progress" for that long
-    const pending24 = h => LIVE ? h.st === 'wait' : Date.now() - h.t < DAY;
+    const pending24 = h => LIVE ? h.st === 'wait' : !h.st && Date.now() - h.t < DAY;
+    // What waits for an admin, one card for every request. The player can take it back until the admin decides
+    function waitHtml() {
+        const list = LIVE ? S.outs.filter(o => o.st === 'wait').map(o => ({ id: o.id, n: o.n, items: o.items })) : S.hist.filter(h => h.k === 'out' && pending24(h)).map(h => ({ id: h.t, items: [h] }));
+        return list.length ? `<section class="sec"><h2>${t('outNow')}</h2>${list.map(o => `<div class="outc"><div class="outh"><b>${o.n ? t('num', { n: o.n }) : ''}</b><button data-a="unout" data-v="${o.id}">${t('outBack')}</button></div><div class="inv way">${o.items.filter(g => GIFTS[g.id]).map(g => `<div class="opt">${tile(g.id, '', '', g.lk, true)}<b>${GIFTS[g.id].en}</b><small>${t('outWait')}</small></div>`).join('')}</div></div>`).join('')}</section>` : '';
+    }
+    async function unout(id) {
+        if (busy) return;
+        setBusy(true);
+        try { if (LIVE) await server('unout', { id: +id }); else await request(); } catch (err) { setBusy(false); if (LIVE) return refused(err); Haptic.note('error'); return toast(t('failT')); }
+        if (!LIVE) { const h = S.hist.find(x => x.k === 'out' && x.t === +id && pending24(x)); if (h) { h.st = 'no'; newGift(h.id, h.lk); save(); } }
+        setBusy(false); redraw(); syncBalance(); syncMain(); Haptic.note('success'); toast(t('outTaken'));
+    }
     const outTime = () => `<p class="outt">${ico('i-clock')}${t('outTime')}</p>`;
     // What an NFT in the player's items is worth: exactly what selling it pays
     const worthOf = priceOf;   // the shown price and the selling price are the same
@@ -1478,9 +1490,12 @@ window.LOOTUP_RUN = () => {
   <p class="promo-n" role="status">${gm.note}</p>
   ${gm.went ? `<button class="pill q wide" data-a="gramWallet">${t('grOpen')}</button>` : `<button class="pill q wide" data-a="gramSent">${t('grSent')}</button>`}
   <button class="pill q wide" data-a="gramNew">${t('grNew')}</button>`;
-        return `<label class="amt"><span>${t('amount')}</span><input id="gram" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="0" value="${esc(gm.amt)}"><b>${GRAMSIGN}</b></label>
-  <input type="range" id="gramS" min="0" max="${gramStops().length - 1}" step="1" aria-label="${t('grSlide')}">
-  <p class="getl"><span id="getN"></span></p>
+        return `<div class="gcard">
+    <label class="gpay"><span>${t('grPay')}</span><input id="gram" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="0" value="${esc(gm.amt)}"><b>${GRAMSIGN}Gram</b></label>
+    <input type="range" id="gramS" min="0" max="${gramStops().length - 1}" step="1" aria-label="${t('grSlide')}">
+    <div class="gquick" role="group" aria-label="${t('grSlide')}">${[5, 10, 25, 50, 100].filter(n => n >= gm.lo && n <= gm.hi).map(n => `<button data-a="gramSet" data-v="${n}">${n}</button>`).join('')}</div>
+    <div class="gget"><span>${t('youGet')}</span><b id="getN" aria-live="polite"></b></div>
+  </div>
   ${promoHtml()}
   <p class="promo-n" id="gramN" role="status" ${gm.note ? '' : 'hidden'}>${gm.note}</p>
   <div id="gramW">${walletHtml()}</div>
@@ -1491,7 +1506,8 @@ window.LOOTUP_RUN = () => {
         if (s) {
             const a = gramStops(), i = a.reduce((b, n, k) => Math.abs(n - gm.amt) < Math.abs(a[b] - gm.amt) ? k : b, 0);
             s.max = a.length - 1; s.value = i; s.style.setProperty('--f', i / (a.length - 1) * 100 + '%'); s.setAttribute('aria-valuetext', nf(a[i]) + ' Gram');
-            $('#getN').innerHTML = !grams() ? t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' }) : gm.rate ? `${t('youGet')} ${val(gramBase() + gramExtra())}${gramExtra() ? ` <small>(+${nf(gramExtra())})</small>` : ''}` : t('grAsk');
+            $('#getN').innerHTML = !grams() ? `<i>${t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' })}</i>` : gm.rate ? `${gramExtra() ? `<small>+${nf(gramExtra())}</small> ` : ''}${val(gramBase() + gramExtra())}` : `<i>${t('grAsk')}</i>`;
+            for (const b of $('.gquick').children) { const on = +b.dataset.v === +gm.amt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = gm.wait; }
             $('#gramR').innerHTML = gm.rate ? t('grRate', { n: nf(gm.rate) + ' ' + TGSTAR }) : '';
             $('#gramN').hidden = !gm.note; $('#gramN').textContent = gm.note;
             $('#gram').disabled = s.disabled = gm.wait; $('#gramW').innerHTML = walletHtml();
@@ -1537,7 +1553,9 @@ window.LOOTUP_RUN = () => {
     function walletHtml() {
         if (!LIVE) return '';
         const a = tc && tc.connected && tc.account ? TON_CONNECT_UI.toUserFriendlyAddress(tc.account.address) : '', who = a && tc.wallet && tc.wallet.name || '';
-        return a ? `<p class="gramw"><span>${t('grWallet')}: <b>${esc(who ? who + ', ' : '')}${esc(a.slice(0, 4) + '…' + a.slice(-4))}</b></span><button data-a="gramOff" ${gm.wait ? 'disabled' : ''}>${t('grOffW')}</button></p>` : `<p class="gramw"><span>${t('grHow')}</span><button data-a="gramHand" ${gm.wait || !grams() || !gm.rate ? 'disabled' : ''}>${t('grHand')}</button></p>`;
+        const box = (top, low, btn) => `<div class="gramw"><i>${ico('i-wallet')}</i><span>${top}<small>${low}</small></span>${btn}</div>`;
+        return a ? box(esc(who || t('grWallet')), esc(a.slice(0, 4) + '…' + a.slice(-4)), `<button data-a="gramOff" ${gm.wait ? 'disabled' : ''}>${t('grOffW')}</button>`)
+            : box(t('grAny'), t('grNext'), `<button data-a="gramHand" ${gm.wait || !grams() || !gm.rate ? 'disabled' : ''}>${t('grHand')}</button>`);
     }
     // A comment as wallets expect it: one cell with 32 zero bits and the text, written as a "bag of cells"
     const tonComment = text => { const n = 4 + text.length; return btoa(String.fromCharCode(0xb5, 0xee, 0x9c, 0x72, 1, 1, 1, 1, 0, n + 2, 0, 0, n * 2, 0, 0, 0, 0) + text); };
@@ -2032,7 +2050,8 @@ window.LOOTUP_RUN = () => {
         },
         topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
         giftPrice: () => giftPrice(), giftPaste: () => giftPaste(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
-        gramWallet, gramSent, gramHand,
+        unout, gramWallet, gramSent, gramHand,
+        gramSet: n => { if (busy || gm.wait) return; if (document.activeElement) document.activeElement.blur(); gm.amt = String(n); $('#gram').value = gm.amt; Haptic.tick(); syncGram(); },
         gramOff: async () => { if (!tc || gm.wait) return; try { await tc.disconnect(); } catch (e) { } if ($('#gramW')) $('#gramW').innerHTML = walletHtml(); },
         gramNew: () => { if (busy || gm.wait) return; gm.dep = null; gm.hand = false; gm.note = ''; gramDraw(); },
         gramCopy: k => { if (!gm.dep) return; copy(String(gm.dep[k])); Haptic.note('success'); toast(t('grCopied')); },
@@ -2156,6 +2175,7 @@ window.LOOTUP_RUN = () => {
         const li = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
         $('#defs').innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   ${sym('i-coin', '<circle cx="12" cy="12" r="10.5" fill="#ffb300"/><circle cx="12" cy="12" r="7.9" fill="#ffd257"/><path d="M12 6.6l4.5 4.800h-2.700v5.600h-3.600v-5.600H7.500z" fill="#8a4b00"/>', '0 0 24 24')}
+  ${sym('i-wallet', `<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500M16 13.800h.1" ${li}/>`, '0 0 24 24')}
   ${sym('i-gram', '<circle cx="12" cy="12" r="10.500" fill="#0098ea"/><path d="M7 8h10l-5 9.500zM12 8v9.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/>', '0 0 24 24')}
   ${sym('i-star', '<path d="M12 2.800l2.8 5.9 6.400.9-4.6 4.5 1.1 6.4-5.7-3.1-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z" fill="#ffb300" stroke="#ffb300" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 5.500l-1.9 4.3-4.600.6 4.2 1.600z" fill="#ffe08a"/>', '0 0 24 24')}
   ${sym('i-plus', `<path d="M12 5v14M5 12h14" ${li}/>`, '0 0 24 24')}

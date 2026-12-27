@@ -5,7 +5,7 @@ Every action of a player is one call of core.js on a copy of the player's data: 
 
 PAYMENTS are in Telegram Stars (TON and NFTs: deposits.py), 1 Star = 1 BRPT, the unit of the game. invoice() makes the link the page opens, checkout() lets Telegram take the Stars, paid() credits them.
 Only Telegram's own message about the payment gives BRPT, never the page. A payment, the balance and the ledger are written together, and Telegram's number of the payment counts only once.
-An approved withdrawal sends nothing.
+After an approved withdrawal an admin sends the NFT by hand.
 
 Data: the database, see db.py. Every action is written there as one transaction before the player gets the answer. The players are also kept in memory. When a write fails, or another
 server has taken over, nobody knows for sure what is in the database: the memory is thrown away, and the next request reads everything again.
@@ -34,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SAVE = BOT['saveAfterSeconds']['game']                    # seconds between a change and its saving
 PER_MINUTE = BOT['players']['actionsPerMinute']             # actions of one player
 RATE = SETTINGS['links']['coinPrice']      # the price of TON
-PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram'}
+PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'unout', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram'}
 PRICED = {'open', 'upgrade', 'sell', 'buy', 'out', 'make'}      # these need the prices the player has seen
 CASE = re.compile(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', re.ASCII)
 READS = ('state', '!about', '!quote')      # these change nothing
@@ -479,6 +479,13 @@ class Game:
             return {'res': {'st': pay['status'], 'n': pay['brpt']}, 'view': now['view'], 'hist': now['hist']}
         if act == 'out':
             return await self.withdraw(uid, p, body, user, rid)
+        if act == 'unout':
+            d, n = await self.run(uid, 'unout', g('id'), '', rid), next((o.get('n') for o in p['s']['outs'] if o['id'] == body['id']), 0) or body['id']
+            try:
+                await self.support.unwithdrawn(user, n)
+            except Exception as e:                        # the NFTs are back already, the old buttons do nothing any more
+                log.warning('The admins did not hear of a cancelled withdrawal: %s', type(e).__name__)
+            return d
         return await self.run(uid, act, g(*{'sell': ('uids', 'all'), 'buy': ('id',), 'make': ('name', 'box', 'ids'), 'unmake': ('id',), 'client': ('text',)}.get(act, ())), day, rid)
 
     # ------------------------------------------------------------ payments in Telegram Stars

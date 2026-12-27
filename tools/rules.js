@@ -63,6 +63,8 @@ const ACT = {
     fx.push({ do: 'out', id, v: o.v, list: list.map(g => ({ name: GIFTS[g.id].en, model: g.lk[0], back: BACKDROPS[g.lk[1]][0] + (g.lk[2] ? ', ' + g.lk[2] : ''), v: worthOf(g) })) });
     return { id };
   },
+  // The player takes a request back while no admin has decided. Whoever comes first counts
+  unout({ id }) { need(int(id, 1, 1e9), 'bad'); return SELF.settle({ id, ok: false }); },
   make({ name: nm, box, ids }) {
     need(level() >= CASE_LEVEL, 'level'); need(S.mine.length < MINE_MAX, 'full'); need(Object.hasOwn(TINT, box), 'bad');
     need(Array.isArray(ids) && ids.length >= MINE[0] && ids.length <= MINE[1] && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && Object.hasOwn(GIFTS, id) && !GIFTS[id].none) && mineOdds(ids), 'bad');
