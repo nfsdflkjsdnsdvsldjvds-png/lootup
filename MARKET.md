@@ -124,7 +124,7 @@ Getgems counts first. It needs a key: open https://getgems.io/public-api, sign i
 - **For every NFT somebody wants to hand over** it asks for the latest finished sales at that moment. The last sale of the same model counts, minus 10%. With a Black or Onyx Black backdrop the last sale with that backdrop counts. Without a sale of the model it is the lower one of backdrop and collection, and an admin has to agree.
 - **A sale can be staged** between two accounts of one person. So an admin also has to agree when the last sale is more than 10% above the lowest offer of the model, half above the sales before it, or three times the lowest price of the collection. Earlier sales of the very same NFT never count.
 - A price of a whole collection that jumps more than 2.5 times counts only when the next look finds it again.
-- A price can move a look at most three times up or down from the number in the data files.
+- A look that costs more than three times the number in the data files counts only when Telegram Market has a second offer close to it. Otherwise the number in the data files counts. Low prices count as they are.
 - In every paid case 36 to 40% of the openings bring a prize worth more than the case. A case that would return more than 86% on average hides until prices settle: an NFT costs the bot about 4% more than it counts in the case, and friends and promo codes take up to 10% more.
 - `/bot` on the server shows the time of the last look and collections that Getgems doesn't have.
 

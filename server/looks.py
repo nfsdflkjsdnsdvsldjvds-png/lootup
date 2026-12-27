@@ -5,7 +5,7 @@ Every hour: one question per collection gives the lowest offer of every model, b
 and the upgrades follow it. The game gets multiples: the lowest price of a model divided by the lowest price of its collection.
 For every NFT somebody wants to hand over: the latest finished sales of its collection, asked at that moment, see worth().
 """
-import asyncio, logging, os, random, re, time
+import asyncio, json, logging, os, random, re, time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from urllib.parse import unquote
@@ -39,6 +39,7 @@ class Looks:
         self.game, self.job, self.pace = game, None, 1.0
         self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble, self.source, self.unread = 0, {}, {}, {}, [], '', '', {}
         self.addresses, self.missing, self.odd = {}, [], {}
+        self.sure = {}                                     # collection: looks whose high price a second offer has confirmed
         self.looked = {}                                   # collection: when its looks were read from Telegram Market
         self.asked, self.sold, self.locks = deque(), {}, defaultdict(asyncio.Lock)
 
@@ -142,6 +143,21 @@ class Looks:
                 log.warning('Telegram Market, looks of %s: %s', id_, self.unread[id_])
             if n % 10 == 0 or n == len(ids):
                 self.use('Telegram Market', want, found, unsold, usd)
+        sure = {}
+        for id_, looks in json.loads(self.game.js.call('doubts', json.dumps(self.ks))).items():
+            for m in looks:
+                kind, name = ('b', m[1:]) if m[0] == '*' else ('s', m[1:]) if m[0] == '#' else ('m', m)
+                try:
+                    got = await self.patient(lambda: market.offers(numbers[id_], kind, name))
+                    if len(got) > 1 and got[1][0] <= 1.5 * got[0][0]:
+                        sure.setdefault(id_, set()).add(m)
+                except ValueError:
+                    raise
+                except Exception as e:
+                    log.warning('Telegram Market, %s of %s: %s', m, id_, getattr(e, 'code', '') or type(e).__name__)
+                await asyncio.sleep(market.rest * self.pace)
+        self.sure = sure
+        self.use('Telegram Market', want, found, unsold, usd)
 
     async def offered(self, slug, model, backdrop):
         """What Telegram Market says about one NFT, in TON without the commission: {price, by, sales, review}, asked at this moment.
@@ -189,6 +205,9 @@ class Looks:
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = round(max(1, ton / f['floor']), 3)
                     elif old := (self.ks or self.game.at.get('ks', {})).get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = old
+        for id_, names in self.sure.items():
+            if names and id_ in ks:
+                ks[id_]['ok'] = sorted(names)
         floors = {}
         for id_, f in found.items():
             stars, last = round(f['floor'] * usd / STAR_USD), self.game.at['stars'].get(id_) or START.get(id_) or 0
@@ -360,7 +379,7 @@ class Looks:
         if not self.at:
             text = 'first look is running' + (f', {self.trouble}' if self.trouble else '')
         else:
-            text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
+            text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for w, n in k.items() if w != 'ok')} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
         if self.source == 'Telegram Market':
             out['looks read'] = f"{len(self.looked)} collections of {sum(1 for w in self.game.wanted().values() if any(w.values()))}, a question every {self.game.market.rest:.1f} s"

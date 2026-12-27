@@ -88,10 +88,12 @@ function reprice() {
 }
 // The price of a gift in a certain model or on a certain backdrop
 // How many times dearer than the collection's cheapest NFT a model, a "*backdrop" or a "#symbol" is. The server looks at the market every hour (KS).
-// Until it has, and for looks nobody sells now, the number from the data files counts. One strange offer can't move it more than three times
+// Until it has, and for looks nobody sells now, the number from the data files (k) counts.
+// More than three times k counts only when a second offer confirms it (KS[id].ok): one seller can ask any price
 let KS = {};
 const traitOf = m => m[0] === '*' ? 'b' : m[0] === '#' ? 's' : 'm', bare = m => traitOf(m) === 'm' ? m : m.slice(1);
-const times = (id, m, k) => { const now = m && ((KS[id] || {})[traitOf(m)] || {})[bare(m)]; return now > 0 ? Math.max(1, k / 3, Math.min(k * 3, now)) : k; };
+const seen = (id, m) => m && ((KS[id] || {})[traitOf(m)] || {})[bare(m)] || 0;
+const times = (id, m, k) => { const now = seen(id, m); return now > 0 && (now <= k * 3 || (KS[id].ok || []).includes(m)) ? Math.max(1, now) : k; };
 const worth = (id, k = 1) => saleOf(Math.round(GIFTS[id].full * k));
 const hashOf = s => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 const near = (list, v) => list.reduce((a, id) => !a || Math.abs(Math.log(GIFTS[id].v / v)) < Math.abs(Math.log(GIFTS[a].v / v)) ? id : a, null);
@@ -600,6 +602,14 @@ globalThis.wanted = () => {
   for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
   for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
   for (const x of RARE) add(x[0], x[1]);
+  return JSON.stringify(out);
+};
+// The looks whose market price is more than three times the number in the data files: { collection: [look] }. looks.py asks for a second offer
+globalThis.doubts = ks => {
+  const now = JSON.parse(ks), out = {}, add = (id, m, k) => { if (m && (((now[id] || {})[traitOf(m)] || {})[bare(m)] || 0) > k * 3 && !(out[id] = out[id] || []).includes(m)) out[id].push(m); };
+  for (const c of CASES) { for (const x of c.mono || []) add(c.face, ...x); if (c.top) add(c.face, ...c.top); }
+  for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(...x);
+  for (const x of RARE) add(...x);
   return JSON.stringify(out);
 };
 globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };

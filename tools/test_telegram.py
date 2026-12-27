@@ -118,6 +118,20 @@ async def main():
     assert await look.round() and once and 'asked to wait' in look.trouble and look.ks['toybear']['m'][m] == 7.5
     assert len(look.looked) == len(want) and not look.unread and market.rest > .0001, (len(look.looked), look.unread)
     market.call = answer
+    # a price far above the data files: one offer is not enough, two that are close are
+    js = lambda: game.js.eval(f"times('toybear', {S.json.dumps(m)}, 2)")
+    async def lows(gift_id, kind, names): return {S.plain(n): 3600.0 for n in names if n == m}
+    async def two(gift_id, kind='', name=''): return [(36.0, 'a-1')] if not kind else [(3600.0, 'a-1'), (3600.0 * two.next, 'a-2')]
+    real_offers, market.offers, market.lows = market.offers, two, lows
+    for two.next, want_k in ((9, 2), (1.2, 100)):
+        await look.round()
+        assert js() == want_k, (two.next, js())
+    async def cheap(gift_id, kind, names): return {S.plain(n): 36.0 for n in names if n == m}
+    market.lows = cheap
+    await look.round()
+    assert js() == 1, 'a low price counts as it is'
+    market.offers = real_offers
+
     # nobody sells: no prize
     offers[''] = []
     real = market.offers

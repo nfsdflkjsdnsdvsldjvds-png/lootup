@@ -89,10 +89,12 @@ window.LOOTUP_RUN = () => {
     }
     // The price of a gift in a certain model or on a certain backdrop
     // How many times dearer than the collection's cheapest NFT a model, a "*backdrop" or a "#symbol" is. The server looks at the market every hour (KS).
-    // Until it has, and for looks nobody sells now, the number from the data files counts. One strange offer can't move it more than three times
+    // Until it has, and for looks nobody sells now, the number from the data files (k) counts.
+    // More than three times k counts only when a second offer confirms it (KS[id].ok): one seller can ask any price
     let KS = {};
     const traitOf = m => m[0] === '*' ? 'b' : m[0] === '#' ? 's' : 'm', bare = m => traitOf(m) === 'm' ? m : m.slice(1);
-    const times = (id, m, k) => { const now = m && ((KS[id] || {})[traitOf(m)] || {})[bare(m)]; return now > 0 ? Math.max(1, k / 3, Math.min(k * 3, now)) : k; };
+    const seen = (id, m) => m && ((KS[id] || {})[traitOf(m)] || {})[bare(m)] || 0;
+    const times = (id, m, k) => { const now = seen(id, m); return now > 0 && (now <= k * 3 || (KS[id].ok || []).includes(m)) ? Math.max(1, now) : k; };
     const worth = (id, k = 1) => saleOf(Math.round(GIFTS[id].full * k));
     const hashOf = s => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
     const near = (list, v) => list.reduce((a, id) => !a || Math.abs(Math.log(GIFTS[id].v / v)) < Math.abs(Math.log(GIFTS[a].v / v)) ? id : a, null);
@@ -420,7 +422,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '1f53f2900a';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'de8a4f3191';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {

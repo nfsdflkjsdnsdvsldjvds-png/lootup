@@ -145,6 +145,14 @@ globalThis.wanted = () => {
   for (const x of RARE) add(x[0], x[1]);
   return JSON.stringify(out);
 };
+// The looks whose market price is more than three times the number in the data files: { collection: [look] }. looks.py asks for a second offer
+globalThis.doubts = ks => {
+  const now = JSON.parse(ks), out = {}, add = (id, m, k) => { if (m && (((now[id] || {})[traitOf(m)] || {})[bare(m)] || 0) > k * 3 && !(out[id] = out[id] || []).includes(m)) out[id].push(m); };
+  for (const c of CASES) { for (const x of c.mono || []) add(c.face, ...x); if (c.top) add(c.face, ...c.top); }
+  for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(...x);
+  for (const x of RARE) add(...x);
+  return JSON.stringify(out);
+};
 globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };
 globalThis.idOf = name => { const id = String(name).toLowerCase().replace(/[^a-z]/g, ''); return Object.hasOwn(GIFTS, id) ? id : ''; };
 S = NEW(); refresh();
