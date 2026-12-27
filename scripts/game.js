@@ -1340,14 +1340,40 @@ window.LOOTUP_RUN = () => {
     const gf = { link: '', q: null, dep: null, wait: false, note: '' };      // the link, its price, the deposit the server waits for
     const giftSlug = () => { const x = /(?:^|\/\/|\s)(?:t\.me|telegram\.me)\/nft\/([A-Za-z0-9]{2,40}-\d{1,9})(?![\w-])/i.exec(gf.link); return x ? x[1] : ''; };
     const giftWhy = e => { const k = e instanceof Refusal && { nogift: 'ngNo', noprice: 'ngNoPrice', market: 'ngMarket', rate: 'ngMarket', notyours: 'ngOther', onchain: 'ngChain', nonft: 'ngOff', many: 'ngMany', trouble: 'failT' }[e.message]; return k ? t(k) : whyNot(e); };
+    const chatLink = a => `<button class="share chatl" data-a="giftChat">${ico('i-send')}${t('ngTalk', { a: esc(a) })}</button>`;
+    // Pasting the link. Where the page may read the clipboard without asking, the button is there only while the clipboard holds a link.
+    // Everywhere else (Telegram on phones among them) it is always there, and the clipboard is read when the player taps it
+    let clipShow = true;
+    const isUrl = s => /^(https?:\/\/\S+|(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*)$/i.test(s) && s.length <= 200;
+    async function clipLook() {
+        let show = true;
+        try { if ((await navigator.permissions.query({ name: 'clipboard-read' })).state === 'granted') show = isUrl((await navigator.clipboard.readText()).trim()); } catch (e) { show = true; }
+        clipShow = show; const el = $('#giftPaste'); if (el) el.hidden = !show;
+    }
+    // The browser's way and Telegram's way at once: the first text wins. Telegram gives it only to games opened from the attachment menu and may not answer at all
+    const clipText = () => new Promise(done => {
+        let left = 2; const got = s => { if (typeof s === 'string' && s.trim()) done(s.trim()); else if (!--left) done(''); };
+        try { navigator.clipboard.readText().then(got, () => got('')); } catch (e) { got(''); }
+        if (inTG && ver('6.4') && tg.readTextFromClipboard) { setTimeout(got, 1500, ''); try { tg.readTextFromClipboard(s => { if (s) done(s.trim()); }); } catch (e) { } } else got('');
+    });
+    async function giftPaste() {
+        if (busy || gf.wait) return;
+        const s = await clipText(), el = $('#gift'); if (!el || gf.wait) return;
+        if (!s) { el.focus(); return toast(t('ngPasteNo')); }
+        if (!isUrl(s)) { Haptic.note('error'); return toast(t('ngPasteBad')); }
+        gf.link = s; gf.note = ''; return giftPrice();
+    }
     function giftHtml() {
         const row = (a, b) => `<div><small>${a}</small><b>${b}</b></div>`, q = gf.q, d = gf.dep;
         if (d) return `<div class="proof">${row(t('ngGift'), esc(d.gift))}${row(t('ngTo'), esc('@' + d.to))}${row(t('payGet'), val(d.n))}</div>
   <p class="kept left">${t(d.st === 'review' ? 'ngReview' : 'ngWait', { g: esc(d.gift), a: esc('@' + d.to), m: d.minutes })}</p>
   <p class="promo-n" role="status">${gf.note}</p>
-  <div class="two">${d.st === 'review' ? '' : `<button class="pill q" data-a="giftChat">${t('ngAgain')}</button>`}<button class="pill q" data-a="giftNew">${t('ngNew')}</button></div>`;
+  ${chatLink('@' + d.to)}
+  <button class="pill q wide" data-a="giftNew">${t('ngNew')}</button>`;
         return `<div class="promo ${gf.note ? 'bad' : ''}"><input id="gift" class="plain" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="200" placeholder="t.me/nft/PlushPepe-1" aria-label="${t('ngLink')}" value="${esc(gf.link)}" ${gf.wait ? 'disabled' : ''}><button data-a="giftPrice" ${gf.wait ? 'disabled' : ''}>${t(gf.wait ? 'ngLooking' : 'ngCheck')}</button></div>
   <p class="promo-n" id="giftN" role="status">${gf.note}</p>
+  <button class="pill q wide" id="giftPaste" data-a="giftPaste" ${clipShow ? '' : 'hidden'} ${gf.wait ? 'disabled' : ''}>${ico('i-paste')}${t('ngPaste')}</button>
+  ${chatLink(GIFT_NAME)}
   ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.markets).map(([n, v]) => row(esc(n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
   <p class="kept left">${t('ngCut', { p: q.cut })}${q.review ? ' ' + t('ngCheckBy') : ''}</p>` : ''}
   <p class="kept left">${t(q ? 'ngFinal' : 'ngHow', { a: esc(GIFT_NAME) })}</p>`;
@@ -1389,7 +1415,7 @@ window.LOOTUP_RUN = () => {
             : `<div class="promo"><input id="promo" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="${t('promo')}" aria-label="${t('promo')}"><button data-a="promo">${t('apply')}</button></div>`}
   <p class="promo-n" id="promoN" role="status"></p>`;
     function syncAmount() {
-        if (topTab === 'nft') { if (sheet) sheet.main = topMain(); return syncMain(); }
+        if (topTab === 'nft') { clipLook(); if (sheet) sheet.main = topMain(); return syncMain(); }
         const [lo, hi] = LIMITS.stars;
         $('#getN').innerHTML = paid() ? `${t('youGet')} ${val(gain())}${extra() ? ` <small>(+${nf(extra())})</small>` : ''}` : t('limits', { a: nf(lo), b: nf(hi) + ' ★' });
         if (sheet) sheet.main = topMain();
@@ -1836,7 +1862,7 @@ window.LOOTUP_RUN = () => {
             pay.code = code; Haptic.note('success'); if (sheet) drawTopup(); else render();
         },
         topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
-        giftPrice: () => giftPrice(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
+        giftPrice: () => giftPrice(), giftPaste: () => giftPaste(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
         promoOff: () => { pay.code = ''; if (sheet) drawTopup(); else render(); },
         demo: demoSheet,
         sellAll: () => {
@@ -1907,6 +1933,7 @@ window.LOOTUP_RUN = () => {
     });
     for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => Sound.wake(), { passive: true, capture: true });   // iPhones only accept the end of a tap
     document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.rest(); else { if (Sound.ac) Sound.wake(); sync(); } });
+    window.addEventListener('focus', () => { if ($('#giftPaste')) clipLook(); });
     document.addEventListener('input', ev => {
         if (ev.target.id === 'find') { homeQ = ev.target.value; $('#caseList').innerHTML = caseList(); art(); return; }
         if (ev.target.id === 'amt') {
@@ -1969,6 +1996,8 @@ window.LOOTUP_RUN = () => {
   ${sym('i-page', `<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6" ${li}/>`, '0 0 24 24')}
   ${sym('i-eye', `<path d="M4 4l16 16M10 6.300A9 9 0 0 1 12 6c5 0 8 4 9 6a14 14 0 0 1-2.6 3.500M6.5 7.800A13.5 13.5 0 0 0 3 12c1 2 4 6 9 6a9 9 0 0 0 4-1M9.9 10a3 3 0 0 0 4.1 4.2" ${li}/>`, '0 0 24 24')}
   ${sym('i-shield', `<path d="M12 3.500l7 2.500v5.500c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM8.8 12l2.3 2.3 4.2-4.6" ${li}/>`, '0 0 24 24')}
+  ${sym('i-paste', `<path d="M9 5H6.500A1.500 1.500 0 0 0 5 6.500v12A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-12A1.500 1.500 0 0 0 17.500 5H15M9 3.500h6v3H9zM9 11.500h6M9 15.500h4" ${li}/>`, '0 0 24 24')}
+  ${sym('i-send', `<path d="M20.500 4L3.500 10.500l6 2.500 2.500 6.500zM9.500 13L20.500 4" ${li}/>`, '0 0 24 24')}
   ${sym('i-out', `<path d="M12 15V4M7.5 8L12 3.5 16.5 8M5 13v5.500a1.5 1.5 0 0 0 1.5 1.500h11a1.5 1.5 0 0 0 1.5-1.500V13" ${li}/>`, '0 0 24 24')}
   ${sym('i-err', `<circle cx="12" cy="12" r="9" ${li}/><path d="M12 7.500v5.500M12 16.500v.01" ${li}/>`, '0 0 24 24')}
   ${sym('i-ok', `<path d="M5.5 12.500l4.3 4.3 8.7-9.3" ${li}/>`, '0 0 24 24')}
