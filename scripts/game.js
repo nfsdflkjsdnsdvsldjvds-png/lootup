@@ -1022,7 +1022,7 @@ window.LOOTUP_RUN = () => {
     ${who ? `<p class="daily">${who}</p>` : ''}<button class="pill q" style="width:100%;margin-top:14px" data-a="page" data-v="support">${t('supBtn')}</button>`;
         },
 
-        topup: () => `<h1 style="font-size:26px;margin-top:4px">${t('topup')}</h1><p style="margin-top:6px;color:var(--hint)">${t('topB')}</p>${topHtml()}`
+        topup: () => `<h1 style="font-size:26px;margin-top:4px">${t('topup')}</h1><p style="margin-top:6px;color:var(--hint)">${topIntro()}</p>${topHtml()}`
     };
 
     const rank = (x, i, tops = 1) => !x.id ? '' : i < tops ? 'r1' : i < tops + 4 ? 'r2' : '';   // tops: how many top drops the case has, they get the gold frame
@@ -1330,13 +1330,66 @@ window.LOOTUP_RUN = () => {
     const base = () => Math.floor(paid() * STAR_RATE + 1e-6);
     const extra = () => Math.floor(base() * (PROMO[pay.code] || 0) / 100);
     const gain = () => base() + extra();
-    const topMain = () => paid() ? { text: t('payBtn', { g: nf(gain()), n: nf(paid()) + ' ★' }), on: paySheet } : { text: t('enterAmt'), off: true };
-    const topHtml = () => `<label class="amt"><span>${t('amount')}</span><input id="amt" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="8" placeholder="0" value="${esc(pay.amt)}"><b>${TGSTAR}</b></label>
+    const topMain = () => topTab === 'nft' ? giftMain() : paid() ? { text: t('payBtn', { g: nf(gain()), n: nf(paid()) + ' ★' }), on: paySheet } : { text: t('enterAmt'), off: true };
+    // The top-up has two tabs: Stars, and an NFT gift that the player hands over in the chat with our account
+    let topTab = 'stars';
+    const topIntro = () => t(topTab === 'nft' ? 'ngB' : 'topB');
+    const topHtml = () => `<div class="seg toptabs" role="group" aria-label="${t('topup')}">${[['stars', 'Telegram Stars'], ['nft', t('ngTab')]].map(([v, l]) => `<button class="${v === topTab ? 'on' : ''}" aria-pressed="${v === topTab}" data-a="topTab" data-v="${v}">${l}</button>`).join('')}</div>` + (topTab === 'nft' ? giftHtml() : starsHtml());
+    const drawTop = () => { if (sheet) drawTopup(); else redraw(); };
+    const GIFT_LINK = link(CFG.giftLink), GIFT_NAME = '@' + GIFT_LINK.split('?')[0].split('/').pop();
+    const gf = { link: '', q: null, dep: null, wait: false, note: '' };      // the link, its price, the deposit the server waits for
+    const giftSlug = () => { const x = /(?:^|\/\/|\s)(?:t\.me|telegram\.me)\/nft\/([A-Za-z0-9]{2,40}-\d{1,9})(?![\w-])/i.exec(gf.link); return x ? x[1] : ''; };
+    const giftWhy = e => { const k = e instanceof Refusal && { nogift: 'ngNo', noprice: 'ngNoPrice', market: 'ngMarket', rate: 'ngMarket', notyours: 'ngOther', onchain: 'ngChain', nonft: 'ngOff', many: 'ngMany', trouble: 'failT' }[e.message]; return k ? t(k) : whyNot(e); };
+    function giftHtml() {
+        const row = (a, b) => `<div><small>${a}</small><b>${b}</b></div>`, q = gf.q, d = gf.dep;
+        if (d) return `<div class="proof">${row(t('ngGift'), esc(d.gift))}${row(t('ngTo'), esc('@' + d.to))}${row(t('payGet'), val(d.n))}</div>
+  <p class="kept left">${t(d.st === 'review' ? 'ngReview' : 'ngWait', { g: esc(d.gift), a: esc('@' + d.to), m: d.minutes })}</p>
+  <p class="promo-n" role="status">${gf.note}</p>
+  <div class="two">${d.st === 'review' ? '' : `<button class="pill q" data-a="giftChat">${t('ngAgain')}</button>`}<button class="pill q" data-a="giftNew">${t('ngNew')}</button></div>`;
+        return `<div class="promo ${gf.note ? 'bad' : ''}"><input id="gift" class="plain" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="200" placeholder="t.me/nft/PlushPepe-1" aria-label="${t('ngLink')}" value="${esc(gf.link)}" ${gf.wait ? 'disabled' : ''}><button data-a="giftPrice" ${gf.wait ? 'disabled' : ''}>${t(gf.wait ? 'ngLooking' : 'ngCheck')}</button></div>
+  <p class="promo-n" id="giftN" role="status">${gf.note}</p>
+  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.markets).map(([n, v]) => row(esc(n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
+  <p class="kept left">${t('ngCut', { p: q.cut })}${q.review ? ' ' + t('ngCheckBy') : ''}</p>` : ''}
+  <p class="kept left">${t(q ? 'ngFinal' : 'ngHow', { a: esc(GIFT_NAME) })}</p>`;
+    }
+    const giftMain = () => gf.wait ? { text: t('ngLooking'), off: true } : gf.dep ? gf.dep.st === 'review' ? { text: t('supBtn'), on: openSupport } : { text: t('ngSent'), on: giftSent } : gf.q ? { text: t('ngHand'), on: giftHand } : { text: t('ngChat'), on: () => openGiftChat() };
+    function openGiftChat(gift = '') {
+        const url = gf.dep ? 'https://t.me/' + gf.dep.to : GIFT_LINK; if (!url) return toast(t('ngOff'));
+        const to = url + (gift ? '?text=' + encodeURIComponent(t('ngText', { g: 't.me/nft/' + gift })) : '');
+        if (inTG && tg.openTelegramLink) tg.openTelegramLink(to); else window.open(to, '_blank', 'noopener');
+    }
+    async function giftDo(work) {
+        if (busy || gf.wait) return;
+        if (document.activeElement) document.activeElement.blur();
+        gf.wait = true; gf.note = ''; giftDraw();
+        try { await work(); } catch (e) {
+            gf.wait = false; if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) return refused(e);
+            gf.note = giftWhy(e); Haptic.note('error');
+        }
+        gf.wait = false; giftDraw();
+    }
+    // The answer may come when the player has already gone to another page
+    const giftDraw = () => { if (topTab === 'nft' && (sheet ? $('#sheet .toptabs') : cur().s === 'topup')) { drawTop(); syncMain(); } };
+    function giftPrice() {
+        const gift = giftSlug(); gf.q = null;
+        if (!gift) { gf.note = t('ngBad'); Haptic.note('error'); return giftDraw(); }
+        if (!LIVE) { gf.note = t('ngDemo'); return giftDraw(); }
+        return giftDo(async () => { gf.q = await server('quote', { gift }); Haptic.note('success'); });
+    }
+    // First the server notes who is going to send which gift, then the chat opens: that is how the gift is recognised when it arrives
+    const giftHand = () => giftDo(async () => { gf.dep = await server('gift', { gift: gf.q.gift }); openGiftChat(gf.dep.gift); });
+    const giftSent = () => giftDo(async () => {
+        const lvl = level(), d = await server('arrived', { id: gf.dep.id });
+        if (d.st === 'paid') { Object.assign(gf, { link: '', q: null, dep: null, wait: false }); topped(d.n, lvl); }
+        else if (d.st === 'new') gf.note = t('ngNotYet'); else if (d.st === 'review') gf.dep.st = 'review'; else { gf.dep = gf.q = null; gf.note = t('ngOver'); }
+    });
+    const starsHtml = () => `<label class="amt"><span>${t('amount')}</span><input id="amt" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="8" placeholder="0" value="${esc(pay.amt)}"><b>${TGSTAR}</b></label>
   <p class="getl"><span id="getN"></span><span>1 ${TGSTAR} = ${val(STAR_RATE)}</span></p>
   ${pay.code ? `<div class="promo on"><span>${t('promoOn', { c: pay.code, p: PROMO[pay.code] })}</span><button data-a="promoOff" aria-label="${t('close')}">${ico('i-x')}</button></div>`
             : `<div class="promo"><input id="promo" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="${t('promo')}" aria-label="${t('promo')}"><button data-a="promo">${t('apply')}</button></div>`}
   <p class="promo-n" id="promoN" role="status"></p>`;
     function syncAmount() {
+        if (topTab === 'nft') { if (sheet) sheet.main = topMain(); return syncMain(); }
         const [lo, hi] = LIMITS.stars;
         $('#getN').innerHTML = paid() ? `${t('youGet')} ${val(gain())}${extra() ? ` <small>(+${nf(extra())})</small>` : ''}` : t('limits', { a: nf(lo), b: nf(hi) + ' ★' });
         if (sheet) sheet.main = topMain();
@@ -1344,10 +1397,11 @@ window.LOOTUP_RUN = () => {
     }
     function topupSheet(need = 0) {
         if (busy) return;
+        if (need) topTab = 'stars';
         if (need) pay.amt = String(clamp(Math.ceil(need / STAR_RATE), ...LIMITS.stars));
         drawTopup();
     }
-    function drawTopup() { openSheet(`<h2>${t('topup')}</h2><p>${t('topB')}</p>${topHtml()}`, topMain()); syncAmount(); }
+    function drawTopup() { openSheet(`<h2>${t('topup')}</h2><p>${topIntro()}</p>${topHtml()}`, topMain()); syncAmount(); }
     // The player sees the price here, then again in Telegram's own payment window. In a browser the game is a demo and nobody is charged
     function paySheet() {
         if (busy || !gain()) return;
@@ -1781,6 +1835,8 @@ window.LOOTUP_RUN = () => {
             if (no !== null) { $('#promoN').textContent = no; el.parentNode.classList.toggle('bad', !!no); if (no) Haptic.note('error'); el.focus(); return; }
             pay.code = code; Haptic.note('success'); if (sheet) drawTopup(); else render();
         },
+        topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
+        giftPrice: () => giftPrice(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
         promoOff: () => { pay.code = ''; if (sheet) drawTopup(); else render(); },
         demo: demoSheet,
         sellAll: () => {
@@ -1861,6 +1917,7 @@ window.LOOTUP_RUN = () => {
         }
         if (ev.target.classList.contains('qi')) { const el = ev.target, clean = el.value.replace(/[^\d.,]/g, '').replace(/^(\d*[.,]?\d{0,2}).*$/, '$1'); if (clean !== el.value) el.value = clean; fit(el); el.closest('label').classList.remove('bad'); return; }
         if (ev.target.id === 'client') { const c = ev.target.value.replace(/[^\w-]/g, ''); if (c !== ev.target.value) ev.target.value = c; return; }
+        if (ev.target.id === 'gift') { gf.link = ev.target.value; gf.note = ''; $('#giftN').textContent = ''; ev.target.parentNode.classList.remove('bad'); if (gf.q) { gf.q = null; giftDraw(); const el = $('#gift'); el.focus(); el.setSelectionRange(gf.link.length, gf.link.length); } return; }
         if (ev.target.id === 'promo') { $('#promoN').textContent = ''; ev.target.parentNode.classList.remove('bad'); return; }
         if (ev.target.id === 'mkName') { cur().name = ev.target.value; return; }
         if (ev.target.id === 'mkFind') { $('#mkGoods').innerHTML = mkGoods(ev.target.value); return; }
@@ -1880,7 +1937,7 @@ window.LOOTUP_RUN = () => {
         if (ev.target.id === 'starsN') { if (busy) { ev.target.blur(); return; } nextTry(); ev.target.value = cur().stars || ''; fitStars(); ev.target.select(); }
     });
     document.addEventListener('focusout', ev => { if (ev.target.id === 'starsN') setTimeout(() => { if (!busy && cur().s === 'upgrade' && $('#starsN')) { syncUpgrade(); syncMain(); } }); });
-    document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'promo') DO.promo(); if (ev.key === 'Enter' && /^mk/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'client') DO.client(); if (ev.key === 'Enter' && /^(q\d|amt|starsN)$/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Escape') back(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'promo') DO.promo(); if (ev.key === 'Enter' && ev.target.id === 'gift') giftPrice(); if (ev.key === 'Enter' && /^mk/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'client') DO.client(); if (ev.key === 'Enter' && /^(q\d|amt|starsN)$/.test(ev.target.id)) ev.target.blur(); if (ev.key === 'Escape') back(); });
     $('#mb').addEventListener('click', Main.press);
     $('#mb2').addEventListener('click', () => Main.pressSide());
 

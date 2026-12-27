@@ -165,24 +165,42 @@ async def main():
         market.owner = ME
         assert await look() == 9000, 'Telegram’s message counts once'
 
+    # the same from the Mini App
+    from game import No
+    page = lambda act, who=ann, **b: d.page(str(who['id']), act, b, who)
+    market.owner = ANN
+    assert (await page('quote', gift='PlushPepe-7'))['res']['brpt'] == 9000
+    r = (await page('gift', gift='PlushPepe-7'))['res']
+    assert r['to'] == 'lootup_nft' and r['n'] == 9000 and (await page('arrived', id=r['id']))['res']['st'] == 'new'
+    for who, act, b, why in ((bob, 'gift', {'gift': 'PlushPepe-7'}, 'notyours'), (bob, 'arrived', {'id': r['id']}, 'trouble'), (ann, 'quote', {'gift': 'x y'}, 'nogift')):
+        try:
+            await page(act, who, **b)
+            raise SystemExit('accepted: ' + why)
+        except No as e:
+            assert str(e) == why, e
+    market.hand_over(ANN, 8)
+    for _ in range(2):
+        r2 = await page('arrived', id=r['id'])
+        assert r2['res'] == {'st': 'paid', 'n': 9000} and r2['view']['balance'] == balance(ANN) == 475 + 18000
+
     # an expensive one waits for an admin, and is credited once
     market.model = market.floor = 30000
     old, market.owner = D.NFT['minMarkets'], ANN
     d.quotes.clear(); D.NFT['minMarkets'] = 3
     await d.ask_nft(ann, 'PlushPepe-7', x)
     market.hand_over(ANN, 10)
-    assert await look() == 9000
+    assert await look() == 18000
     w = next(n for n in await new('nft') if n['status'] == 'review')
     D.NFT['minMarkets'] = old
     assert w['id'] in await d.command([], 'en')
     await d.command([w['id'], 'yes', '100'], 'en'); await d.command([w['id'], 'yes', '100'], 'en')
-    assert balance(ANN) == 475 + 9100
+    assert balance(ANN) == 475 + 18100
 
     # ledger and balance agree, the backup has the deposits, the page's history shows them
     rows = game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(ANN)).fetchone()
-    assert rows[0] == balance(ANN) and len([p for p in game.db.payments() if 'kind' in p]) == 4
+    assert rows[0] == balance(ANN) and len([p for p in game.db.payments() if 'kind' in p]) == 5
     h = game.players[str(ANN)]['s']['hist']
-    assert [e['by'] for e in h] == ['nft', 'nft', 'ton', 'ton'] and h[0]['id'] == 'plushpepe' and h[0]['num'] == 7
+    assert [e['by'] for e in h] == ['nft', 'nft', 'nft', 'ton', 'ton'] and h[0]['id'] == 'plushpepe' and h[0]['num'] == 7
     assert game.db.deposited()['ton'] == (2, 9500000000, 475)
     await d.close(); await game.close()
     print('All deposit checks passed')

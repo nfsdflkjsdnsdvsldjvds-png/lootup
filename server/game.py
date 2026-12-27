@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SAVE = BOT['saveAfterSeconds']['game']                    # seconds between a change and its saving
 PER_MINUTE = BOT['players']['actionsPerMinute']             # actions of one player
 RATE = SETTINGS['links']['coinPrice']      # the price of TON
-PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'make', 'unmake', 'client'}
+PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived'}
 PRICED = {'open', 'upgrade', 'sell', 'buy', 'out', 'make'}      # these need the prices the player has seen
 CASE = re.compile(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', re.ASCII)
 READS = ('state', '!about', '!quote')      # these change nothing
@@ -444,7 +444,7 @@ class Game:
                     d = await self.run(uid, 'state', {})
                     return self.answer({'error': str(e), 'view': d['view'], 'hist': d['hist']}, body)
                 raise
-            if act not in ('state', 'check'):
+            if act not in ('state', 'check', 'quote', 'arrived'):
                 self.done[uid, rid] = out
                 while len(self.done) > 500:
                     self.done.popitem(last=False)
@@ -464,6 +464,8 @@ class Game:
             return await self.run(uid, 'upgrade', g('uids', 'stars', 'ch', 'mul', 'lock', 'target', 'chance'), day, rid)
         if act == 'invoice':
             return await self.invoice(uid, p, body)
+        if act in ('quote', 'gift', 'arrived'):           # an NFT gift for a top-up
+            return await self.deposits.page(uid, act, body, user)
         if act == 'check':                                # has Telegram confirmed the payment?
             pay = await self.use(self.db.payment, str(body.get('id') or ''))
             if not pay or pay['player_id'] != uid:
