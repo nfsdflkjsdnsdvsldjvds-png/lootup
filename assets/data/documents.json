@@ -1,14 +1,10 @@
 {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "faq": {
     "en": [
       [
         "Is LootUp a casino?",
-        "No. There are no cash prizes, and nothing here can be exchanged for money. It is a place to work with your NFT items, using BRPT from our main game. What comes out of a case or an upgrade depends on chance, and you see every chance in advance."
-      ],
-      [
-        "What are BRPT worth?",
-        "Nothing in money. BRPT work only in our games. You can’t sell them, cash them out or exchange them for Stars, TON or real NFTs."
+        "No. There are no cash prizes, and nothing here can be exchanged for money. It is a place to work with your NFT items. What comes out of a case or an upgrade depends on chance, and you see every chance in advance."
       ],
       [
         "Can I get a real NFT?",
@@ -27,11 +23,7 @@
     "ru": [
       [
         "LootUp это казино?",
-        "Нет. Денежных призов нет, и ничего отсюда нельзя обменять на деньги. Здесь можно работать со своими NFT-предметами на BRPT из нашей основной игры. Что выпадет в кейсе или апгрейде, зависит от случая, и все шансы видны заранее."
-      ],
-      [
-        "Сколько стоят BRPT?",
-        "В деньгах нисколько. BRPT работают только в наших играх. Их нельзя продать, вывести или обменять на звёзды, TON или настоящие NFT."
+        "Нет. Денежных призов нет, и ничего отсюда нельзя обменять на деньги. Здесь можно работать со своими NFT-предметами. Что выпадет в кейсе или апгрейде, зависит от случая, и все шансы видны заранее."
       ],
       [
         "Можно получить настоящий NFT?",
@@ -71,13 +63,12 @@
         [
           "BRPT have no money value",
           [
-            "BRPT are the points of our two games. They show your balance, rewards and the prices of items, and they work nowhere else.",
             "BRPT are not money, electronic money, a deposit, a security, a cryptocurrency, a voucher or a digital financial asset.",
             "BRPT have no price in dollars, euros, rubles or any other currency. There is no market for them, and nobody buys them back, including us.",
             "You can’t exchange BRPT or items for money, Telegram Stars, TON, gift cards or real NFTs, and you can’t pass them to another player. This applies to all BRPT, however you got them.",
             "Your balance is not savings and not a claim against us. A large balance doesn’t mean that we owe you money, and an empty one doesn’t mean that you owe us.",
             "Item prices follow Telegram Market only so that rare items cost more BRPT than common ones. An item for 5,000 BRPT can’t be sold for any amount of money.",
-            "The rates for Stars, TON and NFTs work in one direction. They say how many BRPT you get. There is no rate back.",
+            "The rate for Stars works in one direction. It says how many BRPT you get. There is no rate back.",
             "BRPT earn no interest, and the balance is not insured.",
             "The balance is a record on our server. If your screen shows something else, the server’s record counts. You can see your latest operations in History.",
             "LootUp is not a bank, a payment system, an exchange, an investment product or a job. Taking part in tasks and promotions doesn’t create an employment or contractor relationship."
@@ -87,16 +78,16 @@
           "How you get BRPT",
           [
             "The main way is to play our main game. You also get BRPT with a promo code, for a friend, for openings of your own case, in tasks and promotions, and when you sell an item here. Extra conditions may apply to bonus BRPT.",
-            "If you want to use LootUp without playing the main game, you can add BRPT with Telegram Stars, TON (now called Gram) or an NFT. You never have to.",
-            "Everything is counted in Stars, and one Star is one BRPT. TON is converted to Stars at the market rate. An NFT counts as many Stars as the lowest market price of its model. The backdrop counts only if it is Black or Onyx Black: then it is 10% less than the lowest market price of that backdrop in the collection.",
+            "If you want to use LootUp without playing the main game, you can buy BRPT with Telegram Stars. You never have to.",
+            "One Star is one BRPT.",
             "You see how many BRPT you get before you confirm, and they arrive at once. A promo code adds 5%. Each code works once per account."
           ]
         ],
         [
           "Payments",
           [
-            "Payments are not connected yet. Until then nothing is charged, an NFT you add stays with you, and the BRPT are free. We will say here and in the app when this changes.",
-            "Stars, TON and NFTs can cost you real money. Once payments are connected, by adding them you pay for the use of a digital service. You don’t get anything you could sell later, and BRPT can’t be turned back into what you paid with. An NFT you add won’t be returned.",
+            "Telegram Stars are the only way to pay. You confirm every payment in Telegram’s own window. The BRPT are added when Telegram confirms the payment to our server.",
+            "Stars cost you real money. By paying with them you pay for the use of a digital service. You don’t get anything you could sell later, and BRPT can’t be turned back into Stars.",
             "Payments in Stars follow Telegram’s rules. If a payment is refunded, the BRPT it added and the promo bonus are taken back. For questions about a payment, send /paysupport to the bot."
           ]
         ],
@@ -140,7 +131,7 @@
             "You put in an NFT item, BRPT or both. You see the prize, its model and its backdrop in advance.",
             "The result is decided by the chance shown on the wheel.",
             "If an upgrade fails, the items and BRPT you put in are used up and don’t come back. This is not a loss of money: they have no money value, and a failed upgrade is never charged for.",
-            "If you added BRPT with Stars, TON or an NFT, you paid for the service at that moment. A failed upgrade is not a reason for a refund."
+            "If you bought BRPT with Stars, you paid for the service at that moment. A failed upgrade is not a reason for a refund."
           ]
         ],
         [
@@ -182,8 +173,7 @@
             "The app may have interruptions. We may change or switch off features.",
             "If a case or an upgrade is cut off by an outage, we will finish it with the saved result or return your stake.",
             "We may take back anything credited by mistake.",
-            "While payments are not connected, balances and items can be reset at any time.",
-            "We are not responsible for Telegram, the TON network or other outside services.",
+            "We are not responsible for Telegram or other outside services.",
             "This agreement doesn’t take away rights that the law doesn’t allow us to limit."
           ]
         ],
@@ -233,8 +223,8 @@
         [
           "Payments",
           [
-            "Payments are not connected yet, so we get no payment data and no wallet is connected. Before that changes, this section will say what data a payment needs.",
-            "When you top up with an NFT, we only read its public link."
+            "Telegram handles the payment. We get and keep your Telegram ID, the number of Stars, the time, the promo code and Telegram’s number of the payment. We never see your card or other payment details.",
+            "We need these records to credit payments and to give refunds, so they stay even if your other data are deleted."
           ]
         ],
         [
@@ -371,7 +361,7 @@
             "BRPT и предметы нельзя обменять на деньги, Telegram Stars, TON, подарочные карты или настоящие NFT, их нельзя передать другому игроку. Это касается всех BRPT, как бы вы их ни получили.",
             "Баланс это не сбережения и не право требования к нам. Большой баланс не значит, что мы должны вам деньги, а пустой не значит, что должны вы.",
             "Цены предметов следуют за Telegram Market только для того, чтобы редкие предметы стоили больше BRPT, чем обычные. Предмет за 5 000 BRPT нельзя продать ни за какие деньги.",
-            "Курсы звёзд, TON и NFT работают в одну сторону. Они показывают, сколько BRPT вы получите. Обратного курса нет.",
+            "Курс звёзд работает в одну сторону. Он показывает, сколько BRPT вы получите. Обратного курса нет.",
             "Проценты на BRPT не начисляются, баланс не застрахован.",
             "Баланс это запись на нашем сервере. Если экран показывает другое, действуют данные сервера. Последние операции видны в «Истории».",
             "LootUp это не банк, не платёжная система, не обменный пункт, не инвестиционный продукт и не место работы. Участие в заданиях и акциях не создаёт трудовых или подрядных отношений."
@@ -381,16 +371,16 @@
           "Как получить BRPT",
           [
             "Главный способ это играть в нашу основную игру. Ещё BRPT приходят по промокоду, за друга, за открытия вашего кейса, в заданиях и акциях и при продаже предмета здесь. Для бонусных BRPT могут действовать дополнительные условия.",
-            "Если вы хотите пользоваться LootUp без основной игры, BRPT можно добавить за Telegram Stars, TON (теперь он называется Gram) или NFT. Это не обязательно.",
-            "Всё считается в звёздах, одна звезда это один BRPT. TON переводится в звёзды по рыночному курсу. NFT считается за столько звёзд, сколько стоит самый дешёвый NFT этой модели на рынке. Фон учитывается, только если это Black или Onyx Black: тогда это на 10% меньше самой низкой рыночной цены этого фона в коллекции.",
+            "Если вы хотите пользоваться LootUp без основной игры, BRPT можно купить за Telegram Stars. Это не обязательно.",
+            "Одна звезда это один BRPT.",
             "Сколько BRPT вы получите, видно до подтверждения, приходят они сразу. Промокод прибавляет 5%. Каждый код действует один раз на аккаунт."
           ]
         ],
         [
           "Оплата",
           [
-            "Оплата пока не подключена. До этого ничего не списывается, добавленный NFT остаётся у вас, а BRPT бесплатны. Когда это изменится, мы напишем здесь и в приложении.",
-            "Звёзды, TON и NFT могут стоить вам настоящих денег. Когда оплата будет подключена, добавляя их, вы платите за пользование цифровым сервисом. Вы не получаете ничего, что можно потом продать, и BRPT нельзя превратить обратно в то, чем вы платили. Добавленный NFT не возвращается.",
+            "Оплатить можно только в Telegram Stars. Каждый платёж вы подтверждаете в окне самого Telegram. BRPT зачисляются, когда Telegram подтвердит платёж нашему серверу.",
+            "Звёзды стоят вам настоящих денег. Оплачивая ими, вы платите за пользование цифровым сервисом. Вы не получаете ничего, что можно потом продать, и BRPT нельзя превратить обратно в звёзды.",
             "Оплата в Stars проходит по правилам Telegram. Если платёж возвращён, зачисленные за него BRPT и бонус по промокоду списываются. По вопросам об оплате отправьте боту /paysupport."
           ]
         ],
@@ -424,7 +414,7 @@
             "Цена кейса и все призы видны до открытия. Цена списывается сразу.",
             "Приз выбирается случайно. Самые дорогие призы обычно выпадают реже остальных.",
             "Анимация только показывает уже выбранный приз. Её можно пропустить, результат не изменится.",
-            "Бесплатный кейс можно открывать раз в 7 дней. Он доступен тем, кто пополнил баланс в сумме минимум на 300 BRPT или добавил NFT.",
+            "Бесплатный кейс можно открывать раз в 7 дней. Он доступен тем, кто пополнил баланс в сумме минимум на 300 BRPT.",
             "Кейс, собранный игроком, публикуется только после проверки админом. Мы можем отказать в публикации."
           ]
         ],
@@ -434,7 +424,7 @@
             "Вы отдаёте NFT-предмет, BRPT или всё вместе. Приз, его модель и фон видны заранее.",
             "Результат определяется по тому шансу, который показан на колесе.",
             "Если апгрейд не удался, вложенные предметы и BRPT израсходованы и не возвращаются. Денег вы при этом не теряете: денежной ценности у них нет, и за неудачный апгрейд ничего не списывается.",
-            "Если вы добавили BRPT за звёзды, TON или NFT, вы заплатили за сервис в тот момент. Неудачный апгрейд не повод для возврата."
+            "Если вы купили BRPT за звёзды, вы заплатили за сервис в тот момент. Неудачный апгрейд не повод для возврата."
           ]
         ],
         [
@@ -476,8 +466,7 @@
             "Приложение может работать с перерывами. Мы можем менять и отключать его функции.",
             "Если открытие или апгрейд прервались из-за сбоя, мы завершим их по сохранённому результату или вернём ставку.",
             "Начисленное по ошибке мы можем списать.",
-            "Пока оплата не подключена, балансы и предметы могут быть сброшены в любой момент.",
-            "Мы не отвечаем за работу Telegram, сети TON и других сторонних сервисов.",
+            "Мы не отвечаем за работу Telegram и других сторонних сервисов.",
             "Соглашение не отменяет прав, которые закон не разрешает ограничивать."
           ]
         ],
@@ -527,8 +516,8 @@
         [
           "Платежи",
           [
-            "Оплата пока не подключена, поэтому платёжных данных мы не получаем и кошелёк не подключается. До того как это изменится, здесь появится, какие данные нужны для оплаты.",
-            "При пополнении через NFT мы читаем только его публичную ссылку."
+            "Платёж проводит Telegram. Мы получаем и храним ваш ID в Telegram, число звёзд, время, промокод и номер платежа в Telegram. Данные карты и другие платёжные данные мы не видим.",
+            "Эти записи нужны, чтобы зачислять платежи и делать возвраты, поэтому они остаются, даже если остальные ваши данные удалены."
           ]
         ],
         [

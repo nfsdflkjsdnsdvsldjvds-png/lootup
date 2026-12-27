@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from aiohttp import ClientSession, ClientTimeout, FormData
 
 from constants import BOT, SOURCE, TEXTS
-from game import COMMANDS, RANK, TEXT as ADMIN
+from game import COMMANDS, PAYLOAD, RANK, TEXT as ADMIN
 from posts import GAME, HELLO, POSTS, caption
 
 log = logging.getLogger('support')
@@ -106,6 +106,7 @@ class Support:
         game.support = self
         self.state = 'starting' if token else 'off: no BOT_TOKEN'
         self.id = self.group = 0
+        self.catching = None
         self.web, self.lang, self.lock, self.started = None, 'ru', asyncio.Lock(), asyncio.Event()       # lang: the language of the admins
         self.seen, self.count, self.asked = OrderedDict(), defaultdict(deque), {}
         self.people, self.file, self.loaded, self.dirty, self.saver, self.sending, self.pics = {}, 0, False, False, None, None, {}   # player: language, or '' for no posts
@@ -193,7 +194,7 @@ class Support:
 
     async def listen(self):
         """Tells Telegram where to send new messages. The address also remembers the group"""
-        await self.api('setWebhook', url=f'{self.address}/bot' + (f'?g={self.group}' + (f'&f={self.file}' if self.file else '') + (f'&d={self.box}' if self.box else '') + (f'&w={self.outs}' if self.outs else '') if self.group else ''), secret_token=self.secret, allowed_updates=['message', 'callback_query', 'my_chat_member'])
+        await self.api('setWebhook', url=f'{self.address}/bot' + (f'?g={self.group}' + (f'&f={self.file}' if self.file else '') + (f'&d={self.box}' if self.box else '') + (f'&w={self.outs}' if self.outs else '') if self.group else ''), secret_token=self.secret, allowed_updates=['message', 'callback_query', 'my_chat_member', 'pre_checkout_query'])
 
     async def start(self):
         try:
@@ -230,12 +231,15 @@ class Support:
                 await self.dress()
                 await self.load()
                 await self.try_shelf()
+                self.catching = asyncio.create_task(self.catch_up())
                 return
             except (Refused, Later) as e:
                 self.state = 'off: ' + ('BOT_TOKEN is not valid' if str(e) in ('Unauthorized', 'Not Found') else 'Telegram did not answer')
                 await asyncio.sleep(pause)
 
     async def close(self):
+        if self.catching:
+            self.catching.cancel()
         if self.saver:
             self.saver.cancel()
         if self.dirty:
@@ -258,7 +262,7 @@ class Support:
                 await self.attempt('setMyDescription', description=t['about'], **more)
             if short:
                 await self.attempt('setMyShortDescription', short_description=t['short'], **more)
-            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'support', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
+            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'support', 'paysupport', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
 
     def menu(self, lang):
         return {'type': 'web_app', 'text': TEXT[lang]['play'], 'web_app': {'url': GAME}}
@@ -424,6 +428,9 @@ class Support:
             await asyncio.wait_for(self.started.wait(), 25)
             if not self.on:
                 raise Later
+            if await self.money(u):
+                self.seen[n] = True
+                return True
             async with self.lock:
                 await self.handle(u)
         except (Later, asyncio.TimeoutError, asyncio.CancelledError):
@@ -436,6 +443,54 @@ class Support:
             log.error('A message could not be handled: %s %s', type(e).__name__, e if isinstance(e, Refused) else '')
         self.seen[n] = True
         return True
+
+    # ------------------------------------------------------------ payments in Telegram Stars, see game.py
+    async def money(self, u):
+        """True: this was about a payment. It doesn't wait for other messages, Telegram gives only ten seconds.
+        A payment that can't be credited right now raises Later, so Telegram sends the message again"""
+        q, m = u.get('pre_checkout_query'), u.get('message') or {}
+        if q:
+            wrong = await self.game.checkout(q)
+            await self.attempt('answerPreCheckoutQuery', pre_checkout_query_id=q['id'], ok=not wrong, **({'error_message': wrong} if wrong else {}))
+            return True
+        paid, back = m.get('successful_payment'), m.get('refunded_payment')
+        if not paid and not back:
+            return False
+        try:
+            if back:
+                await self.game.refunded(back['telegram_payment_charge_id'])
+            elif paid['currency'] == 'XTR':
+                await self.game.paid(m['from'], paid['total_amount'], paid['invoice_payload'], paid['telegram_payment_charge_id'])
+        except Exception as e:
+            log.error('A payment waits: %s %s', type(e).__name__, e)
+            raise Later from None
+        return True
+
+    async def catch_up(self):
+        """After a start: Telegram's own list of payments. What is missing here is credited, for example after a crash or when the server lost its disk"""
+        for pause in (5, 30, 120, 600, 0):
+            try:
+                came, gone, n = {}, set(), 0
+                while True:
+                    part = (await self.api('getStarTransactions', offset=n, limit=100))['transactions']
+                    for x in part:
+                        who, to = x.get('source') or {}, x.get('receiver') or {}
+                        if who.get('type') == 'user' and PAYLOAD.fullmatch(who.get('invoice_payload') or ''):
+                            came[x['id']] = (who['user'], x['amount'], who['invoice_payload'])
+                        elif to.get('type') == 'user':
+                            gone.add(x['id'])
+                    n += len(part)
+                    if len(part) < 100:
+                        break
+                for charge, (user, stars, payload) in came.items():
+                    if charge in gone:
+                        await self.game.refunded(charge)
+                    else:
+                        await self.game.paid(user, stars, payload, charge)
+                return
+            except Exception as e:
+                log.warning('The list of payments: %s %s', type(e).__name__, e)
+                await asyncio.sleep(pause)
 
     async def handle(self, u):
         m, q, joined = u.get('message'), u.get('callback_query'), u.get('my_chat_member')
