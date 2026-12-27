@@ -110,17 +110,25 @@ How it is proven that something has arrived: TON by the finished transaction on 
 
 ## Prices from Getgems
 
-Getgems is the only market that counts. It needs a key: open https://getgems.io/public-api, sign in with a TON wallet, buy access (10 GRAM a month, as of December 2026) and put the key into Render as `GETGEMS_KEY`. **Without the key NFT deposits get no price, and the prices of the cases stand still.**
+Getgems counts first. It needs a key: open https://getgems.io/public-api, sign in with a TON wallet, buy access (10 GRAM a month, as of December 2026) and put the key into Render as `GETGEMS_KEY`. Without the key, or while Getgems doesn't answer, Telegram Market counts.
+
+**Telegram Market** (needs only the account from /setup):
+
+- The price in TON counts, not the one in Stars. Telegram's commission is taken off, how much it is says Telegram itself (`ton_stargift_resale_commission_permille`). TON are turned into Stars at today's rate and `prices.starUsd`.
+- For an NFT somebody wants to hand over: the lowest offer of the same model (of the backdrop when it is Black or Onyx Black), minus 10%. Then the history: when this NFT or one of the four cheapest of its kind was bought for less in the last `saleDays` days, that price counts. A purchase never raises the price, because it can be staged. With `minSales` other offers or fewer the lowest price of the collection counts and an admin has to agree.
+- For the cases: the collections every hour, then the models, backdrops and symbols one by one. That takes most of an hour, because Telegram limits questions.
+
+**With Getgems:**
 
 - **Every hour while the server is awake**, and right after a start, `server/looks.py` reads the lowest offers of every model, backdrop and symbol. The cases, their chances and the upgrades follow them. The free server sleeps after 15 quiet minutes and looks again when it wakes up.
 - **For every NFT somebody wants to hand over** it asks for the latest finished sales at that moment. The last sale of the same model counts, minus 10%. With a Black or Onyx Black backdrop the last sale with that backdrop counts. Without a sale of the model it is the lower one of backdrop and collection, and an admin has to agree.
 - **A sale can be staged** between two accounts of one person. So an admin also has to agree when the last sale is more than 10% above the lowest offer of the model, half above the sales before it, or three times the lowest price of the collection. Earlier sales of the very same NFT never count.
 - A price of a whole collection that jumps more than 2.5 times counts only when the next look finds it again.
 - A price can move a look at most three times up or down from the number in the data files.
-- In every paid case 36 to 40% of the openings bring a prize worth more than the case. A case that would return more than 87% on average hides until prices settle: an NFT costs the bot about 4% more than it counts in the case, and friends and promo codes take up to 10% more.
+- In every paid case 36 to 40% of the openings bring a prize worth more than the case. A case that would return more than 86% on average hides until prices settle: an NFT costs the bot about 4% more than it counts in the case, and friends and promo codes take up to 10% more.
 - `/bot` on the server shows the time of the last look and collections that Getgems doesn't have.
 
-Test: `python tools/test_looks.py`.
+Test: `python tools/test_looks.py` and `python tools/test_telegram.py`.
 
 ## Scripts of the page / Скрипты страницы
 

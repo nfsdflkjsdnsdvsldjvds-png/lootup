@@ -1,11 +1,11 @@
-"""Prices of NFTs. Getgems is the only market that counts: its official API (https://api.getgems.io/public-api/docs), with a key in GETGEMS_KEY.
+"""Prices of NFTs. Getgems counts: its official API (https://api.getgems.io/public-api/docs), with a key in GETGEMS_KEY.
+While there is no key, or Getgems doesn't answer, Telegram Market counts: its prices in TON without the commission, see offered().
 
 Every hour: one question per collection gives the lowest offer of every model, backdrop and symbol. The prices of the collections, the cases, their chances
 and the upgrades follow it. The game gets multiples: the lowest price of a model divided by the lowest price of its collection.
 For every NFT somebody wants to hand over: the latest finished sales of its collection, asked at that moment, see worth().
-Without a key, or while Getgems doesn't answer, the last known prices of the cases stay and no NFT is evaluated.
 """
-import asyncio, logging, os, re, time
+import asyncio, logging, os, random, re, time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from urllib.parse import unquote
@@ -37,7 +37,7 @@ def number(x, unit=1):
 class Looks:
     def __init__(self, game):
         self.game, self.job, self.pace = game, None, 1.0
-        self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble = 0, {}, {}, {}, [], ''
+        self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble, self.source = 0, {}, {}, {}, [], '', ''
         self.addresses, self.missing, self.odd = {}, [], {}
         self.asked, self.sold, self.locks = deque(), {}, defaultdict(asyncio.Lock)
 
@@ -55,24 +55,115 @@ class Looks:
 
     async def watch(self):
         while True:
-            ok = False
+            ok, began = False, time.monotonic()
             try:
                 ok = await self.round()
             except Exception as e:
                 self.trouble = f'{type(e).__name__} {e}'[:120] if isinstance(e, ValueError) else type(e).__name__
                 log.warning('The hourly look at the market: %s', self.trouble)
-            await asyncio.sleep(EVERY if ok else AGAIN)
+            await asyncio.sleep(max(60, EVERY - time.monotonic() + began) if ok else AGAIN)
 
     async def round(self):
         """One look at the whole market. Old numbers stay until new ones are complete"""
         self.trouble = ''
         want = self.game.wanted()
-        found, unsold = await self.offers(want)
+        if self.key:
+            try:
+                self.use('Getgems', want, *await self.offers(want), await self.game.deposits.coin())
+                return True
+            except Exception as e:
+                self.trouble = f'Getgems: {e}'[:120] if isinstance(e, ValueError) else f'Getgems: {type(e).__name__}'
+                log.warning(self.trouble)
+        await self.telegram(want)
+        return not self.key
+
+    def use(self, source, want, found, unsold, usd):
         if len(found) + len(unsold) < len(want) * .6:      # not a complete answer
-            raise ValueError(f'only {len(found)} of {len(want)} collections')
-        self.take(want, found, unsold, await self.game.deposits.coin())
+            raise ValueError(f'{source}: only {len(found)} of {len(want)} collections')
+        self.source = source
+        self.take(want, found, unsold, usd)
         self.game.fresh_looks()
-        return True
+
+    # ------------------------------------------------------------ Telegram Market
+    async def telegram(self, want):
+        """First the collections, that takes a minute or two. Then every model, backdrop and symbol of the cases, slowly, because Telegram counts questions:
+        this takes most of the hour, and what is found counts bit by bit. When Telegram asks to wait, the rest has to wait for the next round"""
+        market, found, unsold, numbers = self.game.market, {}, [], {}
+        names, usd = {key_of(x[0]): x[0] for x in GIFTS['collections']}, await self.game.deposits.coin()
+        for id_ in want:
+            for turn in range(2):
+                try:
+                    numbers[id_] = await market.number(slug_of(names[id_]))
+                    if numbers[id_]:
+                        got = await market.offers(numbers[id_])
+                        if got:
+                            found[id_] = {'floor': got[0][0], 'm': {}, 'b': {}, 's': {}}
+                        else:
+                            unsold.append(id_)
+                    break
+                except Exception as e:
+                    code = getattr(e, 'code', '')
+                    if code == 'not connected':
+                        raise ValueError('Telegram Market: not connected') from None
+                    if code == 'busy':
+                        await asyncio.sleep(max(1, min(120, market.pause - time.monotonic() + 1)) * self.pace)
+                    elif turn:
+                        log.warning('Telegram Market, %s: %s', id_, code or type(e).__name__)
+            await asyncio.sleep(.4 * self.pace)
+        self.missing = []
+        self.use('Telegram Market', want, found, unsold, usd)
+        ids = list(found)
+        random.shuffle(ids)                                # the server may fall asleep before the end, so every round begins elsewhere
+        for n, id_ in enumerate(ids, 1):
+            for kind, list_ in want[id_].items():
+                for name in list_:
+                    try:
+                        got = await market.offers(numbers[id_], kind, name)
+                        if got:
+                            found[id_][kind][plain(name)] = got[0][0]
+                    except Exception as e:
+                        code = getattr(e, 'code', '') or type(e).__name__
+                        if code in ('busy', 'not connected'):
+                            self.trouble = f'Telegram Market: {code}'
+                            self.use('Telegram Market', want, found, unsold, usd)
+                            return
+                    await asyncio.sleep(1.8 * self.pace)
+            if n % 25 == 0 or n == len(ids):
+                self.use('Telegram Market', want, found, unsold, usd)
+
+    async def offered(self, slug, model, backdrop):
+        """What Telegram Market says about one NFT, in TON without the commission: {price, by, sales, review}, asked at this moment.
+        The lowest offer of the same model counts (of the backdrop when it is Black or Onyx Black). With fewer than minSales + 1 other offers one seller could set
+        any price, so the lowest price of the collection counts and an admin has to agree.
+        Then the history: when this NFT or one of the same kind was bought for less in the last days, that price counts. A sale never raises the price, because it can be staged"""
+        market, own, usd = self.game.market, slug.lower(), await self.game.deposits.coin()
+        gift_id = await market.number(slug.rsplit('-', 1)[0])
+        if not gift_id:
+            return None
+        others = lambda rows: [x for x in rows if x[1] != own]      # the player's own offer never sets the price
+        kind, name = ('b', backdrop) if backdrop.lower() in BLACKS else ('m', model)
+        alike, all_ = others(await market.offers(gift_id, kind, name)), others(await market.offers(gift_id))
+        prices = {'collection': all_[0][0]} if all_ else {}
+        enough = len(alike) > NFT['minSales']
+        if enough:
+            prices = {'backdrop' if kind == 'b' else 'model': alike[0][0], **prices}
+        if not prices:
+            return None
+        by = next(iter(prices))
+        price, last = prices[by], None
+        for s in [slug] + [s for _, s in alike[:4]]:
+            try:
+                got = await market.sold(s)
+            except Exception as e:                         # the history helps, but there is a price without it
+                log.warning('The history of %s: %s', s, getattr(e, 'code', '') or type(e).__name__)
+                continue
+            if got and time.time() - got[0] < NFT['saleDays'] * 86400 and (not last or got[0] > last[0]):
+                last = got
+        if last:
+            prices['last'] = last[1] / usd
+            if prices['last'] < price:
+                by, price = 'last', prices['last']
+        return {'price': price, 'by': by, 'sales': prices, 'review': 'few' if not enough else 'rare' if not all_ or price > 3 * all_[0][0] else ''}
 
     def take(self, want, found, unsold, usd):
         """found: {collection: {'floor': TON, 'm': {name: TON}, 'b': {}, 's': {}}}, unsold: collections nobody sells now"""
@@ -84,7 +175,7 @@ class Looks:
                     ton = f and f[kind].get(plain(name))
                     if ton:
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = round(max(1, ton / f['floor']), 3)
-                    elif old := self.ks.get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment
+                    elif old := (self.ks or self.game.at.get('ks', {})).get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = old
         floors = {}
         for id_, f in found.items():
@@ -211,6 +302,17 @@ class Looks:
             out[x['hash'] + x['address']] = {'at': at / 1000 if at > 1e11 else at, 'ton': (number(d.get('priceNano'), 1e9) or number(d.get('price'))) if fair else 0, 'gift': slug_of(x.get('name')), 'model': has.get('model', ''), 'backdrop': has.get('backdrop', '')}
         return out
 
+    async def value(self, slug, model, backdrop):
+        """One NFT on the market that counts now: worth() or offered(), and the name of the market"""
+        if self.key:
+            try:
+                x = await self.worth(slug, model, backdrop)
+                return x and {**x, 'market': 'Getgems'}
+            except Exception as e:
+                log.warning('Getgems: %s', e if isinstance(e, ValueError) else type(e).__name__)
+        x = await self.offered(slug, model, backdrop)
+        return x and {**x, 'market': 'Telegram Market'}
+
     async def worth(self, slug, model, backdrop):
         """What the last sale says about one NFT, in TON: {price, by, sales: {model, backdrop, collection}, review}. None: no such sale is known.
         The last sale of the same model counts. A Black or Onyx Black backdrop is worth more than the model, so there the last sale with that backdrop counts,
@@ -229,7 +331,7 @@ class Looks:
         if not by:
             return None
         rows, price = kinds[by], last[by]
-        f = self.tons.get(id_) if time.time() - self.at < 3 * EVERY else None
+        f = self.tons.get(id_) if self.source == 'Getgems' and time.time() - self.at < 3 * EVERY else None
         offer = f and f['b' if black else 'm'].get(backdrop if black else model)
         before = sorted(x['ton'] for x in rows[1:6])
         if by != main or len(rows) < NFT['minSales']:
@@ -246,10 +348,10 @@ class Looks:
         if not self.at:
             text = 'first look is running' + (f', {self.trouble}' if self.trouble else '')
         else:
-            text = f"Getgems, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
+            text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
         if not self.key:
-            out['Getgems'] = 'no key: add GETGEMS_KEY. Until then prices stand still and NFTs are not evaluated'
+            out['Getgems'] = 'no key: add GETGEMS_KEY. Until then Telegram Market counts'
         elif self.missing:
             out['Getgems'] = 'not found there: ' + ', '.join(self.missing[:20])
         return out

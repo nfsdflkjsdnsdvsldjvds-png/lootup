@@ -261,7 +261,7 @@ const BACKDROPS = D.gifts.backdrops;
 const ORDINARY = BACKDROPS.length;
 BACKDROPS.push(...D.gifts.black);
 // Promo codes for top-ups: code and bonus in percent. Each works once per player
-// Market server (server/server.py, set its address as giftApi in config.js). Its prices come from Getgems:
+// Market server (server/server.py, set its address as giftApi in config.js). Its prices come from Getgems or Telegram Market:
 //   /?gift=PlushPepe-1 -> model, backdrop and symbol     /prices -> the lowest price of every collection
 // Without it an NFT counts at the lowest price of its collection
 const CFG = window.LOOTUP_CONFIG || {}, link = x => typeof x === 'string' && /^https:\/\/\S+$/.test(x.trim()) ? x.trim() : '';   // config.js next to this page

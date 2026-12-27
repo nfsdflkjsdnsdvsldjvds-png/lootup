@@ -268,7 +268,7 @@ window.LOOTUP_RUN = () => {
     const ORDINARY = BACKDROPS.length;
     BACKDROPS.push(...D.gifts.black);
     // Promo codes for top-ups: code and bonus in percent. Each works once per player
-    // Market server (server/server.py, set its address as giftApi in config.js). Its prices come from Getgems:
+    // Market server (server/server.py, set its address as giftApi in config.js). Its prices come from Getgems or Telegram Market:
     //   /?gift=PlushPepe-1 -> model, backdrop and symbol     /prices -> the lowest price of every collection
     // Without it an NFT counts at the lowest price of its collection
     const CFG = window.LOOTUP_CONFIG || {}, link = x => typeof x === 'string' && /^https:\/\/\S+$/.test(x.trim()) ? x.trim() : '';   // config.js next to this page
@@ -406,7 +406,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '156a58a31c';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'e763558356';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -1410,8 +1410,8 @@ window.LOOTUP_RUN = () => {
   <p class="promo-n" id="giftN" role="status">${gf.note}</p>
   <button class="pill q wide" id="giftPaste" data-a="giftPaste" ${clipShow ? '' : 'hidden'} ${gf.wait ? 'disabled' : ''}>${ico('i-paste')}${t('ngPaste')}</button>
   ${chatLink(GIFT_NAME)}
-  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.sales).map(([n, v]) => row(t('ngBy_' + n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
-  <p class="kept left">${t('ngCut', { p: q.cut })}${q.review ? ' ' + t('ngCheckBy') : ''}</p>` : ''}
+  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.sales).map(([n, v]) => row(t((q.market === 'Getgems' ? 'ngBy_' : 'ngTg_') + n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
+  <p class="kept left">${t(q.market === 'Getgems' ? 'ngCut' : 'ngCutTg', { p: q.cut })}${q.review ? ' ' + t('ngCheckBy') : ''}</p>` : ''}
   <p class="kept left">${t(q ? 'ngFinal' : 'ngHow', { a: esc(GIFT_NAME) })}</p>`;
     }
     const giftMain = () => gf.wait ? { text: t('ngLooking'), off: true } : gf.dep ? gf.dep.st === 'review' ? { text: t('supBtn'), on: openSupport } : { text: t('ngSent'), on: giftSent } : gf.q ? { text: t('ngHand'), on: giftHand } : { text: t('ngChat'), on: () => openGiftChat() };

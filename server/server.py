@@ -1,4 +1,5 @@
-"""LootUp server. The prices come from Getgems (looks.py). Telegram, through the connected account, says what an NFT is and whether it has arrived.
+"""LootUp server. The prices come from Getgems, or from Telegram Market while there is no key for Getgems (looks.py).
+Telegram, through the connected account, says what an NFT is and whether it has arrived.
 
   /?gift=DurovsGlasses-716  model, backdrop and symbol of one NFT
   /prices                   the price of every collection in the game, in Stars
@@ -23,7 +24,7 @@ from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 from telethon.tl import functions as f, types as t
 
-from constants import BOT as BOT_DATA, GIFTS
+from constants import BOT as BOT_DATA, GIFTS, load
 from game import Game, No, Store, Wait
 from support import Later, Refused, Support
 
@@ -43,6 +44,9 @@ TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex('e7bf03a2fa4602a
 # Every collection in the game
 NAMES = tuple(x[0] for x in GIFTS['collections'])
 
+# Their numbers at Telegram, so nothing has to be looked up after a restart
+IDS = {k: int(v) for k, v in load('gift-ids').items()}
+
 
 class Problem(Exception):
     def __init__(self, code, status):
@@ -52,6 +56,9 @@ class Problem(Exception):
 
 def key_of(name):
     return re.sub(r'[^a-z0-9]', '', (name or '').lower())
+
+
+plain = lambda name: (name or '').strip().replace('’', "'").lower()
 
 
 def approval(code):
@@ -106,7 +113,9 @@ class Market:
     def __init__(self, session='', make=None):
         self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=1, raise_last_call_error=True, device_model='LootUp market', app_version='1'))
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
-        self.gifts = Cache(5000)
+        self.gifts, self.sales = Cache(5000), Cache(2000)
+        self.ids, self.parts = dict(IDS), {}      # collection: its number at Telegram; number: {'m': {model: its number}, 'b': {}, 's': {}}
+        self.share, self.ratio = 0, 0.0           # what a seller gets of 1000 nanoTON; Stars for 1 TON, learned from offers that show both prices
         self.pause = 0.0          # Telegram asked to wait until this moment
         self.me = self.bot = 0    # numbers of the connected account and of the bot
 
@@ -194,6 +203,7 @@ class Market:
                     raise
                 continue
             if isinstance(g, t.StarGiftUnique):
+                self.ids[key_of(name)] = g.gift_id
                 return self.gifts.keep(k, g)
         raise Problem('gift not found', 404)
 
@@ -212,6 +222,83 @@ class Market:
             raise Problem('burned', 410)
         part = {type(a): a.name for a in g.attributes}
         return {'gift': g.slug, 'model': part.get(t.StarGiftAttributeModel, ''), 'backdrop': part.get(t.StarGiftAttributeBackdrop, ''), 'symbol': part.get(t.StarGiftAttributePattern, '')}
+
+    # ------------------------------------------------------------ Telegram Market
+    async def kept(self):
+        """The part of a TON price that is left after Telegram's commission. Telegram itself says how much: core.telegram.org/api/config"""
+        if not self.share:
+            r = await self.call(f.help.GetAppConfigRequest(hash=0))
+            n = next((x.value.value for x in r.config.value if x.key == 'ton_stargift_resale_commission_permille' and isinstance(x.value, t.JsonNumber)), 0)
+            self.share = n if 500 <= n <= 1000 else 900
+        return self.share / 1000
+
+    def ton(self, gift):
+        """The price of an offer in TON, as the buyer sees it"""
+        stars = ton = 0
+        for a in gift.resell_amount or []:
+            if isinstance(a, t.StarsTonAmount):
+                ton = a.amount / 1e9
+            elif isinstance(a, t.StarsAmount):
+                stars = a.amount
+        if stars and ton:
+            self.ratio = stars / ton
+        return ton or (stars / self.ratio if self.ratio else 0)
+
+    async def offers(self, gift_id, kind='', name=''):
+        """The cheapest NFTs on sale at this moment, all of a collection or only of one model, backdrop or symbol: [(TON without the commission, slug)]"""
+        make = {'m': t.StarGiftAttributeIdModel, 'b': t.StarGiftAttributeIdBackdrop, 's': t.StarGiftAttributeIdPattern}
+        number = (await self.names(gift_id))[kind].get(plain(name)) if kind else None
+        if kind and number is None:
+            return []
+        # A small question: with fifty offers and all the names at once Telegram failed for half of the collections
+        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=10, sort_by_price=True, attributes=[make[kind](number)] if kind else None))
+        kept = await self.kept()
+        for g in r.gifts:
+            if isinstance(g, t.StarGiftUnique):
+                self.gifts.keep(g.slug.lower(), g)
+        return sorted((p * kept, g.slug.lower()) for g in r.gifts if isinstance(g, t.StarGiftUnique) and (p := self.ton(g)) > 0)
+
+    async def names(self, gift_id):
+        """The models, backdrops and symbols of a collection by name"""
+        if gift_id not in self.parts:
+            r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=1, sort_by_price=True, attributes_hash=0))
+            out = {'m': {}, 'b': {}, 's': {}}
+            for a in r.attributes or []:
+                if isinstance(a, t.StarGiftAttributeModel):
+                    out['m'][plain(a.name)] = a.document.id
+                elif isinstance(a, t.StarGiftAttributeBackdrop):
+                    out['b'][plain(a.name)] = a.backdrop_id
+                elif isinstance(a, t.StarGiftAttributePattern):
+                    out['s'][plain(a.name)] = a.document.id
+            if not out['m']:
+                return out
+            self.parts[gift_id] = out
+        return self.parts[gift_id]
+
+    async def number(self, name):
+        """The number of a collection at Telegram, 0 when nobody knows"""
+        k = key_of(name)
+        for num in (1, 2, 3, 7, 25, 100, 500):            # any NFT of the collection tells it
+            if k in self.ids:
+                break
+            try:
+                await self.unique(f'{name}-{num}')
+            except Problem as e:
+                if e.code not in ('gift not found', 'Telegram busy'):
+                    raise
+        return self.ids.get(k, 0)
+
+    async def sold(self, slug):
+        """The last sale of one NFT: (time, dollars), without the commission. None: never sold, or Telegram doesn't say"""
+        k = slug.lower()
+        if (got := self.sales.fresh(k, 600)) is not None:
+            return got or None
+        g = await self.unique(slug)
+        x = await self.call(f.payments.GetUniqueStarGiftValueInfoRequest(slug=g.slug))
+        # The price comes in the currency of the connected account. The value of the gift is there in this currency and in dollars, that gives the rate
+        rate = 1 if x.currency == 'USD' else g.value_usd_amount / g.value_amount if g.value_usd_amount and g.value_amount and g.value_currency == x.currency else 0
+        ok = x.last_sale_date and x.last_sale_price and rate
+        return self.sales.keep(k, (x.last_sale_date.timestamp(), x.last_sale_price * rate / 100 * (1 if x.last_sale_on_fragment else await self.kept())) if ok else ()) or None
 
 
 def read_page(text):
@@ -347,7 +434,7 @@ def build(market=None, support=None, game=None):
     async def prices(req):
         async def work():
             slow_down(req)
-            return {'market': 'getgems', 'date': game.at['date'], 'ready': bool(game.looks.at), 'stars': game.at['stars'], 'none': game.at['none']}
+            return {'market': game.looks.source or 'data files', 'date': game.at['date'], 'ready': bool(game.looks.at), 'stars': game.at['stars'], 'none': game.at['none']}
         return await guard(work, 0)
 
     def the_code(x):

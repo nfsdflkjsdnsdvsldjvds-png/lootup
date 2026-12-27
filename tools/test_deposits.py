@@ -91,6 +91,7 @@ async def main():
     game.save = nothing
     down, wild, last = [], '', {'ton': 200.0}
     looks = game.looks
+    looks.source = 'Getgems'
     looks.addresses, looks.at, looks.tons = {'plushpepe': 'EQpp'}, time.time(), {'plushpepe': {'floor': 180, 'm': {'frog': 210}, 'b': {}, 's': {}}}
     async def get(url, headers=None, body=None, **p):
         if any(s in url for s in down):
@@ -162,7 +163,7 @@ async def main():
         await d.quote('PlushPepe-7')
         raise SystemExit('a price without Getgems')
     except D.Closed as e:
-        assert str(e) == 'market' and 'Getgems' in d.failed
+        assert str(e) == 'market' and 'The market' in d.failed
     down.clear()
 
     # TON: 1 TON = 0.65 / 0.013 = 50 BRPT
@@ -195,6 +196,21 @@ async def main():
     assert 'Model: 10 000' in sent[-1][1] and '9 000 BRPT' in sent[-1][1], sent[-1]
     for lang in ('en', 'ru'):
         assert all(k in D.TEXT[lang] for k in ('by_model', 'by_backdrop', 'by_collection'))
+    d.quotes.clear()
+
+    # without a key: Telegram Market in TON without the commission
+    key = os.environ.pop('GETGEMS_KEY')
+    async def number(name): return 5
+    async def offers(gift_id, kind='', name=''): return [(150.0, 'plushpepe-7'), (180.0, 'plushpepe-8'), (190.0, 'plushpepe-9'), (200.0, 'plushpepe-10')]
+    async def sold(slug): return None
+    market.number, market.offers, market.sold = number, offers, sold
+    q = await d.quote('PlushPepe-7')
+    assert (q['market'], q['by'], q['low'], q['brpt'], q['review']) == ('Telegram Market', 'model', 9000, 8100, ''), q
+    await d.show(ann, 'PlushPepe-7', x)
+    assert 'without the commission' in sent[-1][1] and '8 100 BRPT' in sent[-1][1]
+    assert all(k in D.TEXT[lang] for lang in ('en', 'ru') for k in ('worthtg', 'by_last'))
+    os.environ['GETGEMS_KEY'] = key
+    del market.number, market.offers, market.sold
     d.quotes.clear()
 
     # an NFT

@@ -11,7 +11,8 @@ Nothing a player says counts as proof, no link, no screenshot. What counts:
        A gift sent to any other admin can't be checked, because this server doesn't see that account.
 Every proof (the hash of a transaction, the number of Telegram's message) is written with the deposit and counts once: the database refuses it a second time.
 
-Price of an NFT: Getgems only, the last finished sale of the same model (of the backdrop when it is Black), asked at that moment, times nft.share. See worth() in looks.py.
+Price of an NFT, asked at that moment, times nft.share: the last finished sale of the same model (of the backdrop when it is Black) on Getgems, or without a key
+the lowest price in TON on Telegram Market without the commission, or less when it was bought for less lately. See worth() and offered() in looks.py.
 Telegram only says what the NFT is and whether it has arrived. With few or old sales, for an expensive NFT and for a price that looks staged an admin has to agree first: /deposits.
 """
 import asyncio, base64, binascii, html, json, logging, os, re, secrets, time
@@ -170,7 +171,7 @@ class Deposits:
         self.failed = f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {who}: {why}"
 
     async def quote(self, slug):
-        """{gift, model, backdrop, sales: {model, backdrop, collection}, by, low, brpt, review}, prices in Stars. Never remembered here: a deposit needs today's price"""
+        """{gift, model, backdrop, market, sales: {model, backdrop, collection, last}, by, low, brpt, review}, prices in Stars. Never remembered here: a deposit needs today's price"""
         rate = await self.coin() / STAR_USD               # Stars for 1 TON
         try:
             p = await self.about(slug)
@@ -181,15 +182,15 @@ class Deposits:
             self.fail('Telegram', code if isinstance(code, str) and code else type(e).__name__)
             raise Closed('market') from None
         try:
-            x = await self.game.looks.worth(p['gift'], p['model'], p['backdrop'])
+            x = await self.game.looks.value(p['gift'], p['model'], p['backdrop'])
         except Exception as e:
-            self.fail('Getgems', str(e)[:80] if isinstance(e, ValueError) else type(e).__name__)
+            self.fail('The market', getattr(e, 'code', '') if isinstance(getattr(e, 'code', ''), str) and getattr(e, 'code', '') else str(e)[:80] if isinstance(e, ValueError) else type(e).__name__)
             raise Closed('market') from None
         low = int(x['price'] * rate) if x else 0
         brpt = int(low * NFT['share'] * STAR_RATE)
         if brpt < 1:
             raise Closed('noprice')
-        return {'gift': p['gift'], 'model': p['model'], 'backdrop': p['backdrop'], 'sales': {k: int(v * rate) for k, v in x['sales'].items()}, 'by': x['by'], 'low': low, 'brpt': brpt,
+        return {'gift': p['gift'], 'model': p['model'], 'backdrop': p['backdrop'], 'market': x['market'], 'sales': {k: int(v * rate) for k, v in x['sales'].items()}, 'by': x['by'], 'low': low, 'brpt': brpt,
                 'review': x['review'] or ('big' if low > NFT['reviewOver'] else '')}
 
     # ------------------------------------------------------------ what players write
@@ -252,7 +253,7 @@ class Deposits:
             await self.support.attempt('sendChatAction', chat_id=user['id'], action='typing')
             d = await self.quote(slug)
             rows = '\n'.join(f"{x['by_' + k]}: {num(v)} ★" for k, v in d['sales'].items())
-            out = x['worth'].format(g=d['gift'], m=d['model'] or '?', b=d['backdrop'] or '?', rows=rows, by=x['by_' + d['by']].lower(), low=num(d['low']), cut=round(100 - NFT['share'] * 100), n=num(d['brpt']))
+            out = x['worth' if d['market'] == 'Getgems' else 'worthtg'].format(g=d['gift'], m=d['model'] or '?', b=d['backdrop'] or '?', rows=rows, by=x['by_' + d['by']].lower(), low=num(d['low']), cut=round(100 - NFT['share'] * 100), n=num(d['brpt']))
             if NFT['on']:
                 self.keep(user['id'], d)
             out += '\n\n' + (x['nonft'] if not NFT['on'] else x['review'] if d['review'] else x['offer'])

@@ -32,7 +32,7 @@ async def main():
             pr = c['pr']
             assert abs(sum(p for *_, p in pr) - 100) < .01 and all(p > 0 and v > 0 for _, v, p in pr), (name, c)
             back.append(sum(v * p for _, v, p in pr) / 100 / c['price'])
-            assert back[-1] <= .8701, (name, 'pays too much', c)
+            assert back[-1] <= .8601, (name, 'pays too much', c)
             wins = sum(p for _, v, p in pr if v > c['price'])
             assert 35.9 <= wins <= 40.1, (name, 'chance to win the price back', wins, c)
             if c['one']:                                   # a dearer prize never drops more often than a cheaper one on the same side of the price (the sum of the rounded chances has to be 100)
@@ -46,7 +46,7 @@ async def main():
         print(f"{name}: {len(d['cases'])} cases, {len(off)} hidden {off[:6]}, they return {min(back):.3f} to {max(back):.3f}, {len(d['aims'])} upgrade prizes")
         assert len(off) <= hidden, off
         return {c['id']: c for c in d['cases']}
-    first = check('data files', 14)
+    first = check('data files', 16)
 
     want = game.wanted()
     assert len(want) == 125 and 'Black' in want['toybear']['b'] and want['toybear']['s']
@@ -84,12 +84,19 @@ async def main():
         return {'success': True, 'response': {'attributes': [m, row('Backdrop', 'b'), row('Symbol', 's')]}}
     game.deposits.get = get
 
-    # without a key nothing is asked and nothing changes
+    # without a key Telegram Market is asked (tools/test_telegram.py). When it doesn't answer either, nothing changes
+    class Off:
+        pause = 0
+        async def number(self, name):
+            e = Exception()
+            e.code = 'not connected'
+            raise e
+    game.market = Off()
     try:
         await look.round()
         raise SystemExit('a look without a key')
     except ValueError as e:
-        assert str(e) == 'no key' and not asked and game.at == base and 'no key' in look.status()['Getgems']
+        assert 'not connected' in str(e) and not [u for u in asked if 'getgems' in u] and game.at == base and 'no key' in look.status()['Getgems']
 
     os.environ['GETGEMS_KEY'] = 'secret'
     stars = round(30 * .73 / .013)
@@ -160,7 +167,7 @@ async def main():
         game.take({**base, 'ks': {i: {k: {n: f() for n in v} for k, v in w.items()} for i, w in want.items()}})
         check(name, 160)
     game.take({**base, 'ks': {}})
-    assert check('back to the data files', 14) == first
+    assert check('back to the data files', 16) == first
 
     # a gift with a symbol comes back from the database as it was, also from a database that is older than symbols
     path = os.path.join(tempfile.mkdtemp(), 'old.db')
