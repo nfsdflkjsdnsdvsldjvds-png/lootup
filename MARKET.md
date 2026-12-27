@@ -90,7 +90,9 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 
 ## Deposits in TON and NFTs
 
-Players write to the bot: `/price` or the link of an NFT shows its lowest prices and what it is worth in BRPT, `/deposit` starts a deposit. `/price` always works. Deposits are off until you change `deposits` in `assets/data/bot.json`:
+In the Mini App the top-up page has two tabs, Stars and NFT gift. The second one shows the price of a pasted link, notes the deposit and opens the chat with the account in `giftLink` (`config.js`). Gifts sent without this step are credited by hand.
+
+Players can also write to the bot: `/price` or the link of an NFT shows its lowest prices and what it is worth in BRPT, `/deposit` starts a deposit. `/price` always works. Deposits are off until you change `deposits` in `assets/data/bot.json`:
 
 | Key | Meaning |
 | --- | --- |

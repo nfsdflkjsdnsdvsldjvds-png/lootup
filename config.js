@@ -14,6 +14,9 @@ window.LOOTUP_CONFIG = {
   // Where the Support button goes. This link opens the chat with the bot, support answers there (how it works: MARKET.md)
   supportLink: 'https://t.me/LootUpGame?start=support',
 
+  // Where players send NFT gifts for a top-up. It must be the account connected on /setup of the market server (assets/data/bot.json, deposits.nft.account)
+  giftLink: 'https://t.me/LootUpAdmin',
+
   // Channel with top drops, for example 'https://t.me/your_channel'
   channelLink: '',
 

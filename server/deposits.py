@@ -261,9 +261,7 @@ class Deposits:
             rows = '\n'.join(f'{n}: {num(v)} ★' for n, v in d['markets'].items())
             out = x['worth'].format(g=d['gift'], m=d['model'] or '?', b=d['backdrop'] or '?', rows=rows, low=num(d['low']), cut=round(100 - NFT['share'] * 100), n=num(d['brpt']))
             if NFT['on']:
-                self.quotes[user['id'], key_of(slug)] = (time.monotonic(), d)
-                while len(self.quotes) > 500:
-                    self.quotes.popitem(last=False)
+                self.keep(user['id'], d)
             out += '\n\n' + (x['nonft'] if not NFT['on'] else x['review'] if d['review'] else x['offer'])
             await self.support.say(user['id'], out, [[{'text': x['send'], 'callback_data': f'dn:{d["gift"]}'}]] if NFT['on'] else None)
         await self.guard(user['id'], x, work())
@@ -322,7 +320,45 @@ class Deposits:
             nft = 'the connected account doesn’t answer'
         return {'TON deposits': 'ready' if WALLET else 'off', 'NFT deposits': nft}
 
+    async def page(self, uid, act, body, user):
+        """The tab "NFT gift" of the top-up in the Mini App: the price, the start of a deposit, and whether the gift has arrived"""
+        from game import No
+        if act != 'arrived' and self.support.busy(user['id']):
+            raise No('too many')
+        try:
+            if act == 'arrived':
+                d = await self.look(str(body.get('id') or ''), uid)
+                now = await self.game.run(uid, 'state', {})
+                return {'res': {'st': d['status'], 'n': d['brpt']}, 'view': now['view'], 'hist': now['hist']}
+            slug = str(body.get('gift') or '')
+            if not re.fullmatch(SLUG, slug):
+                raise No('nogift')
+            if act == 'quote':
+                q = await self.quote(slug)
+                self.keep(user['id'], q)
+                return {'res': {**q, 'cut': round(100 - NFT['share'] * 100)}}
+            d, q, to = await self.begin_nft(user, slug)
+            return {'res': {'id': d['id'], 'gift': q['gift'], 'to': to, 'n': d['brpt'], 'minutes': NFT['minutes'], 'st': 'new'}}
+        except Closed as e:
+            raise No(str(e)) from None
+        except No:
+            raise
+        except Exception as e:
+            log.error('A gift from the page: %s', type(e).__name__)
+            raise No('trouble') from None
+
+    def keep(self, who, q):
+        self.quotes[who, key_of(q['gift'])] = (time.monotonic(), q)
+        while len(self.quotes) > 500:
+            self.quotes.popitem(last=False)
+
     async def ask_nft(self, user, slug, x):
+        d, q, to = await self.begin_nft(user, slug)
+        await self.support.say(user['id'], x['paynft'].format(g=q['gift'], to=to, n=num(q['brpt']), m=NFT['minutes']) + ('\n\n' + x['review'] if q['review'] else ''),
+                               [[{'text': q['gift'], 'url': f"https://t.me/nft/{q['gift']}"}], [{'text': x['check'], 'callback_data': 'dc:' + d['id']}]])
+
+    async def begin_nft(self, user, slug):
+        """From now on this gift from this player is expected"""
         if not NFT['on']:
             raise Closed('nonft')
         uid, now = await self.player(user)
@@ -339,17 +375,21 @@ class Deposits:
             await self.game.note({**old, 'status': 'old'})      # the new price replaces the one from before
         d = {'id': new_id(), 'player_id': uid, 'kind': 'nft', 'asset': gift.slug.lower(), 'amount': 0, 'brpt': q['brpt'], 'rate': 0, 'status': 'new', 'created_at': now, 'details': json.dumps(q, ensure_ascii=False)}
         await self.game.note(d)
-        await self.support.say(int(uid), x['paynft'].format(g=gift.slug, to=to, n=num(q['brpt']), m=NFT['minutes']) + ('\n\n' + x['review'] if q['review'] else ''),
-                               [[{'text': gift.slug, 'url': f'https://t.me/nft/{gift.slug}'}], [{'text': x['check'], 'callback_data': 'dc:' + d['id']}]])
         self.wake.set()
+        return d, {**q, 'gift': gift.slug}, to
 
-    async def again(self, user, id_, x):
-        d = next(iter(await self.game.use(self.game.db.deposits, 'id = ? AND player_id = ?', id_, str(user['id']))), None)
+    async def look(self, id_, uid):
+        """The deposit, after looking whether something has come for it"""
+        d = next(iter(await self.game.use(self.game.db.deposits, 'id = ? AND player_id = ?', id_, uid)), None)
         if not d:
             raise Closed('trouble')
         if d['status'] == 'new':
             await (self.look_ton() if d['kind'] == 'ton' else self.look_nft([d]))
             d = (await self.game.use(self.game.db.deposits, 'id = ?', id_))[0]
+        return d
+
+    async def again(self, user, id_, x):
+        d = await self.look(id_, str(user['id']))
         if d['status'] != 'paid':                         # a credited one has got its own message
             raise Closed({'new': 'notyet', 'review': 'waits'}.get(d['status'], 'over'))
 
