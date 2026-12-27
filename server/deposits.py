@@ -37,6 +37,7 @@ FRAGMENT = 'https://fragment.com/stars/buy'
 PACK = re.compile(r'name="stars" value="(\d+)"(?:(?!name="stars").)*?icon-ton">([\d,]+)(?:<span class="mini-frac">(\.\d+))?', re.S)
 LINK = re.compile(r'(?:https?://)?(?:t\.me|telegram\.me)/nft/(' + SLUG + r')/?(?:\?\S*)?', re.I)
 WEEK = 7 * 86400
+PEEK = 3
 key_of = lambda name: re.sub(r'[^a-z0-9]', '', (name or '').lower())
 num = lambda n: f'{int(n):,}'.replace(',', ' ')
 ton = lambda nano: f'{Decimal(nano) / NANO:.9f}'.rstrip('0').rstrip('.')
@@ -81,6 +82,7 @@ class Deposits:
         self.web, self.wake, self.job, self.jobs = None, asyncio.Event(), None, set()
         self.quotes = OrderedDict()                       # (player, slug): (time, quote)
         self.usd, self.priced, self.pause, self.sources = 0.0, -1e9, -1e9, ''
+        self.peeked = -1e9
         self.fragment, self.fragged = 0.0, -1e9           # Stars for 1 Gram on Fragment, and when it was asked last
         self.failed = ''                                  # why the last evaluation failed, for /bot
         self.scanned, self.lost = 0, OrderedDict()        # when the wallet was read last; transactions without a known comment
@@ -375,7 +377,7 @@ class Deposits:
                 if code and code in (self.game.players[uid]['s'] or {}).get('promos', []):
                     raise No('used code')
                 d, url = await self.begin_ton(user, str(body.get('amt') or ''), code)
-                return {'res': {'id': d['id'], 'to': TON['wallet'], 'amt': ton(d['amount']), 'url': url, 'n': d['brpt'] + (d['brpt'] * SETTINGS['topUp']['promoBonus'] // 100 if code else 0), 'minutes': TON['minutes'], 'st': 'new'}}
+                return {'res': {'id': d['id'], 'to': TON['wallet'], 'amt': ton(d['amount']), 'nano': str(d['amount']), 'url': url, 'n': d['brpt'] + (d['brpt'] * SETTINGS['topUp']['promoBonus'] // 100 if code else 0), 'minutes': TON['minutes'], 'st': 'new'}}
             slug = str(body.get('gift') or '')
             if not re.fullmatch(SLUG, slug):
                 raise No('nogift')
@@ -430,7 +432,11 @@ class Deposits:
         if not d:
             raise Closed('trouble')
         if d['status'] == 'new':
-            await (self.look_ton() if d['kind'] == 'ton' else self.look_nft([d]))
+            if d['kind'] == 'nft':
+                await self.look_nft([d])
+            elif time.monotonic() - self.peeked >= PEEK:  # pages ask every few seconds, one look at the wallet answers them all
+                self.peeked = time.monotonic()
+                await self.look_ton()
             d = (await self.game.use(self.game.db.deposits, 'id = ?', id_))[0]
         return d
 

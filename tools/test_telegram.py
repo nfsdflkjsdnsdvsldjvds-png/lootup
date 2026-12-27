@@ -112,7 +112,7 @@ async def main():
     assert 'Telegram Market' in look.status()['hourly prices']
     # Telegram asks to wait in the middle: the look goes on afterwards, and a look nobody sells keeps its last price
     m = want['toybear']['m'][1]
-    look.ks, look.looked, game.at = {}, {}, {**game.at, 'ks': {'toybear': {'m': {m: 7.5}}}}
+    look.ks, look.looked, game.at = {}, {}, {**game.at, 'looked': {}, 'ks': {'toybear': {'m': {m: 7.5}}}}
     answer, once = market.call, []
     async def tired(r):
         if len(asked) == 200 and not once:
@@ -125,16 +125,29 @@ async def main():
     assert await look.round() and once and 'asked to wait' in look.trouble and look.ks['toybear']['m'][m] == 7.5
     assert len(look.looked) == len(want) and not look.unread and market.rest > .0001, (len(look.looked), look.unread)
     market.call = answer
+    # after a restart only the collections that nobody has read lately are asked for
+    look.looked = {}
+    late = list(want)[:3]
+    game.at = {**game.at, 'looked': {i: int(time.time()) - (4000 if i in late else 60) for i in want}}
+    done, real_lows = set(), market.lows
+    async def noted(gift_id, kind, names): done.add(tuple(names)); return {}
+    market.lows = noted
+    await look.round()
+    assert done == {tuple(names) for i in late for names in want[i].values() if names} and game.at['looked'][late[0]] > time.time() - 60, done
+    market.lows = real_lows
+
     # a price far above the data files: one offer is not enough, two that are close are
     js = lambda: game.js.eval(f"times('toybear', {S.json.dumps(m)}, 2)")
     async def lows(gift_id, kind, names): return {S.plain(n): 3600.0 for n in names if n == m}
     async def two(gift_id, kind='', name=''): return [(36.0, 'a-1')] if not kind else [(3600.0, 'a-1'), (3600.0 * two.next, 'a-2')]
     real_offers, market.offers, market.lows = market.offers, two, lows
     for two.next, want_k in ((9, 2), (1.2, 100)):
+        look.looked = {}; game.at = {**game.at, 'looked': {}}
         await look.round()
         assert js() == want_k, (two.next, js())
     async def cheap(gift_id, kind, names): return {S.plain(n): 36.0 for n in names if n == m}
     market.lows = cheap
+    look.looked = {}; game.at = {**game.at, 'looked': {}}
     await look.round()
     assert js() == 1, 'a low price counts as it is'
     market.offers = real_offers

@@ -309,6 +309,8 @@ class Game:
 
     def renew(self, at):
         at['ks'] = self.looks.ks or self.at.get('ks', {})
+        if self.looks.looked:
+            at['looked'] = dict(self.looks.looked)         # so that the look goes on after a restart
         if at != self.at:
             self.take(at)
             self.touch()

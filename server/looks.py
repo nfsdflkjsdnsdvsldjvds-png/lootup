@@ -112,6 +112,8 @@ class Looks:
         """First the collections, that takes a few minutes. Then the models, backdrops and symbols of the cases, all of one collection and kind in one question.
         What is found counts bit by bit"""
         market, found, unsold, numbers, self.unread = self.game.market, {}, [], {}, {}
+        self.looked = {**self.game.at.get('looked', {}), **self.looked}      # a restart doesn't begin from nothing
+        self.sure = self.sure or {i: set(k['ok']) for i, k in self.game.at.get('ks', {}).items() if k.get('ok')}
         names, usd = {key_of(x[0]): x[0] for x in GIFTS['collections']}, await self.game.deposits.coin()
         await self.patient(market.kept)
         for id_ in want:
@@ -130,7 +132,7 @@ class Looks:
             await asyncio.sleep(market.rest / 3 * self.pace)
         self.missing = []
         self.use('Telegram Market', want, found, unsold, usd)
-        ids = sorted(found, key=lambda i: self.looked.get(i, 0) + random.random())      # the server may fall asleep before the end, so the ones that wait longest come first
+        ids = sorted((i for i in found if time.time() - self.looked.get(i, 0) > EVERY - 600), key=lambda i: self.looked.get(i, 0) + random.random())      # the server may fall asleep before the end, so the ones that wait longest come first
         for n, id_ in enumerate(ids, 1):
             try:
                 for kind, list_ in want[id_].items():
