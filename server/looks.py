@@ -39,6 +39,7 @@ class Looks:
         self.game, self.job, self.pace = game, None, 1.0
         self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble, self.source, self.unread = 0, {}, {}, {}, [], '', '', {}
         self.addresses, self.missing, self.odd = {}, [], {}
+        self.looked = {}                                   # collection: when its looks were read from Telegram Market
         self.asked, self.sold, self.locks = deque(), {}, defaultdict(asyncio.Lock)
 
     @property
@@ -85,51 +86,61 @@ class Looks:
         self.game.fresh_looks()
 
     # ------------------------------------------------------------ Telegram Market
+    async def patient(self, ask):
+        """A question of the hourly look. When Telegram asks to wait, it waits and goes on more slowly"""
+        market = self.game.market
+        for turn in range(6):
+            try:
+                return await ask()
+            except Exception as e:
+                code = getattr(e, 'code', '')
+                if code == 'not connected':
+                    raise ValueError('Telegram Market: not connected') from None
+                if turn == 5 or code not in ('busy', 'Telegram busy', 'Telegram did not answer'):
+                    raise
+                if code == 'busy':
+                    wait = max(0, market.pause - time.monotonic())
+                    self.trouble = f'Telegram asked to wait {round(wait)} s at {datetime.now(timezone.utc):%H:%M}'
+                    market.rest = min(12, market.rest * 1.5)
+                    await asyncio.sleep((wait + 3) * self.pace)
+                else:
+                    await asyncio.sleep(3 * self.pace)
+
     async def telegram(self, want):
-        """First the collections, that takes a minute or two. Then every model, backdrop and symbol of the cases, slowly, because Telegram counts questions:
-        this takes most of the hour, and what is found counts bit by bit. When Telegram asks to wait, the rest has to wait for the next round"""
+        """First the collections, that takes a few minutes. Then the models, backdrops and symbols of the cases, all of one collection and kind in one question.
+        What is found counts bit by bit"""
         market, found, unsold, numbers, self.unread = self.game.market, {}, [], {}, {}
         names, usd = {key_of(x[0]): x[0] for x in GIFTS['collections']}, await self.game.deposits.coin()
         for id_ in want:
-            for turn in range(2):
-                try:
-                    numbers[id_] = await market.number(slug_of(names[id_]))
-                    if numbers[id_]:
-                        got = await market.offers(numbers[id_])
-                        if got:
-                            found[id_] = {'floor': got[0][0], 'm': {}, 'b': {}, 's': {}}
-                        else:
-                            unsold.append(id_)
-                    break
-                except Exception as e:
-                    code = getattr(e, 'code', '')
-                    if code == 'not connected':
-                        raise ValueError('Telegram Market: not connected') from None
-                    if code == 'busy':
-                        await asyncio.sleep(max(1, min(120, market.pause - time.monotonic() + 1)) * self.pace)
-                    elif turn:
-                        self.unread[id_] = code or type(e).__name__
-                        log.warning('Telegram Market, %s: %s', id_, code or type(e).__name__)
-            await asyncio.sleep(.4 * self.pace)
+            try:
+                numbers[id_] = await self.patient(lambda: market.number(slug_of(names[id_])))
+                got = await self.patient(lambda: market.offers(numbers[id_])) if numbers[id_] else None
+                if got:
+                    found[id_] = {'floor': got[0][0], 'm': {}, 'b': {}, 's': {}}
+                elif got is not None:
+                    unsold.append(id_)
+            except ValueError:
+                raise
+            except Exception as e:
+                self.unread[id_] = getattr(e, 'code', '') or type(e).__name__
+                log.warning('Telegram Market, %s: %s', id_, self.unread[id_])
+            await asyncio.sleep(market.rest / 3 * self.pace)
         self.missing = []
         self.use('Telegram Market', want, found, unsold, usd)
-        ids = list(found)
-        random.shuffle(ids)                                # the server may fall asleep before the end, so every round begins elsewhere
+        ids = sorted(found, key=lambda i: self.looked.get(i, 0) + random.random())      # the server may fall asleep before the end, so the ones that wait longest come first
         for n, id_ in enumerate(ids, 1):
-            for kind, list_ in want[id_].items():
-                for name in list_:
-                    try:
-                        got = await market.offers(numbers[id_], kind, name)
-                        if got:
-                            found[id_][kind][plain(name)] = got[0][0]
-                    except Exception as e:
-                        code = getattr(e, 'code', '') or type(e).__name__
-                        if code in ('busy', 'not connected'):
-                            self.trouble = f'Telegram Market: {code}'
-                            self.use('Telegram Market', want, found, unsold, usd)
-                            return
-                    await asyncio.sleep(1.8 * self.pace)
-            if n % 25 == 0 or n == len(ids):
+            try:
+                for kind, list_ in want[id_].items():
+                    if list_:
+                        found[id_][kind] = await self.patient(lambda: market.lows(numbers[id_], kind, list_))
+                        await asyncio.sleep(market.rest * self.pace)
+                self.looked[id_] = int(time.time())
+            except ValueError:
+                raise
+            except Exception as e:
+                self.unread[id_] = getattr(e, 'code', '') or type(e).__name__
+                log.warning('Telegram Market, looks of %s: %s', id_, self.unread[id_])
+            if n % 10 == 0 or n == len(ids):
                 self.use('Telegram Market', want, found, unsold, usd)
 
     async def offered(self, slug, model, backdrop):
@@ -351,6 +362,8 @@ class Looks:
         else:
             text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
+        if self.source == 'Telegram Market':
+            out['looks read'] = f"{len(self.looked)} collections of {sum(1 for w in self.game.wanted().values() if any(w.values()))}, a question every {self.game.market.rest:.1f} s"
         if self.unread:
             out['no price'] = '; '.join(f'{k}: {v}' for k, v in list(self.unread.items())[:8])
         if self.unsold:

@@ -23,12 +23,12 @@ async def main():
     game = Game(market, 'x' * 16, lambda c: '', db=Db(':memory:'))
     game.touch = lambda: None
     look, want = game.looks, game.wanted()
-    look.pace = 0
+    look.pace = market.rest = 0
     async def coin():
         return .65                                         # 1 TON = 50 Stars
     game.deposits.coin = coin
     models, backs = [t.StarGiftAttributeModel(name=n, document=N(id=i), rarity=None) for i, n in enumerate(('Frog', 'Cat’s Eye', 'Other'), 1)], [t.StarGiftAttributeBackdrop(name=n, backdrop_id=i, center_color=0, edge_color=0, pattern_color=0, text_color=0, rarity=None) for i, n in enumerate(('Blue', 'Black'), 1)]
-    offers, sales, asked, state = {}, {}, [], {'permille': 900, 'busy': None}
+    group, offers, sales, asked, state = [], {}, {}, [], {'permille': 900, 'busy': None}
     amounts = lambda ton: [t.StarsAmount(int(ton * 80), 0), t.StarsTonAmount(int(ton * 1e9))]
     def gift(num, ton=0):
         return t.StarGiftUnique(id=num, gift_id=BEAR, title='Toy Bear', slug=f'ToyBear-{num}', num=num, attributes=[models[0], backs[0]], availability_issued=1, availability_total=1, resell_amount=amounts(ton) if ton else None, value_amount=4000, value_currency='UAH', value_usd_amount=100)
@@ -46,6 +46,10 @@ async def main():
             return N(currency=currency, last_sale_price=cents, last_sale_date=datetime.fromtimestamp(time.time() - days * 86400, timezone.utc) if cents else None, last_sale_on_fragment=False)
         if r.attributes_hash == 0:
             return N(gifts=[], attributes=models + backs)
+        if r.attributes and len(r.attributes) > 1:         # many at once: the cheapest offers of any of them
+            group.append(len(r.attributes))
+            rows = sorted((ton, m) for a in r.attributes for num, ton in offers.get(('Model', a.document_id), []) for m in [a.document_id])
+            return N(gifts=[t.StarGiftUnique(id=1, gift_id=BEAR, title='Toy Bear', slug=f'ToyBear-{n}', num=1, attributes=[models[m - 1]], availability_issued=1, availability_total=1, resell_amount=amounts(ton)) for n, (ton, m) in enumerate(rows[:r.limit])], count=len(rows), next_offset=None)
         k = (type(r.attributes[0]).__name__[19:], getattr(r.attributes[0], 'document_id', getattr(r.attributes[0], 'backdrop_id', 0))) if r.attributes else ''
         rows, n = offers.get(k, offers['']), int(r.offset or 0)
         return N(gifts=[gift(num, ton) for num, ton in rows[n:n + r.limit]], count=len(rows), next_offset=str(n + r.limit) if len(rows) > n + r.limit else None)
@@ -86,6 +90,11 @@ async def main():
     except S.Problem as e:
         assert 'no price: 1 offers' in e.code
 
+    # many models in one question: the cheap one fills the first answer, the next question is about the others
+    offers.clear(); offers.update({'': [(50, 40)], ('Model', 1): [(i, 50) for i in range(40)], ('Model', 2): [(20, 500)], ('Model', 3): []})
+    asked.clear()
+    assert await market.lows(BEAR, 'm', ['Frog', "Cat's Eye", 'Other', 'Unknown']) == {'frog': 45.0, "cat's eye": 450.0} and len(asked) == 3 and group == [3, 2], (asked, group)
+
     # the hourly look
     offers.clear(); offers[''] = [(50, 40)]
     market.ids = {i: BEAR for i in want}
@@ -94,12 +103,21 @@ async def main():
     assert await look.round() and look.source == 'Telegram Market' and look.at
     assert set(game.at['stars'].values()) == {1800} and game.at['none'] == [], '40 TON without 10% = 36 TON = 1 800 Stars'
     assert 'Telegram Market' in look.status()['hourly prices']
-    # Telegram asks to wait in the middle: what is there counts, old looks stay
+    # Telegram asks to wait in the middle: the look goes on afterwards, and a look nobody sells keeps its last price
     m = want['toybear']['m'][1]
-    look.ks, game.at = {}, {**game.at, 'ks': {'toybear': {'m': {m: 7.5}}}}
-    asked.clear(); state['busy'] = 200
-    assert await look.round() and 'busy' in look.trouble and look.ks['toybear']['m'][m] == 7.5 and len(asked) == 201
-    state['busy'] = None
+    look.ks, look.looked, game.at = {}, {}, {**game.at, 'ks': {'toybear': {'m': {m: 7.5}}}}
+    answer, once = market.call, []
+    async def tired(r):
+        if len(asked) == 200 and not once:
+            once.append(1)
+            raise S.Problem('busy', 503)
+        return await answer(r)
+    asked.clear(); market.call, market.rest = tired, 2.0
+    market.lows = lambda gift_id, kind, names, real=market.lows: real(gift_id, kind, names)
+    look.pace, market.rest = 0, 0.0001
+    assert await look.round() and once and 'asked to wait' in look.trouble and look.ks['toybear']['m'][m] == 7.5
+    assert len(look.looked) == len(want) and not look.unread and market.rest > .0001, (len(look.looked), look.unread)
+    market.call = answer
     # nobody sells: no prize
     offers[''] = []
     real = market.offers

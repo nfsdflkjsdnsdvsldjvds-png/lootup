@@ -116,7 +116,7 @@ Getgems counts first. It needs a key: open https://getgems.io/public-api, sign i
 
 - The price in TON counts, not the one in Stars. Telegram's commission is taken off, how much it is says Telegram itself (`ton_stargift_resale_commission_permille`). TON are turned into Stars at today's rate and `prices.starUsd`.
 - For an NFT somebody wants to hand over: the lowest offer of the same model (of the backdrop when it is Black or Onyx Black), minus 10%. Then the history: when this NFT or one of the four cheapest of its kind was bought for less in the last `saleDays` days, that price counts. A purchase never raises the price, because it can be staged. With `minSales` other offers or fewer the lowest price of the collection counts and an admin has to agree.
-- For the cases: the collections every hour, then the models, backdrops and symbols one by one. That takes most of an hour, because Telegram limits questions.
+- For the cases: the collections every hour, then their models, backdrops and symbols, all of one collection and kind in one question. When Telegram asks to wait, the look goes on afterwards, more slowly. `/prices?looks` shows every price, `/bot` how far the look is.
 
 **With Getgems:**
 
