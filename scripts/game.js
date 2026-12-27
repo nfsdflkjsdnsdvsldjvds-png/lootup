@@ -1018,7 +1018,7 @@ window.LOOTUP_RUN = () => {
       <div class="promo" style="background:var(--bg)"><input id="client" class="plainc" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="32" value="${esc(S.fair.client)}" aria-label="${t('pClient')}"><button data-a="client">${t('saveB')}</button></div><p class="kept">${t('fClient')}</p></section>
     <button class="pill q" style="width:100%;margin-top:14px" data-a="page" data-v="history">${t('fHist')}</button>`;
             const who = [BOT_NAME && `${t('docBot')}: ${esc(BOT_NAME)}`, OWNER && `${t('docOwner')}: ${esc(OWNER)}`, SUPPORT && `${t('support')}: ${SUPPORT}`].filter(Boolean).join('<br>');
-            return head + `<div class="faq doc">${list.map(([h, a], i) => `<details><summary>${i + 1}. ${h}${ico('i-chev')}</summary>${a.map((x, k) => `<p ${/^(Внимание|Attention)!/.test(x) ? 'class="warn"' : ''}>${i + 1}.${k + 1}. ${x}</p>`).join('')}</details>`).join('')}</div>
+            return head + `<div class="faq doc">${list.map(([h, a], i) => `<details><summary>${i + 1}. ${h}${ico('i-chev')}</summary>${a.map((x, k) => x === null ? '' : `<p ${/^(Внимание|Attention)!/.test(x) ? 'class="warn"' : ''}>${i + 1}.${k + 1}. ${x}</p>`).join('')}</details>`).join('')}</div>
     ${who ? `<p class="daily">${who}</p>` : ''}<button class="pill q" style="width:100%;margin-top:14px" data-a="page" data-v="support">${t('supBtn')}</button>`;
         },
 

@@ -3,16 +3,16 @@
   "faq": {
     "en": [
       [
-        "Is LootUp a casino?",
-        "No. There are no cash prizes, and nothing here can be exchanged for money. It is a place to work with your NFT items. What comes out of a case or an upgrade depends on chance, and you see every chance in advance."
+        "What is LootUp?",
+        "A game for entertainment, not a way to earn. What comes out of a case or an upgrade depends on chance, every game has a built-in advantage for the service, and a stake can be lost in full. Play only with what you are prepared to lose."
       ],
       [
         "Can I get a real NFT?",
-        "No. Items in LootUp are virtual and are not real Telegram gifts. Withdraw freezes an item, and after an admin confirms, it disappears from your profile."
+        "Not at the moment. An item is a record inside LootUp, not a Telegram gift. Section 9 of the Terms describes withdrawal options, but none of them is available yet: Withdraw freezes an item, and after an admin confirms, it disappears from your profile and nothing is sent to you."
       ],
       [
         "What happens if an upgrade fails?",
-        "The items and BRPT you put in are used up and don’t come back. You are not charged anything for it, and they have no money value."
+        "The items and BRPT you put in are used up and don’t come back. The service does not compensate losses."
       ],
       [
         "Where do the prices come from?",
@@ -22,16 +22,16 @@
     ],
     "ru": [
       [
-        "LootUp это казино?",
-        "Нет. Денежных призов нет, и ничего отсюда нельзя обменять на деньги. Здесь можно работать со своими NFT-предметами. Что выпадет в кейсе или апгрейде, зависит от случая, и все шансы видны заранее."
+        "Что такое LootUp?",
+        "Игра для развлечения, а не способ заработка. Что выпадет в кейсе или апгрейде, зависит от случая, в каждую игру заложено преимущество сервиса, и ставку можно проиграть полностью. Играйте только на то, что готовы потерять."
       ],
       [
         "Можно получить настоящий NFT?",
-        "Нет. Предметы в LootUp виртуальные, это не настоящие подарки Telegram. «Вывод» замораживает предмет, а когда админ подтвердит, он исчезает из профиля."
+        "Сейчас нет. Предмет это запись внутри LootUp, а не подарок Telegram. В разделе 9 Условий описаны варианты вывода, но ни один пока не доступен: «Вывод» замораживает предмет, а когда админ подтвердит, он исчезает из профиля, и вам ничего не отправляется."
       ],
       [
         "Что будет, если апгрейд не удался?",
-        "Вложенные предметы и BRPT израсходованы и не возвращаются. Деньги за это не списываются, и денежной ценности у них нет."
+        "Вложенные предметы и BRPT израсходованы и не возвращаются. Сервис не компенсирует проигрыши."
       ],
       [
         "Откуда берутся цены?",
@@ -44,151 +44,225 @@
     "en": {
       "agree": [
         [
-          "What LootUp is",
+          "General provisions",
           [
-            "LootUp is an extra service for our main game. In the main game you earn BRPT, the currency of both. Here you use them to work with the NFT items in your profile: upgrade them, sell them for BRPT, buy others, open cases and build your own.",
-            "LootUp and the main game share one database. You have one account and one BRPT balance for both.",
-            "By opening the app, you accept this agreement and the privacy policy. If you don’t agree, don’t use the app.",
-            "Telegram doesn’t own LootUp, doesn’t review it and isn’t responsible for it."
+            "LootUp is an entertainment gaming service in Telegram: the bot @LootUpBot, the mini app opened from the bot, the website lootup.io, the news channel @lootup and the support chat @lootupsupport. The Service includes games, partner tasks, bonuses, a gift inventory, top-ups and withdrawals.",
+            "Starting to use the Service — launching the bot, opening the mini app or signing in on the website lootup.io — means that you fully accept these Terms and the related documents listed in section 16. If you do not agree, do not use the Service.",
+            "In some places the Service asks you to confirm your consent with a button (for example, before your first partner task). Such a confirmation supplements these Terms and does not cancel clause 1.2.",
+            "By starting to use the Service, you confirm that you are at least 18 years old (or older, if the law of your country requires a higher age), and you are responsible for the accuracy of this confirmation. If it turns out that you do not, the Service may close the account; in that case your own unused top-ups are considered under clause 8.10.",
+            "The Service is not intended for countries and territories where such services are prohibited or restricted by law. You check for yourself whether you are allowed to use the Service under the laws of your country, and you alone are responsible for complying with them, including paying taxes where required.",
+            "LootUp is not affiliated with, endorsed or sponsored by Telegram. LootUp is also not a representative of gift platforms and markets, payment and crypto services, or the partners whose tasks are shown in the Service.",
+            "The Service does not guarantee earnings, winnings, the availability of tasks, the constant availability of games, top-up and withdrawal methods, or that gift prices and valuations will stay the same.",
+            "The set of games, tasks, bonuses, top-up and withdrawal methods, and their conditions, limits and rates may change. The conditions shown in the interface at the moment of the action apply."
           ]
         ],
         [
-          "LootUp is not a casino",
+          "Nature of the Service and BRPT",
           [
-            "LootUp is not a casino, a bookmaker or a lottery. There are no cash prizes. You can’t win money here, and nothing you get can be cashed out.",
-            "It is a tool for working with your items. You decide what to upgrade, open, sell or keep. You don’t have to pay: cases, upgrades and the shop work with BRPT from the main game. Only the weekly free case and building your own cases need a top-up.",
-            "What comes out of a case or an upgrade depends on chance. That is why you see every chance before you tap. The result is always an item or BRPT inside LootUp, never money."
-          ]
-        ],
-        [
-          "BRPT have no money value",
-          [
-            "BRPT are not money, electronic money, a deposit, a security, a cryptocurrency, a voucher or a digital financial asset.",
-            "BRPT have no price in dollars, euros, rubles or any other currency. There is no market for them, and nobody buys them back, including us.",
-            "You can’t exchange BRPT or items for money, Telegram Stars, TON, gift cards or real NFTs, and you can’t pass them to another player. This applies to all BRPT, however you got them.",
-            "Your balance is not savings and not a claim against us. A large balance doesn’t mean that we owe you money, and an empty one doesn’t mean that you owe us.",
-            "Item prices follow Telegram Market only so that rare items cost more BRPT than common ones. An item for 5,000 BRPT can’t be sold for any amount of money.",
-            "The rate for Stars works in one direction. It says how many BRPT you get. There is no rate back.",
-            "BRPT earn no interest, and the balance is not insured.",
-            "The balance is a record on our server. If your screen shows something else, the server’s record counts. You can see your latest operations in History.",
-            "LootUp is not a bank, a payment system, an exchange, an investment product or a job. Taking part in tasks and promotions doesn’t create an employment or contractor relationship."
-          ]
-        ],
-        [
-          "How you get BRPT",
-          [
-            "The main way is to play our main game. You also get BRPT with a promo code, for a friend, for openings of your own case, in tasks and promotions, and when you sell an item here. Extra conditions may apply to bonus BRPT.",
-            "If you want to use LootUp without playing the main game, you can buy BRPT with Telegram Stars. You never have to.",
-            "One Star is one BRPT.",
-            "You see how many BRPT you get before you confirm, and they arrive at once. A promo code adds 5%. Each code works once per account."
-          ]
-        ],
-        [
-          "Payments",
-          [
-            "Telegram Stars are the only way to pay. You confirm every payment in Telegram’s own window. The BRPT are added when Telegram confirms the payment to our server.",
-            "Stars cost you real money. By paying with them you pay for the use of a digital service. You don’t get anything you could sell later, and BRPT can’t be turned back into Stars.",
-            "Payments in Stars follow Telegram’s rules. If a payment is refunded, the BRPT it added and the promo bonus are taken back. For questions about a payment, send /paysupport to the bot."
-          ]
-        ],
-        [
-          "NFT items",
-          [
-            "NFTs in LootUp are virtual items in your account, records on our server. They look like Telegram gifts but are not real NFTs and not gifts in your Telegram.",
-            "Items can’t be sold, given away or exchanged outside LootUp, with other players or with admins. You can use them in cases, upgrades and the shop, and sell them there for BRPT.",
-            "LootUp is not connected with Telegram. The names and pictures of the gifts belong to their owners."
-          ]
-        ],
-        [
-          "Who can use LootUp",
-          [
-            "Only people aged 18 or over. If your country sets a higher age, that age applies.",
-            "Check that apps like this are allowed where you live. You are responsible for following local law and paying any taxes."
+            "LootUp is a game and entertainment. The Service is not a bank, a payment system, an exchange, an investment product or a place of employment. Taking part in tasks and promotions does not create an employment or contractor relationship between you and the Service.",
+            "BRPT is the in-game conventional unit of account of the Service. The balance is shown, stakes are placed, rewards are credited and items are valued in BRPT.",
+            "BRPT is not money, not electronic money, not a security, not a deposit, not a cryptocurrency and not a digital financial asset. BRPT exists only inside the Service; it cannot be transferred to another user or used outside the Service.",
+            "BRPT has no established monetary value outside the Service. The rates and valuations the Service shows for top-ups, withdrawals, and the purchase and sale of items are internal calculation values. The Service may change them.",
+            "Your right to BRPT is only the right to use it inside the Service under these Terms. BRPT is not subject to mandatory exchange for money, cryptocurrency, Telegram Stars, gifts or anything else.",
+            "The Service gives you the option to receive Telegram gifts and other options shown in the \"Withdraw\" section for BRPT. This is an option the Service provides on its own terms (section 9); it is not an obligation of the Service and not a claim you can enforce. The Service may limit, suspend or discontinue it.",
+            "No interest accrues on BRPT. The balance is not insured.",
+            "The balance is a record in the Service's internal ledger. If what the screen shows differs from the server data, the server data applies. Operations are visible in the \"History\" section.",
+            "Bonus BRPT is BRPT credited for free: the daily bonus, a promo code, a top-up bonus, a friend reward, achievements and promotions. Additional conditions may apply to it, including wagering (clause 5.7)."
           ]
         ],
         [
           "Account",
           [
-            "Your account is tied to your Telegram, so there is no separate password.",
-            "One person can have only one account. You can’t sell it or pass it to someone else.",
-            "Bots, scripts and any other automation are not allowed.",
-            "We never ask for your Telegram login code, password, seed phrase or wallet keys. Don’t share them with anyone."
+            "An account is created automatically on first launch and is tied to your Telegram ID. There is no separate login or password: sign-in is confirmed by Telegram data.",
+            "One person may have only one account. It is forbidden to create and use additional accounts, and to buy, sell, gift, rent out or transfer an account.",
+            "You are responsible for the security of your Telegram account and for all actions taken through it. The Service treats any action from your account as taken by you.",
+            "The Service and support never ask for your Telegram login code, password, cloud password, seed phrase or wallet private keys. Do not share them with anyone — not with \"staff\", bots, or in tasks.",
+            "Multi-accounts, account farms, bots, scripts, auto-clickers, emulators, spoofing of Telegram or device data, tampering with the app's requests and any automation of actions in the Service are forbidden.",
+            "The Service may check whether accounts are linked to each other based on a combination of signals. Accounts of one person and accounts acting in concert are treated as linked. The criteria and methods of the checks are not disclosed.",
+            "The data processed for this purpose is described in the <button data-a=\"doc\" data-v=\"privacy\">Privacy Policy</button>.",
+            "You may stop using the Service at any time. The remaining BRPT and items are not compensated, except in the case described in clause 8.10."
           ]
         ],
         [
-          "Cases",
+          "Tasks",
           [
-            "You see the price and every prize before you open a case. The price is charged at once.",
-            "The prize is picked at random. The most expensive prizes usually come up less often than the rest.",
-            "The animation only shows a prize that is already picked. Skipping it doesn’t change the result.",
-            "The free case can be opened once every 7 days. It is for players who have added at least 300 BRPT in total or an NFT.",
-            "A case built by a player is published only after an admin approves it. We can refuse to publish a case."
+            "The detailed rules are in the <button data-a=\"doc\" data-v=\"tasks\">Partner Task Rules</button>. The key points are below.",
+            "Tasks in the \"Earn\" section are provided by third-party advertising platforms and partners, and also by third-party advertisers who place a task directly in the Service (<button data-a=\"doc\" data-v=\"tasks\">Partner Task Rules, clause 1.6</button>). The Service only displays these tasks, automatically checks completion where the rules provide for it, and passes on the reward. The Service does not pre-check the content of or approve the channels, bots, apps and websites the tasks lead to.",
+            "The Service is not responsible for the content of tasks and third-party resources, for their safety or legality, or for any of your actions and losses on those resources. When you follow a task you leave the Service and act at your own risk.",
+            "If a task asks for your Telegram login code, a password or a money transfer, or looks suspicious — do not complete it and tap \"Skip\".",
+            "A task is counted only after confirmation by the partner or by the Service's automatic check. Following a link, a screenshot or your statement alone does not entitle you to a reward. Support does not count tasks in place of the partner.",
+            "Unsubscribing from a channel, leaving a chat or stopping a bot after a task has been counted does not cancel the reward — but please do not do it: that is how tasks get counted and new ones appear. If the partner refuses to pay for the completion after it was counted (finds the subscription or the account invalid), the reward may be deducted, but no more than your balance holds (<button data-a=\"doc\" data-v=\"tasks\">Partner Task Rules, section 6</button>).",
+            "Cheating, completing tasks from several accounts, with bots or in any other dishonest way is not paid. Rewards credited this way are deducted.",
+            "The number and selection of tasks depend on the partners. The Service does not guarantee that tasks will be available and is not obliged to explain why a task is not shown or has disappeared."
           ]
         ],
         [
-          "Upgrades",
+          "Friends, promo codes, bonuses and promotions",
           [
-            "You put in an NFT item, BRPT or both. You see the prize, its model and its backdrop in advance.",
-            "The result is decided by the chance shown on the wheel.",
-            "If an upgrade fails, the items and BRPT you put in are used up and don’t come back. This is not a loss of money: they have no money value, and a failed upgrade is never charged for.",
-            "If you bought BRPT with Stars, you paid for the service at that moment. A failed upgrade is not a reason for a refund."
+            "Friend rewards, the daily bonus, the daily box, the story bonus, promo codes, achievements, giveaways and other promotions apply on the conditions shown in the interface at the moment of crediting. The Service may change or end any promotion.",
+            "A friend counts as invited if they first launched the Service through your link. A reward is credited only for a confirmed friend — one who has met the programme conditions in force at the time of the check. Registration alone, without activity, does not entitle you to a reward. The Service may change the reward amount and its scale for future credits.",
+            "Your own accounts, accounts you control, bots and purchased \"referrals\" do not count as friends. Blocked and rejected friends are not counted.",
+            "If the Service establishes that invitations were faked, it may cancel the referral rewards of the entire invitation chain in which this was found — including rewards already credited and already spent, and for all participants of such a chain who received rewards for fake friends. The Service may announce such a decision with a general message in the bot.",
+            "A promo code is valid within the period, number of activations and other limits set when it was created. One account may activate a code no more times than the rules of the code and of the Service allow. Buying and selling promo codes is forbidden.",
+            "A top-up bonus is credited in the amount and on the conditions shown in the top-up window. If the top-up is refunded or disputed, the bonus for it is cancelled.",
+            "<b>Wagering.</b> Bonus BRPT and items bought with it cannot be withdrawn until you have placed a real stake in a game after receiving the bonus. Demo games and free box openings do not count as wagering. A new top-up does not replace wagering. If wagering is required, this is shown when you try to withdraw.",
+            "Bonuses and promotions are meant for real players. The Service may refuse to grant them to accounts showing signs of the violations in section 12 and may cancel those already granted.",
+            "Leaderboard places, giveaway prizes and achievements may be annulled if obtained in breach of these Terms."
           ]
         ],
         [
-          "What to expect",
+          "Games",
           [
-            "Cases and upgrades have a built-in advantage for the service: on average, you get back fewer BRPT than you put in.",
-            "LootUp is not a way to earn money. If you add BRPT, add only as much as you are ready to spend. We don’t give back items and BRPT used in cases and upgrades."
+            "The result of each game is determined by its rules and the server data. A stake can be lost in full. Past results do not guarantee future ones.",
+            "The games are made for entertainment, not for earning. Play only with what you are prepared to lose. The Service does not compensate losses.",
+            "Every game has a built-in advantage for the Service. Chances, multipliers and prize composition are set by the Service, which may change them for subsequent games.",
+            "In \"Upgrade\" a chance calculated from the ratio of the stake value to the target value is shown before the spin. It is a guide, not a guarantee. The actual probability of each spin is determined by the Service's algorithm: it may differ from the one shown in either direction and may change from spin to spin, including to reflect the Service's advantage and the account's previous games. If an item's price changes between the display and the spin, the spin runs at once at the chance recalculated from current prices; your stake does not increase.",
+            "In \"Boxes\" the prize is determined by a random number and a prize distribution set by the Service. Expensive prizes are less likely than cheap ones. Pictures and animation only display the server's result.",
+            "In \"Rocket\" the win goes to those who cash out before the rocket flies away. The moment the flight ends is determined by the server. Connection delays and a frozen device or app are your risk: the moment the server received the request applies. Auto cash-out works only if the rocket flew beyond the multiplier you set: if the flight ended exactly on it, the stake is lost. The maximum multiplier of a round is limited.",
+            null,
+            "In \"Comets\" the opponents are controlled by the Service. Their difficulty is set by the Service; it may differ from flight to flight and depend on the stake. The flight result is verified on the server; until verification is finished the flight has the status \"under review\", and the win is credited only after confirmation.",
+            "<b>Fairness check.</b> In \"Upgrade\" and \"Boxes\" the hash of the server seed is visible before the game; after the seed is rotated the previous seed is revealed, and the random number can be recalculated with the formula shown in the \"Provably fair\" section. In \"Rocket\" the hash of the round seed is published before the flight and the seed is revealed afterwards. This check confirms that the random number was not replaced after the stake. It does not disclose the rules by which the Service sets probabilities and prize distribution, and does not mean that the probability equals the chance shown on the screen.",
+            "Demo modes and free attempts do not debit or credit BRPT unless expressly stated otherwise.",
+            "The minimum and maximum stake, the maximum win and other limits are shown in the game or set by the Service. The Service may change them and may decline a particular stake.",
+            "If a round did not finish because of a technical failure or restart, the Service may settle it based on the server data or cancel it and return the stake. A win that did not exist according to the server data is not credited, even if the screen showed it.",
+            "Game software, collusion, several accounts of one person playing against each other, transferring BRPT and items to another player through games, and exploiting game errors are forbidden. Results obtained this way are annulled.",
+            "New games and modes may be opened in test mode to a limited group of users. These Terms apply to them; such games may be changed or closed at any time.",
+            "The win feed, round histories and other players' results are shown for information. They may include results of the accounts described in clause 10.4.",
+            "In games that show opponents, tables or participant lists, some participants may be demonstration participants (bots) of the Service without a special label."
           ]
         ],
         [
-          "Prices, sales and the shop",
+          "Inventory and gifts",
           [
-            "Prices come from Telegram Market and are updated about once an hour while people play. If a price changes after you have seen it, nothing is charged and you see the new one. In the shop we add 7% to the market price. Rare models and the Black and Onyx Black backdrops cost more than ordinary ones. Prices can go up or down.",
-            "When you sell an NFT, you get 90% of its shop price. Everywhere except the shop, an NFT is shown at exactly this selling price.",
-            "Sales and shop purchases are final."
+            "An item is a record of a gift in your inventory inside the Service. Until an item is withdrawn to Telegram, it exists only in the Service's ledger and is not your Telegram gift.",
+            "An item's valuation in BRPT is calculated by the Service from its catalogue and market data and may move in either direction. The Service does not guarantee that an item can be sold or withdrawn at a valuation it had earlier.",
+            "An item can be sold to the Service for BRPT. The amount you will receive is shown before the sale. It may be lower than the item's valuation: the difference is the Service's fee. This is a general rule, not a restriction on your account. A sale is final.",
+            "When an item is used as a stake, it is valued at the moment of the stake.",
+            "Not every item can be withdrawn. If an item cannot be withdrawn, this is shown in the inventory; such an item can be sold for BRPT.",
+            "An item's picture may not match the instance delivered on withdrawal: for NFT gifts the model, backdrop, symbol and number may differ (clause 9.9).",
+            "Purchases made with BRPT inside games, such as skins, are final: the BRPT is not refunded, and what was bought cannot be sold or withdrawn unless expressly stated otherwise."
+          ]
+        ],
+        [
+          "Top-ups",
+          [
+            "Top-up methods, their rates, and minimum and maximum amounts are shown in the \"Top up\" section. As of the date of this version these are Telegram Stars, GRAM (TON) and Telegram gifts. A method may be temporarily unavailable or switched off.",
+            "A top-up is the acquisition of BRPT for use inside the Service. The BRPT amount is calculated at the rate shown at the moment of payment. Once BRPT is credited, the top-up service is considered rendered.",
+            "<b>Telegram Stars.</b> Payment takes place inside Telegram under its rules. The conditions for paying with Stars and refunds are in the Telegram Terms, section 2; for payment enquiries use the /paysupport command (section 3).",
+            "If a Telegram Stars payment is refunded or disputed, the BRPT and bonus credited for it are deducted, unexecuted withdrawal requests are cancelled, and withdrawal is closed until the review is complete. If the BRPT has already been spent, clause 13.10 applies, and withdrawal stays closed until the matter is resolved with support.",
+            "<b>GRAM (TON).</b> Transfer only on the TON network, to the address, in the amount and with the comment shown in the top-up window. The comment is required. Pay the invoice once and by one method. A transfer on another network, without the comment, to another address or from a service that alters transfer data is not credited automatically and in some cases cannot be found and returned. Crediting happens after confirmation by the TON network.",
+            "<b>Telegram gifts.</b> Only gifts sent to the official account shown in the top-up window count, and only while gift acceptance is switched on. A regular gift is valued by the Service's catalogue; an NFT gift — by the lowest available price of its collection or model at the time of receipt. The rarity of the number, model, backdrop and symbol adds no premium unless expressly shown otherwise. The exact amount is not guaranteed in advance. If the price cannot be determined automatically, the top-up is reviewed manually.",
+            "A gift sent as a top-up passes to the Service and is not returned as the same instance. Do not send gifts to that account for any other purpose: while gift acceptance is switched on, the Service treats every gift it receives as a top-up.",
+            "Top up only with your own funds. Topping up with someone else's or stolen payment means, or on behalf of third parties, is forbidden.",
+            "Creating an invoice does not confirm payment. A top-up is complete when BRPT is credited to the balance. If the payment went through but the BRPT did not arrive, write to support: state the method, amount, date and operation number.",
+            "<b>Top-up refunds.</b> BRPT that has been spent or played is not refunded. The Service considers a request to refund an unused top-up individually; a refund is possible only by the same method and to the same payer, and the bonuses for that top-up are cancelled. Winnings, bonuses and rewards are not refundable in money."
           ]
         ],
         [
           "Withdrawals",
           [
-            "Withdraw removes an item from your profile. Nothing is sent to your Telegram, and you get no NFT, gift or money for it.",
-            "When you tap Withdraw, the item is frozen: it can’t be sold or put into an upgrade.",
-            "An admin confirms the request or turns it down. After a confirmation the item disappears from your profile for good. If it is turned down, you get the item back.",
-            "The answer comes to your chat with the bot."
+            "Withdrawal options, their price in BRPT, minimum and maximum amounts and conditions are shown in the \"Withdraw\" section. As of the date of this version these are Telegram gifts (from the inventory or for BRPT from the balance), NFT gifts, Telegram Premium and GRAM (TON). An option may be temporarily unavailable or switched off.",
+            "Withdrawal is an option the Service provides on its own terms (clause 2.6). The Service may change withdrawal conditions and introduce and change limits, including on the amount and number of requests per period.",
+            "Withdrawal may require conditions shown on the withdrawal screen: a subscription to the @monn_up channel, bonus wagering (clause 5.7), and for accounts without top-ups also publishing a story, an invited confirmed friend, a completed partner task and others. The set of conditions is defined by the Service, which may change it for new requests.",
+            "Not all of the balance may be available for withdrawal: wagering, existing requests, limits and reviews are taken into account.",
+            "<b>Review.</b> Some requests are executed automatically, some are reviewed manually by a staff member. The Service may send any request to manual review and ask you for explanations. Time frames shown in the interface or stated by support are approximate and are not a commitment. The statuses \"processing\", \"preparing to send\" or \"checking delivery\" do not yet mean delivery. A request may wait until the Service replenishes its reserve for sending; nothing is debited from you again.",
+            "The Service may delay a request for the duration of a review or reject it if there are signs of a breach of these Terms, a disputed or refunded payment, an erroneous credit, a sanction under section 12, or if the request cannot be executed. On rejection the BRPT or item is returned to the account, except where it is deducted under section 12 or clause 13.6.",
+            "<b>To yourself only.</b> Gifts are sent only to the Telegram account the LootUp account is tied to. GRAM is withdrawn to the wallet address you specified in the request; you are responsible for its accuracy. Withdrawing for third parties or to someone else's wallet is forbidden.",
+            "<b>Gifts for BRPT.</b> The gift's price in BRPT is shown before confirmation and is debited when the request is created. If by the time of sending the gift has become more expensive in Telegram, has run out or is unavailable, the Service sends nothing automatically: the request goes to manual review and your BRPT stays reserved for the request. If the same gift is no longer available in Telegram, the Service may send another gift of the same value or return the BRPT.",
+            "<b>NFT gifts.</b> The Service delivers an instance from the same collection — from its own stock or bought on the market. The model, backdrop, symbol and number of the instance may differ from the picture. The valuation in BRPT and the purchase price of the instance may differ; you do not need to pay anything extra. If the collection price has risen since the request or there is no suitable instance, the Service may wait, confirm the purchase at the new price, offer an equivalent replacement or return the item to the inventory. If the market price changed between the request and sending, the difference is neither paid to you nor charged to you.",
+            "<b>GRAM (TON).</b> The rate and the amount to be received are fixed in the request for a limited time and shown before confirmation. Network and payment service fees, if any, are shown before confirmation. If the rate source fails, GRAM top-ups and withdrawals are temporarily suspended.",
+            "<b>Cancellation.</b> You may cancel your request until sending has started: the item returns to the inventory, the BRPT — to the balance. A request that is already being sent cannot be cancelled.",
+            "<b>What is sent cannot be recalled.</b> After sending, a gift or transfer cannot be returned. Any further Telegram restrictions on transferring, selling or exchanging a gift are set by Telegram; the Service does not control them (Telegram Terms, section 4).",
+            "To receive a gift, a username (@username) must be set in your Telegram profile. Without it the request goes to manual review, and the gift may arrive with restrictions on transfer and sale. If you change or remove your username after the request, sending may fail.",
+            "If a gift or transfer has not arrived, send support the request number. There is no need to create the request again or write several times — this does not speed up the review.",
+            "The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests."
           ]
         ],
         [
-          "Violations",
+          "Bloggers, streamers, video creators and test accounts",
           [
-            "Violations include several accounts, automation, using bugs in the app, someone else’s payment methods and misleading support.",
-            "We may then pause the account while we check, cancel anything gained unfairly, refuse a withdrawal or close the account.",
-            "If you disagree with a decision, message support within 14 days. We will review it again.",
-            "Found a bug? Tell support about it and don’t use it."
+            "Cooperation with bloggers, streamers and creators of videos and clips is carried out under separate arrangements with the Service and only with adults. If such an arrangement differs from these Terms, the arrangement applies to its subject matter, and these Terms apply to everything else.",
+            "Payments and bonuses under such programmes are credited only on the programme's conditions and after the result has been checked. Inflated views, other people's videos, false promises to viewers and breaches of programme conditions forfeit the right to payment; amounts already paid may be deducted.",
+            "A creator may not promise viewers guaranteed winnings or earnings, address minors, present a test balance as their own money without explanation, or sell promo codes, accounts and gifts on behalf of LootUp. Streamers' personal promo codes work within the limits set by the Service.",
+            "Accounts of staff, testers, bloggers and streamers may operate on special conditions: with a balance issued by the Service for testing and demonstration, and with game settings, including chances, that differ from the settings of ordinary users. Special conditions of one account do not change the chances of other users. Results on such accounts, including in streams, videos and the win feed, do not show or guarantee the results of other users.",
+            "BRPT and items issued by the Service for testing and demonstration are not intended for withdrawal. Withdrawal requests from accounts that received such credits are reviewed manually.",
+            "Special conditions do not give their holder administrator rights and do not release them from these Terms. The Service may revoke them at any time.",
+            "Support does not discuss or promise cooperation conditions, payment or a starting balance; these are agreed only by an authorised representative of the Service.",
+            "A participant in programmes for bloggers, streamers and creators of videos and clips confirms that they are at least 18 years old and is personally responsible for the accuracy of this confirmation. If this is not the case, the Service may terminate the cooperation.",
+            "While special conditions apply to an account (clause 10.4), all play on it runs with special game settings, including play on your own top-ups. Therefore BRPT and items obtained on such an account are not intended for withdrawal, regardless of the funds used to play, and the Service may reject withdrawal requests for them.",
+            "You may top up an account with special conditions. If you want to play with your own funds with the possibility of withdrawal, ask for the special conditions to be switched off before topping up. Own top-ups made while the special conditions applied are considered for refund at your request when the special conditions are switched off; the refund is no more than the amount of those top-ups minus what has already been withdrawn."
           ]
         ],
         [
-          "Outages and liability",
+          "Support",
           [
-            "The app may have interruptions. We may change or switch off features.",
-            "If a case or an upgrade is cut off by an outage, we will finish it with the saved result or return your stake.",
-            "We may take back anything credited by mistake.",
-            "We are not responsible for Telegram or other outside services.",
-            "This agreement doesn’t take away rights that the law doesn’t allow us to limit."
+            "Support works in the chat @lootupsupport and in the mini app's support chat; replies may also come through the bot @lootupsupportbot. Write from the Telegram account you play on and state right away the issue, the request or operation number, the amount and the date.",
+            "An AI assistant may answer first. It answers based on account data and the Service's documents; a staff member joins when needed.",
+            "An AI assistant's answer is reference information. It is not a promise, a guarantee, a decision on a dispute or a change to the conditions. If the AI assistant's answer differs from these Terms or the server data, these Terms and the server data apply. Decisions on disputes, credits and sanctions are made only by a staff member of the Service.",
+            "A staff member's promise of a credit or compensation is valid only if given expressly and in the support chat. Screenshots of conversations outside official support are not accepted.",
+            "Support does not hand out gifts or BRPT on request, does not count tasks in place of the partner, does not compensate losses and does not disclose review criteria.",
+            "Insults, threats, blackmail, spam, flooding, advertising, begging, deception and impersonating another person or a staff member are forbidden in support. The Service may leave such messages unanswered and limit or close access to support.",
+            "The Service tries to answer quickly but does not guarantee a response time. Repeated messages on the same matter do not speed up the queue.",
+            "Official LootUp accounts: the bot @MonnUpbot, the news channel @monn_up, support @lootupsupport and the support bot @lootupsupportbot; the official website is lootup.io. Staff do not write first asking you to transfer money, Stars or gifts, and do not sell \"schemes\". The Service is not responsible for the actions of those who impersonate LootUp."
           ]
         ],
         [
-          "Cookies",
+          "Violations and consequences",
           [
-            "Your device saves only what the game needs, for example sound and language. There are no advertising cookies or trackers. The privacy policy says more about it."
+            "The following are violations:<br>• more than one account per person; someone else's, purchased and transferred accounts (clause 3.2);<br>• account farms, bots, scripts, emulators, data spoofing and interference with the Service (clause 3.5);<br>• faking tasks, invitations, promo codes and promotions; inviting your own accounts;<br>• exploiting errors and vulnerabilities of the Service instead of reporting them to support;<br>• collusion in games and transferring BRPT and items between accounts;<br>• someone else's or stolen payment means; refunding or disputing a payment after the credited BRPT has been used;<br>• withdrawing to someone else's wallets and accounts or for third parties;<br>• deceiving support; forged screenshots and documents;<br>• insults, threats and spam directed at the Service and its staff;<br>• using the Service for money laundering, fraud and other unlawful purposes;<br>• any other breach of these Terms and the related documents.",
+            "In the event of a violation or a reasonable suspicion of one, the Service may, without prior warning, for one account or for all linked accounts:<br>• issue a warning;<br>• cancel and deduct rewards, bonuses and winnings obtained through the violation, including those credited earlier and already spent;<br>• reset the balance to zero and annul items in the inventory;<br>• reject withdrawal requests that have not yet been sent, and close withdrawal;<br>• close access to the referral programme, promo codes, tasks, bonuses, promotions, particular games or support;<br>• defer credits and suspend operations on the account for the duration of a review;<br>• block the account;<br>• report the violation to partners and payment services where this is needed to protect against fraud.",
+            "The Service chooses the measure itself, taking the seriousness of the violation into account. Withdrawal may be closed without blocking the account: the account keeps working, but withdrawal from it is unavailable.",
+            "The Service is not obliged to disclose the signals by which a violation was established, or to provide evidence where that would allow the checks to be circumvented.",
+            "Anything deducted under this section is not returned or compensated. Your own top-ups not affected by the violation are considered by the Service separately upon a request to support.",
+            "If you believe a decision is a mistake, send a claim to support @lootupsupport within 14 days of the decision and explain the situation. The Service will carry out a re-check. The decision after the re-check is final; it does not limit rights that the law does not allow to be limited (clause 13.9).",
+            "If you find an error or vulnerability — do not use it; report it to support. Exploiting an error is a violation even if the Service itself caused it."
           ]
         ],
         [
-          "Disputes and changes",
+          "Disclaimer of warranties and limitation of liability",
           [
-            "In any dispute, message support first. Include the date and what happened.",
-            "New versions are published here with a new date. We will announce important changes in the app.",
-            "The main text is in Russian. If the translation differs, the Russian text applies."
+            "The Service is provided \"as is\" and \"as available\". The Service does not guarantee that it will work without interruptions and errors, that its features will suit you, or that any games, tasks, top-up and withdrawal methods will be available.",
+            "The Service may carry out maintenance, update, suspend and switch off any features, and cease operating in whole or in part, without prior notice. A credit or payout delayed because of a failure of the Service is made after the failure is fixed; the delay itself does not entitle you to compensation.",
+            "The Service is not responsible for failures, delays, restrictions and decisions of third parties: Telegram, the TON network and other blockchains, payment and crypto services, gift markets, partners and task platforms, telecom operators and hosting providers.",
+            "The Service is not responsible for losses caused by your own actions: a wrong wallet address, a transfer on the wrong network, giving away access to your account, completing suspicious tasks, actions on third-party resources and dealing with fraudsters.",
+            "The Service is not responsible for changes in gift prices, rates and the value of digital assets before, during and after an operation.",
+            "<b>Crediting errors.</b> If BRPT, an item, a reward or a win was credited by mistake, because of a failure, a wrong price or a wrong setting, the Service may correct the error: deduct what was credited by mistake, cancel the operation and the related withdrawal requests — including later and including when what was credited has already been spent. An erroneous credit does not give you a right to it. If what was credited by mistake or sent twice has already been withdrawn, you must return it, and the Service may withhold it from your balance and future credits.",
+            "The Service is not liable for failure to perform its obligations due to circumstances beyond its control: accidents and attacks on infrastructure, blocks and restrictions by Telegram, payment services and public authorities, changes in law, communication and power failures, natural disasters and hostilities.",
+            "To the extent permitted by applicable law, the Service does not compensate indirect losses, lost profit or non-pecuniary damage, and its liability to you is in any case limited to the amount of your own top-ups that have not been used in the Service.",
+            "Nothing in these Terms limits rights that, under the law of your country, cannot be limited by agreement.",
+            "If the balance does not hold enough BRPT for a deduction provided for by these Terms or the related documents, the Service may withhold the shortfall from future credits and close withdrawal until it is covered.",
+            "If the Service, at its own decision, credits a compensation or bonus because of a failure or inconvenience, this is a voluntary decision for that particular case. It does not oblige the Service to do the same in other cases."
+          ]
+        ],
+        [
+          "Intellectual property",
+          [
+            "The LootUp name and logo, design, texts, images, games, software code and other materials of the Service belong to the Service or are used by it on a lawful basis.",
+            "You are granted a simple personal right to use the Service for its intended purpose. It is forbidden to copy, modify, decompile and distribute the Service's materials and code, to create copies and \"mirrors\" of the Service, or to use the LootUp name in a way that makes you appear to be the Service.",
+            "The names and images of Telegram gifts and the trademarks of Telegram and partners belong to their owners and are shown for descriptive purposes.",
+            "By publishing a story or video about LootUp under a promotion or programme, you allow the Service to refer to it and show it in the Service's materials."
+          ]
+        ],
+        [
+          "Changes to the Terms, disputes and final provisions",
+          [
+            "These Terms take effect upon publication. The Service may change them: a new dated version is published on the document page and in the \"Documents\" section and takes effect upon publication. The Service may additionally announce material changes in the bot, the mini app or the @monn_up channel. If you continue to use the Service after publication, you agree to the new version.",
+            "A new version does not recalculate operations already completed. Requests and disputes not yet completed are governed by the version in force at the time they are considered, unless it worsens your position under a decision already made.",
+            "Any dispute is resolved through support @lootupsupport. Send a claim within 14 days of the disputed decision or operation: describe the situation and attach the request and operation numbers. The Service carries out a re-check; the decision after it is final (clause 12.6). Contacting support is a mandatory first step before any other action.",
+            "The Service's ledger data — operation history, logs and server records — is used in resolving a dispute as the primary confirmation of events in the Service.",
+            "If any clause of these Terms is held invalid, the remaining clauses continue to apply.",
+            "These Terms are drawn up in Russian and translated into English. In case of discrepancy the Russian text prevails.",
+            "The fact that the Service did not exercise one of its rights immediately does not mean it has waived that right.",
+            "For any questions about these Terms, contact support @lootupsupport."
+          ]
+        ],
+        [
+          "Related documents",
+          [
+            "<button data-a=\"doc\" data-v=\"privacy\">Privacy Policy</button> — what data the Service receives, why, and to whom it is passed.",
+            "<button data-a=\"doc\" data-v=\"tasks\">Partner Task Rules</button> — how tasks, confirmation and deduction of rewards work.",
+            "Telegram Terms: bot, mini app, Stars — paying with Stars, refunds and payment enquiries.",
+            "These documents are part of these Terms. If a special document differs from these Terms on its own subject matter, the special document applies."
           ]
         ]
       ],
@@ -304,7 +378,7 @@
           [
             "Doing tasks from several accounts or with bots or scripts.",
             "Joining and leaving again to get a second reward.",
-            "For violations, the reward is taken back and the account may be limited under the agreement."
+            "For violations, the reward is taken back and the account may be limited under the Terms."
           ]
         ],
         [
@@ -321,167 +395,240 @@
           "The result comes first",
           "It is decided and saved before the animation starts. Skipping it or changing the speed doesn’t change the result."
         ],
-        ["The wheel shows the exact chance", "If it says 50%, you win one upgrade out of two on average."],
+        ["The wheel shows a calculated chance", "It is calculated from the value of your stake and of the prize. It is a guide, not a guarantee: under clause 6.4 of the Terms the actual probability may differ from it in either direction and change from spin to spin."],
         ["You know the prize", "If you win, the NFT in your items has the model and backdrop shown before the upgrade."],
         [
           "How to check a game",
-          "Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize."
+          "Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize. The check confirms that the number was not replaced after your stake. It does not mean that the probability equals the chance on the screen (clause 6.9 of the Terms)."
         ],
         [
           "Who decides the result",
-          "In Telegram our server does. You see the hash before the game, so the result can’t be changed afterwards, and the game has no setting for it, not for admins either. In the demo in a browser the result is decided on the device, and the presenter can set the next one in the Demo menu."
+          "In Telegram our server does. You see the hash before the game, so the result can’t be changed afterwards. Under clause 10.4 of the Terms, accounts of staff, testers, bloggers and streamers may play with other settings, including chances, so their results don’t show what others will get. In the demo in a browser the result is decided on the device, and the presenter can set the next one in the Demo menu."
         ]
       ]
     },
     "ru": {
       "agree": [
         [
-          "Что такое LootUp",
+          "Общие положения",
           [
-            "LootUp это дополнительный сервис к нашей основной игре. В основной игре вы зарабатываете BRPT, общую валюту обеих. Здесь на них можно работать с NFT-предметами из профиля: делать апгрейд, продавать за BRPT, покупать другие, открывать кейсы и собирать свои.",
-            "У LootUp и основной игры общая база данных. Аккаунт и баланс BRPT у вас одни на обе.",
-            "Открывая приложение, вы принимаете это соглашение и политику конфиденциальности. Если вы не согласны, не пользуйтесь приложением.",
-            "Telegram не владеет LootUp, не проверяет его и не отвечает за него."
+            "LootUp — развлекательный игровой сервис в Telegram: бот @LootUpBot, мини-приложение, которое открывается из бота, сайт lootup.io, новостной канал @lootup и чат поддержки @lootupsupport. Сервис включает игры, задания партнёров, бонусы, инвентарь подарков, пополнения и выводы.",
+            "Начало использования Сервиса — запуск бота, открытие мини-приложения или вход на сайте lootup.io — означает, что вы полностью принимаете эти Условия и связанные документы, перечисленные в разделе 16. Если вы не согласны, не пользуйтесь Сервисом.",
+            "В некоторых местах Сервис просит подтвердить согласие кнопкой (например, перед первым заданием партнёра). Такое подтверждение дополняет эти Условия и не отменяет пункт 1.2.",
+            "Начиная пользоваться Сервисом, вы подтверждаете, что вам исполнилось 18 лет (или больше, если закон вашей страны требует более высокого возраста), и отвечаете за достоверность этого подтверждения. Если окажется, что это не так, Сервис может закрыть аккаунт; в этом случае ваши собственные неиспользованные пополнения рассматриваются по пункту 8.10.",
+            "Сервис не предназначен для стран и территорий, где такие сервисы запрещены или ограничены законом. Вы сами проверяете, разрешено ли вам пользоваться Сервисом по законам вашей страны, и сами отвечаете за их соблюдение, включая уплату налогов, если она требуется.",
+            "LootUp не связан с Telegram, не одобрен и не спонсируется им. LootUp также не является представителем платформ и рынков подарков, платёжных и криптовалютных сервисов и партнёров, чьи задания показаны в Сервисе.",
+            "Сервис не гарантирует заработок, выигрыш, наличие заданий, постоянную доступность игр, способов пополнения и вывода, а также неизменность цен и оценок подарков.",
+            "Набор игр, заданий, бонусов, способов пополнения и вывода, а также их условия, лимиты и курсы могут меняться. Действуют условия, показанные в интерфейсе в момент совершения действия."
           ]
         ],
         [
-          "LootUp не казино",
+          "Характер Сервиса и BRPT",
           [
-            "LootUp не казино, не букмекер и не лотерея. Денежных призов здесь нет. Выиграть деньги нельзя, и ничего из полученного нельзя вывести деньгами.",
-            "Это инструмент для работы с вашими предметами. Вы сами решаете, что улучшить, открыть, продать или оставить. Платить не обязательно: кейсы, апгрейд и магазин работают на BRPT из основной игры. Пополнение нужно только для еженедельного бесплатного кейса и для своих кейсов.",
-            "Что выпадет в кейсе или апгрейде, зависит от случая. Поэтому все шансы видны до нажатия. Результат это всегда предмет или BRPT внутри LootUp, но не деньги."
-          ]
-        ],
-        [
-          "BRPT не имеют денежной ценности",
-          [
-            "BRPT это очки двух наших игр. В них показаны баланс, награды и цены предметов, и больше они нигде не работают.",
-            "BRPT это не деньги, не электронные деньги, не вклад, не ценная бумага, не криптовалюта, не ваучер и не цифровой финансовый актив.",
-            "У BRPT нет цены в долларах, евро, рублях или другой валюте. Рынка для них нет, и никто их не выкупает, мы тоже.",
-            "BRPT и предметы нельзя обменять на деньги, Telegram Stars, TON, подарочные карты или настоящие NFT, их нельзя передать другому игроку. Это касается всех BRPT, как бы вы их ни получили.",
-            "Баланс это не сбережения и не право требования к нам. Большой баланс не значит, что мы должны вам деньги, а пустой не значит, что должны вы.",
-            "Цены предметов следуют за Telegram Market только для того, чтобы редкие предметы стоили больше BRPT, чем обычные. Предмет за 5 000 BRPT нельзя продать ни за какие деньги.",
-            "Курс звёзд работает в одну сторону. Он показывает, сколько BRPT вы получите. Обратного курса нет.",
-            "Проценты на BRPT не начисляются, баланс не застрахован.",
-            "Баланс это запись на нашем сервере. Если экран показывает другое, действуют данные сервера. Последние операции видны в «Истории».",
-            "LootUp это не банк, не платёжная система, не обменный пункт, не инвестиционный продукт и не место работы. Участие в заданиях и акциях не создаёт трудовых или подрядных отношений."
-          ]
-        ],
-        [
-          "Как получить BRPT",
-          [
-            "Главный способ это играть в нашу основную игру. Ещё BRPT приходят по промокоду, за друга, за открытия вашего кейса, в заданиях и акциях и при продаже предмета здесь. Для бонусных BRPT могут действовать дополнительные условия.",
-            "Если вы хотите пользоваться LootUp без основной игры, BRPT можно купить за Telegram Stars. Это не обязательно.",
-            "Одна звезда это один BRPT.",
-            "Сколько BRPT вы получите, видно до подтверждения, приходят они сразу. Промокод прибавляет 5%. Каждый код действует один раз на аккаунт."
-          ]
-        ],
-        [
-          "Оплата",
-          [
-            "Оплатить можно только в Telegram Stars. Каждый платёж вы подтверждаете в окне самого Telegram. BRPT зачисляются, когда Telegram подтвердит платёж нашему серверу.",
-            "Звёзды стоят вам настоящих денег. Оплачивая ими, вы платите за пользование цифровым сервисом. Вы не получаете ничего, что можно потом продать, и BRPT нельзя превратить обратно в звёзды.",
-            "Оплата в Stars проходит по правилам Telegram. Если платёж возвращён, зачисленные за него BRPT и бонус по промокоду списываются. По вопросам об оплате отправьте боту /paysupport."
-          ]
-        ],
-        [
-          "NFT-предметы",
-          [
-            "NFT в LootUp это виртуальные предметы в вашем аккаунте, записи на нашем сервере. Они похожи на подарки Telegram, но это не настоящие NFT и не подарки в вашем Telegram.",
-            "Предметы нельзя продать, подарить или обменять за пределами LootUp, с другими игроками или с админами. Их можно использовать в кейсах, апгрейдах и магазине и продать там за BRPT.",
-            "LootUp не связан с Telegram. Названия и изображения подарков принадлежат их владельцам."
-          ]
-        ],
-        [
-          "Кому можно пользоваться LootUp",
-          [
-            "Только тем, кому исполнилось 18 лет. Если в вашей стране нужен больший возраст, действует он.",
-            "Проверьте, разрешены ли такие приложения там, где вы живёте. За соблюдение местных законов и уплату налогов отвечаете вы."
+            "LootUp — это игра и развлечение. Сервис не является банком, платёжной системой, биржей, инвестиционным продуктом или местом работы. Участие в заданиях и акциях не создаёт между вами и Сервисом трудовых или подрядных отношений.",
+            "BRPT — внутриигровая условная расчётная единица Сервиса. В BRPT показывается баланс, делаются ставки, начисляются награды и оцениваются предметы.",
+            "BRPT — не деньги, не электронные деньги, не ценная бумага, не вклад, не криптовалюта и не цифровой финансовый актив. BRPT существуют только внутри Сервиса; их нельзя передать другому пользователю или использовать вне Сервиса.",
+            "BRPT не имеют установленной денежной стоимости вне Сервиса. Курсы и оценки, которые Сервис показывает при пополнении, выводе, покупке и продаже предметов, — внутренние расчётные величины. Сервис может их менять.",
+            "Ваше право на BRPT — это только право использовать их внутри Сервиса по этим Условиям. BRPT не подлежат обязательному обмену на деньги, криптовалюту, Telegram Stars, подарки или что-либо ещё.",
+            "Сервис предоставляет вам возможность получить за BRPT подарки Telegram и другие варианты, показанные в разделе «Вывод». Это возможность, которую Сервис предоставляет на своих условиях (раздел 9); она не является обязательством Сервиса и требованием, которое вы можете взыскать. Сервис может ограничить, приостановить или прекратить её.",
+            "Проценты на BRPT не начисляются. Баланс не застрахован.",
+            "Баланс — это запись во внутреннем учёте Сервиса. Если показанное на экране отличается от данных сервера, действуют данные сервера. Операции видны в разделе «История».",
+            "Бонусные BRPT — это BRPT, начисленные бесплатно: ежедневный бонус, промокод, бонус к пополнению, награда за друга, достижения и акции. Для них могут действовать дополнительные условия, включая отыгрыш (пункт 5.7)."
           ]
         ],
         [
           "Аккаунт",
           [
-            "Аккаунт привязан к вашему Telegram, отдельного пароля нет.",
-            "У одного человека может быть только один аккаунт. Продавать его или передавать другим нельзя.",
-            "Боты, скрипты и любая другая автоматизация запрещены.",
-            "Мы никогда не просим код входа в Telegram, пароль, seed-фразу или ключи кошелька. Не сообщайте их никому."
+            "Аккаунт создаётся автоматически при первом запуске и привязан к вашему Telegram ID. Отдельного логина и пароля нет: вход подтверждается данными Telegram.",
+            "У одного человека может быть только один аккаунт. Запрещено создавать и использовать дополнительные аккаунты, а также покупать, продавать, дарить, сдавать в аренду и передавать аккаунт.",
+            "Вы отвечаете за безопасность своего аккаунта Telegram и за все действия, совершённые через него. Любое действие с вашего аккаунта Сервис считает совершённым вами.",
+            "Сервис и поддержка никогда не просят код входа в Telegram, пароль, облачный пароль, seed-фразу или приватные ключи кошелька. Не сообщайте их никому — ни «сотрудникам», ни ботам, ни в заданиях.",
+            "Запрещены мультиаккаунты, фермы аккаунтов, боты, скрипты, автокликеры, эмуляторы, подмена данных Telegram или устройства, вмешательство в запросы приложения и любая автоматизация действий в Сервисе.",
+            "Сервис может проверять, связаны ли аккаунты между собой, по совокупности признаков. Аккаунты одного человека и аккаунты, действующие согласованно, считаются связанными. Критерии и методы проверок не раскрываются.",
+            "Данные, которые обрабатываются для этой цели, описаны в <button data-a=\"doc\" data-v=\"privacy\">Политике конфиденциальности</button>.",
+            "Вы можете прекратить пользоваться Сервисом в любое время. Оставшиеся BRPT и предметы не компенсируются, кроме случая, описанного в пункте 8.10."
           ]
         ],
         [
-          "Кейсы",
+          "Задания",
           [
-            "Цена кейса и все призы видны до открытия. Цена списывается сразу.",
-            "Приз выбирается случайно. Самые дорогие призы обычно выпадают реже остальных.",
-            "Анимация только показывает уже выбранный приз. Её можно пропустить, результат не изменится.",
-            "Бесплатный кейс можно открывать раз в 7 дней. Он доступен тем, кто пополнил баланс в сумме минимум на 300 BRPT.",
-            "Кейс, собранный игроком, публикуется только после проверки админом. Мы можем отказать в публикации."
+            "Подробные правила изложены в <button data-a=\"doc\" data-v=\"tasks\">Правилах заданий партнёров</button>. Ниже приведены основные положения.",
+            "Задания в разделе «Заработать» предоставляют сторонние рекламные платформы и партнёры, а также сторонние рекламодатели, которые размещают задание прямо в Сервисе (<button data-a=\"doc\" data-v=\"tasks\">Правила заданий партнёров, пункт 1.6</button>). Сервис только показывает эти задания, автоматически проверяет выполнение там, где это предусмотрено правилами, и передаёт награду. Сервис не проверяет заранее содержание каналов, ботов, приложений и сайтов, на которые ведут задания, и не одобряет их.",
+            "Сервис не отвечает за содержание заданий и сторонних ресурсов, за их безопасность и законность, а также за ваши действия и потери на этих ресурсах. Переходя к заданию, вы покидаете Сервис и действуете на свой риск.",
+            "Если задание просит код входа в Telegram, пароль или перевод денег либо выглядит подозрительно — не выполняйте его и нажмите «Пропустить».",
+            "Задание засчитывается только после подтверждения партнёром или автоматической проверкой Сервиса. Переход по ссылке, скриншот или ваше заявление сами по себе не дают права на награду. Поддержка не засчитывает задания вместо партнёра.",
+            "Отписка от канала, выход из чата или остановка бота после того, как задание засчитано, не отменяют награду — но, пожалуйста, не делайте этого: именно так засчитываются задания и появляются новые. Если партнёр откажется оплачивать выполнение после того, как оно засчитано (признает подписку или аккаунт недействительными), награда может быть списана, но не больше, чем есть на вашем балансе (<button data-a=\"doc\" data-v=\"tasks\">Правила заданий партнёров, раздел 6</button>).",
+            "Накрутка, выполнение заданий с нескольких аккаунтов, с помощью ботов или любым другим нечестным способом не оплачиваются. Начисленные таким образом награды списываются.",
+            "Количество и подбор заданий зависят от партнёров. Сервис не гарантирует наличие заданий и не обязан объяснять, почему задание не показано или исчезло."
           ]
         ],
         [
-          "Апгрейд",
+          "Друзья, промокоды, бонусы и акции",
           [
-            "Вы отдаёте NFT-предмет, BRPT или всё вместе. Приз, его модель и фон видны заранее.",
-            "Результат определяется по тому шансу, который показан на колесе.",
-            "Если апгрейд не удался, вложенные предметы и BRPT израсходованы и не возвращаются. Денег вы при этом не теряете: денежной ценности у них нет, и за неудачный апгрейд ничего не списывается.",
-            "Если вы купили BRPT за звёзды, вы заплатили за сервис в тот момент. Неудачный апгрейд не повод для возврата."
+            "Награды за друзей, ежедневный бонус, ежедневный бокс, бонус за историю, промокоды, достижения, розыгрыши и другие акции действуют на условиях, показанных в интерфейсе в момент начисления. Сервис может изменить или завершить любую акцию.",
+            "Друг считается приглашённым, если он впервые запустил Сервис по вашей ссылке. Награда начисляется только за подтверждённого друга — того, кто выполнил условия программы, действующие на момент проверки. Одна лишь регистрация без активности не даёт права на награду. Сервис может менять размер награды и её шкалу для будущих начислений.",
+            "Ваши собственные аккаунты, подконтрольные вам аккаунты, боты и купленные «рефералы» друзьями не считаются. Заблокированные и отклонённые друзья не засчитываются.",
+            "Если Сервис установит, что приглашения были накручены, он может отменить реферальные награды всей цепочки приглашений, в которой это обнаружено, — включая уже начисленные и уже потраченные, и для всех участников такой цепочки, получивших награды за фиктивных друзей. Сервис может объявить о таком решении общим сообщением в боте.",
+            "Промокод действует в пределах срока, числа активаций и других ограничений, заданных при его создании. Один аккаунт может активировать код не больше раз, чем позволяют правила кода и Сервиса. Покупать и продавать промокоды запрещено.",
+            "Бонус к пополнению начисляется в размере и на условиях, показанных в окне пополнения. Если пополнение возвращено или оспорено, бонус за него отменяется.",
+            "<b>Отыгрыш.</b> Бонусные BRPT и купленные на них предметы нельзя вывести, пока после получения бонуса вы не сделали реальную ставку в игре. Демо-игры и бесплатные открытия боксов отыгрышем не считаются. Новое пополнение не заменяет отыгрыш. Если отыгрыш требуется, это показывается при попытке вывода.",
+            "Бонусы и акции предназначены для настоящих игроков. Сервис может отказать в них аккаунтам с признаками нарушений из раздела 12 и отменить уже предоставленные.",
+            "Места в таблице лидеров, призы розыгрышей и достижения могут быть аннулированы, если получены с нарушением этих Условий."
           ]
         ],
         [
-          "Чего ожидать",
+          "Игры",
           [
-            "В кейсы и апгрейд заложено преимущество сервиса: в среднем вы получаете обратно меньше BRPT, чем вкладываете.",
-            "LootUp не способ заработка. Если пополняете баланс, то только на сумму, которую готовы потратить. Предметы и BRPT, израсходованные в кейсах и апгрейдах, мы не возвращаем."
+            "Результат каждой игры определяется её правилами и данными сервера. Ставка может быть проиграна полностью. Прошлые результаты не гарантируют будущих.",
+            "Игры созданы для развлечения, а не для заработка. Играйте только на то, что готовы потерять. Сервис не компенсирует проигрыши.",
+            "В каждую игру заложено преимущество Сервиса. Шансы, множители и состав призов устанавливает Сервис, который может менять их для следующих игр.",
+            "В «Апгрейде» перед вращением показывается шанс, рассчитанный из соотношения стоимости ставки и стоимости цели. Это ориентир, а не гарантия. Фактическую вероятность каждого вращения определяет алгоритм Сервиса: она может отличаться от показанной в любую сторону и меняться от вращения к вращению, в том числе с учётом преимущества Сервиса и предыдущих игр аккаунта. Если цена предмета изменилась между показом и вращением, вращение сразу проходит с шансом, пересчитанным по текущим ценам; ваша ставка не увеличивается.",
+            "В «Боксах» приз определяется случайным числом и распределением призов, которое установил Сервис. Дорогие призы менее вероятны, чем дешёвые. Изображения и анимация только показывают результат сервера.",
+            "В «Ракете» выигрывает тот, кто забрал выигрыш до того, как ракета улетела. Момент окончания полёта определяет сервер. Задержки связи и зависание устройства или приложения — ваш риск: учитывается момент, когда сервер получил запрос. Автовывод срабатывает, только если ракета пролетела дальше заданного вами множителя: если полёт закончился ровно на нём, ставка проиграна. Максимальный множитель раунда ограничен.",
+            null,
+            "В «Кометах» соперниками управляет Сервис. Их сложность устанавливает Сервис; она может отличаться от полёта к полёту и зависеть от ставки. Результат полёта проверяется на сервере; до окончания проверки полёт имеет статус «на проверке», а выигрыш начисляется только после подтверждения.",
+            "<b>Проверка честности.</b> В «Апгрейде» и «Боксах» хеш серверного сида виден до игры; после смены сида предыдущий раскрывается, и случайное число можно пересчитать по формуле, показанной в разделе «Доказуемая честность». В «Ракете» хеш сида раунда публикуется до полёта, а сид раскрывается после него. Эта проверка подтверждает, что случайное число не было подменено после ставки. Она не раскрывает правила, по которым Сервис устанавливает вероятности и распределение призов, и не означает, что вероятность равна шансу, показанному на экране.",
+            "Демо-режимы и бесплатные попытки не списывают и не начисляют BRPT, если прямо не указано иное.",
+            "Минимальная и максимальная ставка, максимальный выигрыш и другие лимиты показаны в игре или установлены Сервисом. Сервис может менять их и отклонить конкретную ставку.",
+            "Если раунд не завершился из-за технического сбоя или перезапуска, Сервис может рассчитать его по данным сервера либо отменить и вернуть ставку. Выигрыш, которого не было по данным сервера, не начисляется, даже если его показал экран.",
+            "Запрещены программы для игры, сговор, игра нескольких аккаунтов одного человека друг против друга, передача BRPT и предметов другому игроку через игры и использование ошибок игр. Полученные таким образом результаты аннулируются.",
+            "Новые игры и режимы могут открываться в тестовом режиме для ограниченной группы пользователей. На них распространяются эти Условия; такие игры могут быть изменены или закрыты в любое время.",
+            "Лента выигрышей, история раундов и результаты других игроков показываются для информации. В них могут входить результаты аккаунтов, описанных в пункте 10.4.",
+            "В играх, где показаны соперники, столы или списки участников, часть участников может быть демонстрационными участниками (ботами) Сервиса без специальной пометки."
           ]
         ],
         [
-          "Цены, продажа и магазин",
+          "Инвентарь и подарки",
           [
-            "Цены берутся из Telegram Market и обновляются примерно раз в час, пока в игру играют. Если цена изменилась после того, как вы её увидели, ничего не списывается, и вы видите новую. В магазине мы прибавляем к цене рынка 7%. Редкие модели и фоны Black и Onyx Black стоят дороже обычных. Цены могут и вырасти, и упасть.",
-            "При продаже вы получаете 90% цены NFT в магазине. Везде, кроме магазина, показана именно эта цена продажи.",
-            "Продажа и покупка в магазине окончательны."
+            "Предмет — это запись о подарке в вашем инвентаре внутри Сервиса. Пока предмет не выведен в Telegram, он существует только в учёте Сервиса и не является вашим подарком Telegram.",
+            "Оценку предмета в BRPT Сервис рассчитывает по своему каталогу и рыночным данным; она может меняться в любую сторону. Сервис не гарантирует, что предмет можно будет продать или вывести по прежней оценке.",
+            "Предмет можно продать Сервису за BRPT. Сумма, которую вы получите, показывается до продажи. Она может быть ниже оценки предмета: разница — комиссия Сервиса. Это общее правило, а не ограничение вашего аккаунта. Продажа окончательна.",
+            "Когда предмет используется как ставка, он оценивается на момент ставки.",
+            "Не каждый предмет можно вывести. Если предмет нельзя вывести, это показано в инвентаре; такой предмет можно продать за BRPT.",
+            "Изображение предмета может не совпадать с экземпляром, полученным при выводе: у NFT-подарков модель, фон, символ и номер могут отличаться (пункт 9.9).",
+            "Покупки за BRPT внутри игр, например скины, окончательны: BRPT не возвращаются, а купленное нельзя продать или вывести, если прямо не указано иное."
+          ]
+        ],
+        [
+          "Пополнения",
+          [
+            "Способы пополнения, их курсы, минимальные и максимальные суммы показаны в разделе «Пополнить». На дату этой редакции это Telegram Stars, GRAM (TON) и подарки Telegram. Способ может быть временно недоступен или отключён.",
+            "Пополнение — это приобретение BRPT для использования внутри Сервиса. Сумма BRPT рассчитывается по курсу, показанному в момент оплаты. После зачисления BRPT услуга пополнения считается оказанной.",
+            "<b>Telegram Stars.</b> Оплата проходит внутри Telegram по его правилам. Условия оплаты в Stars и возвратов изложены в Условиях Telegram, раздел 2; по вопросам оплаты используйте команду /paysupport (раздел 3).",
+            "Если платёж в Telegram Stars возвращён или оспорен, зачисленные за него BRPT и бонус списываются, неисполненные заявки на вывод отменяются, а вывод закрывается до окончания проверки. Если BRPT уже потрачены, применяется пункт 13.10, а вывод остаётся закрытым, пока вопрос не решён с поддержкой.",
+            "<b>GRAM (TON).</b> Переводите только в сети TON, на адрес, в сумме и с комментарием, показанными в окне пополнения. Комментарий обязателен. Оплачивайте счёт один раз и одним способом. Перевод в другой сети, без комментария, на другой адрес или из сервиса, который изменяет данные перевода, не зачисляется автоматически, и в некоторых случаях его нельзя найти и вернуть. Зачисление происходит после подтверждения сетью TON.",
+            "<b>Подарки Telegram.</b> Засчитываются только подарки, отправленные на официальный аккаунт, показанный в окне пополнения, и только пока включён приём подарков. Обычный подарок оценивается по каталогу Сервиса, NFT-подарок — по самой низкой доступной цене его коллекции или модели на момент получения. Редкость номера, модели, фона и символа не даёт надбавки, если прямо не показано иное. Точная сумма заранее не гарантируется. Если цену нельзя определить автоматически, пополнение проверяется вручную.",
+            "Подарок, отправленный как пополнение, переходит Сервису и не возвращается тем же экземпляром. Не отправляйте подарки на этот аккаунт с другой целью: пока включён приём подарков, Сервис считает пополнением каждый полученный подарок.",
+            "Пополняйте только собственными средствами. Запрещено пополнять чужими или украденными платёжными средствами либо от имени третьих лиц.",
+            "Создание счёта не подтверждает оплату. Пополнение завершено, когда BRPT зачислены на баланс. Если оплата прошла, а BRPT не поступили, напишите в поддержку: укажите способ, сумму, дату и номер операции.",
+            "<b>Возврат пополнений.</b> Потраченные или проигранные BRPT не возвращаются. Запрос на возврат неиспользованного пополнения Сервис рассматривает индивидуально; возврат возможен только тем же способом и тому же плательщику, а бонусы за это пополнение отменяются. Выигрыши, бонусы и награды деньгами не возвращаются."
           ]
         ],
         [
           "Вывод",
           [
-            "Вывод убирает предмет из вашего профиля. В ваш Telegram ничего не отправляется, и вы не получаете за него ни NFT, ни подарка, ни денег.",
-            "Когда вы нажимаете «Вывести», предмет замораживается: его нельзя продать или поставить в апгрейд.",
-            "Админ подтверждает заявку или отклоняет её. После подтверждения предмет навсегда исчезает из профиля. Если заявка отклонена, он возвращается в ваши предметы.",
-            "Ответ приходит в чат с ботом."
+            "Варианты вывода, их цена в BRPT, минимальные и максимальные суммы и условия показаны в разделе «Вывод». На дату этой редакции это подарки Telegram (из инвентаря или за BRPT с баланса), NFT-подарки, Telegram Premium и GRAM (TON). Вариант может быть временно недоступен или отключён.",
+            "Вывод — это возможность, которую Сервис предоставляет на своих условиях (пункт 2.6). Сервис может менять условия вывода, вводить и менять лимиты, в том числе на сумму и число заявок за период.",
+            "Для вывода могут требоваться условия, показанные на экране вывода: подписка на канал @monn_up, отыгрыш бонуса (пункт 5.7), а для аккаунтов без пополнений также публикация истории, приглашённый подтверждённый друг, выполненное задание партнёра и другие. Набор условий определяет Сервис, который может менять его для новых заявок.",
+            "Для вывода может быть доступен не весь баланс: учитываются отыгрыш, существующие заявки, лимиты и проверки.",
+            "<b>Проверка.</b> Часть заявок исполняется автоматически, часть вручную проверяет сотрудник. Сервис может направить любую заявку на ручную проверку и попросить у вас пояснения. Сроки, показанные в интерфейсе или названные поддержкой, приблизительны и не являются обязательством. Статусы «в обработке», «готовится к отправке» и «проверка доставки» ещё не означают доставку. Заявка может ждать, пока Сервис пополнит резерв для отправки; повторно с вас ничего не списывается.",
+            "Сервис может задержать заявку на время проверки или отклонить её, если есть признаки нарушения этих Условий, оспоренный или возвращённый платёж, ошибочное начисление, санкция по разделу 12 или если заявку нельзя исполнить. При отклонении BRPT или предмет возвращаются на аккаунт, кроме случаев, когда они списываются по разделу 12 или пункту 13.6.",
+            "<b>Только себе.</b> Подарки отправляются только на тот аккаунт Telegram, к которому привязан аккаунт LootUp. GRAM выводятся на адрес кошелька, указанный вами в заявке; за его правильность отвечаете вы. Выводить для третьих лиц или на чужой кошелёк запрещено.",
+            "<b>Подарки за BRPT.</b> Цена подарка в BRPT показывается до подтверждения и списывается при создании заявки. Если к моменту отправки подарок в Telegram подорожал, закончился или недоступен, Сервис ничего не отправляет автоматически: заявка переходит на ручную проверку, а ваши BRPT остаются зарезервированными под неё. Если такого же подарка в Telegram больше нет, Сервис может отправить другой подарок той же стоимости или вернуть BRPT.",
+            "<b>NFT-подарки.</b> Сервис передаёт экземпляр из той же коллекции — из собственного запаса или купленный на рынке. Модель, фон, символ и номер экземпляра могут отличаться от изображения. Оценка в BRPT и цена покупки экземпляра могут различаться; доплачивать вам не нужно. Если цена коллекции выросла с момента заявки или подходящего экземпляра нет, Сервис может подождать, подтвердить покупку по новой цене, предложить равноценную замену или вернуть предмет в инвентарь. Если рыночная цена изменилась между заявкой и отправкой, разница вам не выплачивается и с вас не взимается.",
+            "<b>GRAM (TON).</b> Курс и сумма к получению фиксируются в заявке на ограниченное время и показываются до подтверждения. Комиссии сети и платёжного сервиса, если они есть, показываются до подтверждения. При сбое источника курса пополнения и выводы в GRAM временно приостанавливаются.",
+            "<b>Отмена.</b> Вы можете отменить свою заявку, пока отправка не началась: предмет возвращается в инвентарь, BRPT — на баланс. Заявку, которая уже отправляется, отменить нельзя.",
+            "<b>Отправленное нельзя отозвать.</b> После отправки подарок или перевод вернуть нельзя. Дальнейшие ограничения Telegram на передачу, продажу или обмен подарка устанавливает Telegram; Сервис ими не управляет (Условия Telegram, раздел 4).",
+            "Чтобы получить подарок, в вашем профиле Telegram должно быть указано имя пользователя (@username). Без него заявка переходит на ручную проверку, а подарок может прийти с ограничениями на передачу и продажу. Если вы измените или удалите имя пользователя после заявки, отправка может не состояться.",
+            "Если подарок или перевод не пришёл, отправьте поддержке номер заявки. Создавать заявку заново или писать несколько раз не нужно — это не ускоряет проверку.",
+            "Сервис не отвечает за задержки и отказы на стороне Telegram, сети TON, рынков подарков и платёжных сервисов, но рассматривает обращения по собственным заявкам."
           ]
         ],
         [
-          "Нарушения",
+          "Блогеры, стримеры, авторы видео и тестовые аккаунты",
           [
-            "Нарушения: несколько аккаунтов, автоматизация, использование ошибок приложения, чужие платёжные средства, обман поддержки.",
-            "За них мы можем приостановить аккаунт на время проверки, отменить полученное нечестно, отказать в выводе или закрыть аккаунт.",
-            "Если вы не согласны с решением, напишите в поддержку в течение 14 дней. Мы проверим его ещё раз.",
-            "Нашли ошибку? Сообщите о ней в поддержку и не пользуйтесь ей."
+            "Сотрудничество с блогерами, стримерами и авторами видео и клипов ведётся по отдельным договорённостям с Сервисом и только со взрослыми. Если такая договорённость отличается от этих Условий, в отношении её предмета действует договорённость, а во всём остальном — эти Условия.",
+            "Выплаты и бонусы по таким программам начисляются только на условиях программы и после проверки результата. Накрученные просмотры, чужие видео, ложные обещания зрителям и нарушение условий программы лишают права на выплату; уже выплаченное может быть списано.",
+            "Автор не вправе обещать зрителям гарантированный выигрыш или заработок, обращаться к несовершеннолетним, выдавать тестовый баланс за собственные деньги без пояснения, продавать промокоды, аккаунты и подарки от имени LootUp. Личные промокоды стримеров действуют в пределах, установленных Сервисом.",
+            "Аккаунты сотрудников, тестировщиков, блогеров и стримеров могут работать на особых условиях: с балансом, выданным Сервисом для тестирования и демонстрации, и с настройками игр, включая шансы, которые отличаются от настроек обычных пользователей. Особые условия одного аккаунта не меняют шансы других пользователей. Результаты на таких аккаунтах, в том числе в стримах, видео и ленте выигрышей, не показывают и не гарантируют результаты других пользователей.",
+            "BRPT и предметы, выданные Сервисом для тестирования и демонстрации, не предназначены для вывода. Заявки на вывод с аккаунтов, получивших такие начисления, проверяются вручную.",
+            "Особые условия не дают их обладателю прав администратора и не освобождают его от этих Условий. Сервис может отменить их в любое время.",
+            "Поддержка не обсуждает и не обещает условия сотрудничества, оплату или стартовый баланс; их согласовывает только уполномоченный представитель Сервиса.",
+            "Участник программ для блогеров, стримеров и авторов видео и клипов подтверждает, что ему исполнилось 18 лет, и лично отвечает за достоверность этого подтверждения. Если это не так, Сервис может прекратить сотрудничество.",
+            "Пока для аккаунта действуют особые условия (пункт 10.4), вся игра на нём идёт с особыми настройками, включая игру на ваши собственные пополнения. Поэтому BRPT и предметы, полученные на таком аккаунте, не предназначены для вывода независимо от того, на какие средства велась игра, и Сервис может отклонить заявки на их вывод.",
+            "Аккаунт с особыми условиями можно пополнять. Если вы хотите играть на собственные средства с возможностью вывода, попросите отключить особые условия до пополнения. Собственные пополнения, сделанные во время действия особых условий, рассматриваются для возврата по вашему запросу при отключении особых условий; возврат не превышает сумму этих пополнений за вычетом уже выведенного."
           ]
         ],
         [
-          "Сбои и ответственность",
+          "Поддержка",
           [
-            "Приложение может работать с перерывами. Мы можем менять и отключать его функции.",
-            "Если открытие или апгрейд прервались из-за сбоя, мы завершим их по сохранённому результату или вернём ставку.",
-            "Начисленное по ошибке мы можем списать.",
-            "Мы не отвечаем за работу Telegram и других сторонних сервисов.",
-            "Соглашение не отменяет прав, которые закон не разрешает ограничивать."
+            "Поддержка работает в чате @lootupsupport и в чате поддержки мини-приложения; ответы могут приходить и через бота @lootupsupportbot. Пишите с того аккаунта Telegram, на котором играете, и сразу указывайте суть вопроса, номер заявки или операции, сумму и дату.",
+            "Первым может ответить ИИ-ассистент. Он отвечает на основе данных аккаунта и документов Сервиса; при необходимости подключается сотрудник.",
+            "Ответ ИИ-ассистента — справочная информация. Он не является обещанием, гарантией, решением по спору или изменением условий. Если ответ ИИ-ассистента отличается от этих Условий или данных сервера, действуют эти Условия и данные сервера. Решения по спорам, начислениям и санкциям принимает только сотрудник Сервиса.",
+            "Обещание сотрудника о начислении или компенсации действительно, только если оно дано прямо и в чате поддержки. Скриншоты переписки вне официальной поддержки не принимаются.",
+            "Поддержка не раздаёт подарки и BRPT по просьбе, не засчитывает задания вместо партнёра, не компенсирует проигрыши и не раскрывает критерии проверок.",
+            "В поддержке запрещены оскорбления, угрозы, шантаж, спам, флуд, реклама, попрошайничество, обман и выдача себя за другого человека или сотрудника. Сервис может оставлять такие сообщения без ответа и ограничить или закрыть доступ к поддержке.",
+            "Сервис старается отвечать быстро, но не гарантирует срок ответа. Повторные сообщения по тому же вопросу не ускоряют очередь.",
+            "Официальные аккаунты LootUp: бот @MonnUpbot, новостной канал @monn_up, поддержка @lootupsupport и бот поддержки @lootupsupportbot; официальный сайт — lootup.io. Сотрудники не пишут первыми с просьбой перевести деньги, Stars или подарки и не продают «схемы». Сервис не отвечает за действия тех, кто выдаёт себя за LootUp."
           ]
         ],
         [
-          "Cookies",
+          "Нарушения и последствия",
           [
-            "На вашем устройстве сохраняется только то, что нужно для игры, например звук и язык. Рекламных cookies и трекеров нет. Подробнее об этом сказано в политике конфиденциальности."
+            "Нарушениями являются:<br>• более одного аккаунта на человека; чужие, купленные и переданные аккаунты (пункт 3.2);<br>• фермы аккаунтов, боты, скрипты, эмуляторы, подмена данных и вмешательство в работу Сервиса (пункт 3.5);<br>• накрутка заданий, приглашений, промокодов и акций; приглашение собственных аккаунтов;<br>• использование ошибок и уязвимостей Сервиса вместо сообщения о них в поддержку;<br>• сговор в играх и передача BRPT и предметов между аккаунтами;<br>• чужие или украденные платёжные средства; возврат или оспаривание платежа после использования зачисленных BRPT;<br>• вывод на чужие кошельки и аккаунты или для третьих лиц;<br>• обман поддержки; поддельные скриншоты и документы;<br>• оскорбления, угрозы и спам в адрес Сервиса и его сотрудников;<br>• использование Сервиса для отмывания денег, мошенничества и других незаконных целей;<br>• любое другое нарушение этих Условий и связанных документов.",
+            "При нарушении или обоснованном подозрении в нём Сервис может без предварительного предупреждения, в отношении одного аккаунта или всех связанных аккаунтов:<br>• вынести предупреждение;<br>• отменить и списать награды, бонусы и выигрыши, полученные благодаря нарушению, включая начисленные ранее и уже потраченные;<br>• обнулить баланс и аннулировать предметы в инвентаре;<br>• отклонить ещё не отправленные заявки на вывод и закрыть вывод;<br>• закрыть доступ к реферальной программе, промокодам, заданиям, бонусам, акциям, отдельным играм или поддержке;<br>• отложить начисления и приостановить операции по аккаунту на время проверки;<br>• заблокировать аккаунт;<br>• сообщить о нарушении партнёрам и платёжным сервисам, если это нужно для защиты от мошенничества.",
+            "Сервис сам выбирает меру с учётом тяжести нарушения. Вывод может быть закрыт без блокировки аккаунта: аккаунт продолжает работать, но вывод с него недоступен.",
+            "Сервис не обязан раскрывать признаки, по которым установлено нарушение, или предоставлять доказательства, если это позволило бы обойти проверки.",
+            "Списанное по этому разделу не возвращается и не компенсируется. Ваши собственные пополнения, не затронутые нарушением, Сервис рассматривает отдельно по обращению в поддержку.",
+            "Если вы считаете решение ошибкой, направьте претензию в поддержку @lootupsupport в течение 14 дней со дня решения и объясните ситуацию. Сервис проведёт повторную проверку. Решение после повторной проверки окончательно; оно не ограничивает права, которые закон не позволяет ограничивать (пункт 13.9).",
+            "Если вы нашли ошибку или уязвимость — не используйте её, сообщите о ней в поддержку. Использование ошибки является нарушением, даже если её допустил сам Сервис."
           ]
         ],
         [
-          "Споры и изменения",
+          "Отказ от гарантий и ограничение ответственности",
           [
-            "По любому спору сначала напишите в поддержку. Укажите дату и что произошло.",
-            "Новая редакция публикуется здесь с новой датой. О важных изменениях мы сообщим в приложении.",
-            "Основной текст на русском. Если перевод с ним расходится, действует русский текст."
+            "Сервис предоставляется «как есть» и «по мере доступности». Сервис не гарантирует, что будет работать без перерывов и ошибок, что его функции вам подойдут и что какие-либо игры, задания, способы пополнения и вывода будут доступны.",
+            "Сервис может проводить технические работы, обновлять, приостанавливать и отключать любые функции, а также полностью или частично прекратить работу без предварительного уведомления. Начисление или выплата, задержанные из-за сбоя Сервиса, производятся после его устранения; сама задержка не даёт права на компенсацию.",
+            "Сервис не отвечает за сбои, задержки, ограничения и решения третьих лиц: Telegram, сети TON и других блокчейнов, платёжных и криптовалютных сервисов, рынков подарков, партнёров и платформ заданий, операторов связи и хостинг-провайдеров.",
+            "Сервис не отвечает за убытки, вызванные вашими собственными действиями: неверным адресом кошелька, переводом в неверной сети, передачей доступа к аккаунту, выполнением подозрительных заданий, действиями на сторонних ресурсах и общением с мошенниками.",
+            "Сервис не отвечает за изменение цен подарков, курсов и стоимости цифровых активов до, во время и после операции.",
+            "<b>Ошибки начисления.</b> Если BRPT, предмет, награда или выигрыш начислены по ошибке, из-за сбоя, неверной цены или неверной настройки, Сервис может исправить ошибку: списать начисленное по ошибке, отменить операцию и связанные заявки на вывод — в том числе позднее и в том числе если начисленное уже потрачено. Ошибочное начисление не даёт вам права на него. Если начисленное по ошибке или отправленное дважды уже выведено, вы обязаны это вернуть, а Сервис может удержать это из вашего баланса и будущих начислений.",
+            "Сервис не несёт ответственности за неисполнение обязательств из-за обстоятельств вне его контроля: аварий и атак на инфраструктуру, блокировок и ограничений со стороны Telegram, платёжных сервисов и государственных органов, изменений законодательства, сбоев связи и электроснабжения, стихийных бедствий и военных действий.",
+            "В пределах, допустимых применимым законом, Сервис не возмещает косвенные убытки, упущенную выгоду и моральный вред, а его ответственность перед вами в любом случае ограничена суммой ваших собственных пополнений, не использованных в Сервисе.",
+            "Ничто в этих Условиях не ограничивает права, которые по закону вашей страны нельзя ограничить соглашением.",
+            "Если на балансе недостаточно BRPT для списания, предусмотренного этими Условиями или связанными документами, Сервис может удержать недостающее из будущих начислений и закрыть вывод до его погашения.",
+            "Если Сервис по собственному решению начисляет компенсацию или бонус из-за сбоя или неудобства, это добровольное решение для конкретного случая. Оно не обязывает Сервис поступать так же в других случаях."
+          ]
+        ],
+        [
+          "Интеллектуальная собственность",
+          [
+            "Название и логотип LootUp, дизайн, тексты, изображения, игры, программный код и другие материалы Сервиса принадлежат Сервису или используются им на законном основании.",
+            "Вам предоставляется простое личное право использовать Сервис по назначению. Запрещено копировать, изменять, декомпилировать и распространять материалы и код Сервиса, создавать копии и «зеркала» Сервиса, а также использовать название LootUp так, чтобы выдавать себя за Сервис.",
+            "Названия и изображения подарков Telegram и товарные знаки Telegram и партнёров принадлежат их владельцам и показаны в описательных целях.",
+            "Публикуя историю или видео о LootUp в рамках акции или программы, вы разрешаете Сервису ссылаться на них и показывать их в материалах Сервиса."
+          ]
+        ],
+        [
+          "Изменение Условий, споры и заключительные положения",
+          [
+            "Эти Условия вступают в силу с момента публикации. Сервис может их менять: новая редакция с датой публикуется на странице документа и в разделе «Документы» и вступает в силу с момента публикации. О существенных изменениях Сервис может дополнительно сообщить в боте, мини-приложении или канале @monn_up. Если вы продолжаете пользоваться Сервисом после публикации, вы соглашаетесь с новой редакцией.",
+            "Новая редакция не пересчитывает уже завершённые операции. К незавершённым заявкам и спорам применяется редакция, действующая на момент их рассмотрения, если она не ухудшает ваше положение по уже принятому решению.",
+            "Любой спор решается через поддержку @lootupsupport. Направьте претензию в течение 14 дней со дня спорного решения или операции: опишите ситуацию и приложите номера заявок и операций. Сервис проводит повторную проверку; решение после неё окончательно (пункт 12.6). Обращение в поддержку — обязательный первый шаг перед любыми другими действиями.",
+            "Данные учёта Сервиса — история операций, журналы и записи сервера — используются при разрешении спора как основное подтверждение событий в Сервисе.",
+            "Если какой-либо пункт этих Условий признан недействительным, остальные пункты продолжают действовать.",
+            "Эти Условия составлены на русском языке и переведены на английский. При расхождении преимущество имеет русский текст.",
+            "То, что Сервис не воспользовался каким-либо своим правом сразу, не означает отказа от этого права.",
+            "По любым вопросам об этих Условиях обращайтесь в поддержку @lootupsupport."
+          ]
+        ],
+        [
+          "Связанные документы",
+          [
+            "<button data-a=\"doc\" data-v=\"privacy\">Политика конфиденциальности</button> — какие данные получает Сервис, зачем и кому они передаются.",
+            "<button data-a=\"doc\" data-v=\"tasks\">Правила заданий партнёров</button> — как работают задания, подтверждение и списание наград.",
+            "Условия Telegram: бот, мини-приложение, Stars — оплата в Stars, возвраты и вопросы по платежам.",
+            "Эти документы являются частью настоящих Условий. Если специальный документ отличается от этих Условий в отношении своего предмета, применяется специальный документ."
           ]
         ]
       ],
@@ -597,7 +744,7 @@
           [
             "Выполнять задания с нескольких аккаунтов, через ботов или скрипты.",
             "Подписываться и отписываться ради повторной награды.",
-            "За нарушения награда списывается, а аккаунт может быть ограничен по соглашению."
+            "За нарушения награда списывается, а аккаунт может быть ограничен по Условиям."
           ]
         ],
         [
@@ -611,15 +758,15 @@
       ],
       "fair": [
         ["Сначала результат", "Он определяется и сохраняется до начала анимации. Пропуск и скорость на него не влияют."],
-        ["Колесо показывает точный шанс", "Если там 50%, в среднем удаётся один апгрейд из двух."],
+        ["Колесо показывает расчётный шанс", "Он рассчитан из стоимости ставки и приза. Это ориентир, а не гарантия: по пункту 6.4 Условий фактическая вероятность может отличаться от него в любую сторону и меняться от вращения к вращению."],
         ["Приз известен заранее", "При удаче в ваши предметы попадёт NFT с той моделью и фоном, которые показаны перед апгрейдом."],
         [
           "Как проверить игру",
-          "До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз."
+          "До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз. Проверка подтверждает, что число не подменили после ставки. Она не означает, что вероятность равна шансу на экране (пункт 6.9 Условий)."
         ],
         [
           "Кто определяет результат",
-          "В Telegram это делает наш сервер. Хеш вы видите до игры, поэтому изменить результат после неё нельзя, и настройки для этого в игре нет ни у кого, в том числе у админов. В демо в браузере результат определяется на устройстве, а ведущий может задать следующий в меню «Демо»."
+          "В Telegram это делает наш сервер. Хеш вы видите до игры, поэтому изменить результат после неё нельзя. По пункту 10.4 Условий аккаунты сотрудников, тестировщиков, блогеров и стримеров могут играть с другими настройками, включая шансы, поэтому их результаты не показывают, что получат другие. В демо в браузере результат определяется на устройстве, а ведущий может задать следующий в меню «Демо»."
         ]
       ]
     }
