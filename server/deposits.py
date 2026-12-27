@@ -17,6 +17,7 @@ for an expensive NFT or one far above the others of its collection an admin has 
 """
 import asyncio, base64, binascii, html, json, logging, os, re, secrets, time
 from collections import OrderedDict
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from aiohttp import ClientSession, ClientTimeout
@@ -65,13 +66,22 @@ if TON['wallet'] and not WALLET:
     raise Broken('assets/data/bot.json: deposits.ton.wallet is not a TON address')
 
 
+RATES = (
+    ('tonapi.io', 'https://tonapi.io/v2/rates', {'tokens': 'ton', 'currencies': 'usd'}, lambda d: d['rates']['TON']['prices']['USD']),
+    ('coinbase.com', 'https://api.coinbase.com/v2/prices/TON-USD/spot', {}, lambda d: d['data']['amount']),
+    ('kraken.com', 'https://api.kraken.com/0/public/Ticker', {'pair': 'TONUSD'}, lambda d: d['result']['TONUSD']['c'][0]),
+    ('coingecko.com', 'https://api.coingecko.com/api/v3/simple/price', {'ids': 'the-open-network', 'vs_currencies': 'usd'}, lambda d: d['the-open-network']['usd']),
+)
+
+
 class Deposits:
     def __init__(self, game, market):
         self.game, self.market = game, market
         self.web, self.wake, self.job, self.jobs = None, asyncio.Event(), None, set()
         self.quotes = OrderedDict()                       # (player, slug): (time, quote)
         self.collections, self.listed = {}, 0.0           # Portals: collection: its number there
-        self.usd, self.priced = 0.0, -1e9
+        self.usd, self.priced, self.pause, self.sources = 0.0, -1e9, -1e9, ''
+        self.failed = ''                                  # why the last evaluation failed, for /bot
         self.scanned, self.lost = 0, OrderedDict()        # when the wallet was read last; transactions without a known comment
         self.name = ''                                    # the account that gets the NFTs
 
@@ -109,29 +119,53 @@ class Deposits:
 
     # ------------------------------------------------------------ prices
     async def coin(self):
-        """Dollars for 1 TON, two minutes old at most. A second source has to agree roughly, so that one wrong number never sets a price"""
-        if time.monotonic() - self.priced > 120:
+        """Dollars for 1 TON, two minutes old at most. Any source may refuse a server that shares its address with others, so all are asked at once.
+        Two have to agree roughly (or one and the last price we know), so that one wrong number never sets a price. The lowest one counts"""
+        now = time.monotonic()
+        if now - self.priced <= 120:
+            return self.usd
+        if now < self.pause:
+            return self.known()
+        async def ask(name, url, params, read):
             try:
-                usd = float((await self.get('https://tonapi.io/v2/rates', tokens='ton', currencies='usd'))['rates']['TON']['prices']['USD'])
-                try:
-                    other = float((await self.get('https://api.coingecko.com/api/v3/simple/price', ids='the-open-network', vs_currencies='usd'))['the-open-network']['usd'])
-                except Exception:
-                    other = self.game.usd or self.game.at['usd']      # from yesterday or today
+                usd = float(read(await asyncio.wait_for(self.get(url, **params), 6)))
+                return name, usd if .01 < usd < 1000 else 0, '' if .01 < usd < 1000 else 'wrong number'
             except Exception as e:
-                log.warning('The price of TON: %s', type(e).__name__)
-                raise Closed('rate') from None
-            if not .01 < usd < 1000 or not .75 < usd / other < 1.33:
-                log.error('The prices of TON don’t agree: %s and %s', usd, other)
-                raise Closed('rate')
-            self.usd, self.priced = min(usd, other) if other else usd, time.monotonic()
+                return name, 0, str(e)[:60] if isinstance(e, ValueError) else type(e).__name__
+        got = await asyncio.gather(*(ask(*s) for s in RATES))
+        found = sorted(usd for _, usd, _ in got if usd)
+        if len(found) == 1:
+            found = sorted([*found, self.usd or self.game.usd or self.game.at['usd']])
+        middle = found[(len(found) - 1) // 2] if found else 0
+        found = [usd for usd in found if .75 < usd / middle < 1.33]
+        self.sources = ', '.join(f"{name}: {why or 'ok'}" for name, _, why in got)
+        if len(found) < 2:
+            log.error('No price of TON. %s', self.sources)
+            self.pause = now + 30
+            return self.known()
+        if any(why for *_, why in got):
+            log.warning('The price of TON: %s', self.sources)
+        self.usd, self.priced = found[0], time.monotonic()
         return self.usd
+
+    def known(self):
+        """While no source answers, the last price is good for a quarter of an hour"""
+        if self.usd and time.monotonic() - self.priced < 900:
+            return self.usd
+        raise Closed('rate')
 
     async def rate(self):
         """BRPT for 1 TON"""
         return await self.coin() / STAR_USD * STAR_RATE
 
     async def telegram(self, slug):
-        p = await self.market.price(slug)
+        try:
+            p = await self.market.price(slug)
+        except Exception as e:                            # a lost connection opens again with the next request
+            if getattr(e, 'code', '') not in ('Telegram busy', 'Telegram did not answer'):
+                raise
+            await asyncio.sleep(1)
+            p = await self.market.price(slug)
         black = p['backdropFloor'] if p['backdrop'] in BLACKS else 0
         return p, {'price': black or p['modelFloor'] or p['floor'], 'floor': p['floor']}
 
@@ -166,23 +200,33 @@ class Deposits:
         x = (d.get('providers') or {}).get('mrkt') or {}
         return {'price': float(x.get('model_floor') or x.get('collection_floor') or 0), 'floor': float(x.get('collection_floor') or 0)}
 
+    def fail(self, why):
+        self.failed = f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} Telegram Market: {why}"
+
     async def quote(self, slug):
         """{gift, model, backdrop, markets: {name: Stars}, low, brpt, review}. Never remembered here: a deposit needs today's price"""
-        rate = await self.coin() / STAR_USD               # Stars for 1 TON
+        try:
+            rate = await self.coin() / STAR_USD           # Stars for 1 TON
+        except Closed:
+            rate = 0                                      # Telegram Market has its prices in Stars and is enough. An admin checks a price from one market
         try:
             p, x = await self.telegram(slug)
         except errors.RPCError as e:
             log.warning('Telegram Market: %s', e)
+            self.fail(type(e).__name__)
             raise Closed('market') from None
         except Exception as e:                            # Problem from server.py
             code = getattr(e, 'code', '')
+            if code not in ('gift not found', 'burned'):
+                log.warning('Telegram Market: %s', code or type(e).__name__)
+                self.fail(code or type(e).__name__)
             raise Closed({'gift not found': 'nogift', 'burned': 'nogift'}.get(code, 'market')) from None
         markets, floors = {}, []
         if x['price']:
             markets['Telegram Market'], floors = x['price'], [x['floor']] if x['floor'] else []
         for name, ask in (('Portals', self.portals), ('MRKT', self.mrkt if os.environ.get('GIFTASSET_KEY', '').strip() else None)):
             try:
-                x = await ask(slug, p) if ask else None
+                x = await ask(slug, p) if ask and rate else None
             except Exception as e:
                 log.warning('%s: %s %s', name, type(e).__name__, e if isinstance(e, ValueError) else '')
                 x = None
@@ -191,7 +235,7 @@ class Deposits:
                 if x['floor']:
                     floors.append(x['floor'] * rate)
         if not markets:
-            raise Closed('noprice')
+            raise Closed('noprice' if rate else 'rate')
         low = min(markets.values())
         brpt = int(low * NFT['share'] * STAR_RATE)
         if brpt < 1:
@@ -318,7 +362,11 @@ class Deposits:
             nft = f"closed: connect @{NFT['account']} on /setup"
         except Exception:
             nft = 'the connected account doesn’t answer'
-        return {'TON deposits': 'ready' if WALLET else 'off', 'NFT deposits': nft}
+        try:
+            await self.coin()
+        except Closed:
+            pass
+        return {'TON price': self.sources, 'last failed evaluation': self.failed or 'none', 'TON deposits': 'ready' if WALLET else 'off', 'NFT deposits': nft}
 
     async def page(self, uid, act, body, user):
         """The tab "NFT gift" of the top-up in the Mini App: the price, the start of a deposit, and whether the gift has arrived"""

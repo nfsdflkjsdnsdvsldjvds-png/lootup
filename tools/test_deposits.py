@@ -15,6 +15,12 @@ from telethon.tl import types as t
 from db import Db
 from game import Game
 
+
+class Problem(Exception):
+    def __init__(self, code, status):
+        self.code, self.status = code, status
+
+
 RAW = '0:' + '83DFD552E63729B472FCBCC8C45EBCC6691702558B68EC7527E1BA403A0F31A8'
 assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N') == RAW
 assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2M') == ''      # one wrong letter
@@ -84,7 +90,14 @@ async def main():
     async def nothing():
         return True
     game.save = nothing
+    down, wild = [], ''
     async def get(url, headers=None, **p):
+        if any(s in url for s in down):
+            raise ValueError('says 429')
+        if 'coinbase' in url:
+            return {'data': {'amount': wild or '.65'}}
+        if 'kraken' in url:
+            return {'result': {'TONUSD': {'c': ['.65', '1']}}}
         if 'tonapi' in url:
             return {'rates': {'TON': {'prices': {'USD': .65}}}}
         if 'coingecko' in url:
@@ -99,6 +112,45 @@ async def main():
     x, balance = D.TEXT['en'], lambda who: (game.players[str(who)]['s'] or {}).get('balance', 0)
     async def new(kind):
         return (await game.use(game.db.deposits, 'kind = ? ORDER BY created_at DESC, id', kind))
+
+    # the price of TON and evaluations while sources are down
+    def forget():
+        d.usd, d.priced, d.pause = 0.0, -1e9, -1e9
+    down[:] = ['tonapi']
+    assert await d.coin() == .65 and 'tonapi.io: says 429' in d.sources
+    forget(); wild = '9'
+    assert await d.coin() == .65, 'one wrong number changes nothing'
+    forget(); down[:] = ['tonapi', 'kraken', 'coingecko']
+    try:
+        await d.coin()
+        raise SystemExit('a lone wrong number was believed')
+    except D.Closed as e:
+        assert str(e) == 'rate'
+    forget(); wild = ''; down.append('coinbase')
+    q = await d.quote('PlushPepe-7')
+    assert q['markets'] == {'Telegram Market': 10000} and q['brpt'] == 9000 and q['review'] == 'few'
+    d.usd, d.priced, d.pause = .65, time.monotonic() - 600, -1e9
+    assert await d.coin() == .65, 'the last price helps for a while'
+    forget(); down.clear()
+    real, tries = market.price, []
+    async def shaky(slug):
+        tries.append(slug)
+        if len(tries) == 1:
+            raise Problem('Telegram did not answer', 502)
+        return await real(slug)
+    market.price = shaky
+    assert (await d.quote('PlushPepe-7'))['brpt'] == 9000 and len(tries) == 2
+    async def off(slug):
+        raise Problem('not connected', 503)
+    market.price = off
+    try:
+        await d.quote('PlushPepe-7')
+        raise SystemExit('a price without Telegram')
+    except D.Closed as e:
+        assert str(e) == 'market'
+    s = await d.status()
+    assert s['last failed evaluation'].endswith('not connected') and 'tonapi.io: ok' in s['TON price'], s
+    market.price = real
 
     # TON: 1 TON = 0.65 / 0.013 = 50 BRPT
     await d.ask_ton(ann, '10', x)
