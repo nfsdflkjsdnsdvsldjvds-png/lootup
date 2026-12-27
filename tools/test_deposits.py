@@ -27,6 +27,7 @@ assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2M') == ''  
 D.WALLET, D.TON['wallet'], D.NFT['on'] = RAW, RAW, True
 D.NFT['account'] = 'LootUp_NFT'
 ME, ANN, BOB = 500, 111, 222
+D.PEEK = 0
 sent = []
 
 
@@ -309,7 +310,7 @@ async def main():
             assert str(e) == why, (bad, str(e))
     one = (await page('gram', amt='5', code='LOOT5'))['res']
     two = (await page('gram', amt='10', code='LOOT5'))['res']
-    assert one['id'] == two['id'] and one['n'] == 262 and two['n'] == 525 and f"text={two['id']}" in two['url'] and two['amt'] == '10', two
+    assert one['id'] == two['id'] and one['n'] == 262 and two['n'] == 525 and f"text={two['id']}" in two['url'] and two['amt'] == '10' and two['nano'] == '10000000000', two
     assert (await page('arrived', id=two['id']))['res']['st'] == 'new'
     was, dep = balance(ANN), game.players[str(ANN)]['s']['dep']
     pays('g1', 10, two['id'])
