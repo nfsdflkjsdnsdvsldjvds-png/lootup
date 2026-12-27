@@ -1470,7 +1470,7 @@ window.LOOTUP_RUN = () => {
     // Gram, the coin of the TON network (Toncoin until June 2026). The player sends it from a wallet with a comment, and the server recognises the comment.
     // The rate comes from the server, which reads the prices of Stars on Fragment. The demo in a browser has the one from settings.json
     const GRAM = D.settings.topUp.gram, GRAMSIGN = '<svg class="st gramsign" aria-hidden="true"><use href="#i-gram"/></svg>';
-    const gm = { amt: '10', rate: LIVE ? 0 : GRAM.stars, lo: 1, hi: 1000, at: 0, asking: false, dep: null, went: false, wait: false, note: '' };
+    const gm = { hand: false, amt: '10', rate: LIVE ? 0 : GRAM.stars, lo: 1, hi: 1000, at: 0, asking: false, dep: null, went: false, wait: false, note: '' };
     const gramStops = () => { const a = []; for (let n = Math.ceil(gm.lo); n < gm.hi; n += n < 20 ? 1 : n < 100 ? 5 : n < 500 ? 25 : 50) a.push(n); return [...a, gm.hi]; };
     const grams = () => { const n = +gm.amt; return n >= gm.lo && n <= gm.hi ? n : 0; };
     const gramBase = () => Math.floor(grams() * gm.rate * STAR_RATE + 1e-6);
@@ -1479,7 +1479,7 @@ window.LOOTUP_RUN = () => {
     const gramDraw = () => { if (gramHere()) { drawTop(); syncAmount(); } };
     function gramHtml() {
         const d = gm.dep, row = (a, b, c) => `<div><small>${a}</small><b>${b}</b>${c ? `<button class="cp" data-a="gramCopy" data-v="${c}">${t('copy')}</button>` : ''}</div>`;
-        if (d) return `<div class="proof gramto">${row(t('grSend'), `${nf(+d.amt)} Gram`, 'amt')}${row(t('grTo'), `<span class="addr">${esc(d.to)}</span>`, 'to')}${row(t('grNote'), esc(d.id), 'id')}${row(t('payGet'), val(d.n))}</div>
+        if (d && gm.hand) return `<div class="proof gramto">${row(t('grSend'), `${nf(+d.amt)} Gram`, 'amt')}${row(t('grTo'), `<span class="addr">${esc(d.to)}</span>`, 'to')}${row(t('grNote'), esc(d.id), 'id')}${row(t('payGet'), val(d.n))}</div>
   <p class="kept left"><b>${t('grMust')}</b> ${t('grWait', { m: d.minutes })}</p>
   <p class="promo-n" role="status">${gm.note}</p>
   ${gm.went ? `<button class="pill q wide" data-a="gramWallet">${t('grOpen')}</button>` : `<button class="pill q wide" data-a="gramSent">${t('grSent')}</button>`}
@@ -1489,6 +1489,7 @@ window.LOOTUP_RUN = () => {
   <p class="getl"><span id="getN"></span></p>
   ${promoHtml()}
   <p class="promo-n" id="gramN" role="status" ${gm.note ? '' : 'hidden'}>${gm.note}</p>
+  <div id="gramW">${walletHtml()}</div>
   <p class="gramr" id="gramR"></p>`;
     }
     function syncGram() {
@@ -1499,7 +1500,8 @@ window.LOOTUP_RUN = () => {
             $('#getN').innerHTML = !grams() ? t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' }) : gm.rate ? `${t('youGet')} ${val(gramBase() + gramExtra())}${gramExtra() ? ` <small>(+${nf(gramExtra())})</small>` : ''}` : t('grAsk');
             $('#gramR').innerHTML = gm.rate ? t('grRate', { n: nf(gm.rate) + ' ' + TGSTAR }) : '';
             $('#gramN').hidden = !gm.note; $('#gramN').textContent = gm.note;
-            gramRate();
+            $('#gram').disabled = s.disabled = gm.wait; $('#gramW').innerHTML = walletHtml();
+            gramRate(); if (LIVE) wallet().catch(() => { });
         }
         if (sheet) sheet.main = topMain();
         syncMain();
@@ -1513,21 +1515,62 @@ window.LOOTUP_RUN = () => {
         if (gramHere() && !gm.dep) syncGram();
     }
     const gramWhy = e => { const k = e instanceof Refusal && { rate: 'grNoRate', noton: 'grOff', many: 'ngMany', trouble: 'failT' }[e.message]; return k ? t(k) : whyNot(e); };
-    const gramMain = () => gm.wait ? { text: t('ngLooking'), off: true } : gm.dep ? gm.went ? { text: t('grSent'), on: gramSent } : { text: t('grOpen'), on: gramWallet }
+    const gramMain = () => gm.wait ? { text: t(gm.step || 'ngLooking'), off: true } : gm.dep && gm.hand ? gm.went ? { text: t('grSent'), on: gramSent } : { text: t('grOpen'), on: gramWallet }
         : gm.note && !gm.rate ? { text: t('grAgain'), on: () => { gm.at = 0; gm.note = ''; syncGram(); } }
-        : grams() && gm.rate ? { text: t('payBtn', { g: nf(gramBase() + gramExtra()), n: nf(grams()) + ' Gram' }), on: gramPay } : { text: t(grams() ? 'grAsk' : 'enterAmt'), off: true };
+        : grams() && gm.rate ? { text: t('payBtn', { g: nf(gramBase() + gramExtra()), n: nf(grams()) + ' Gram' }), on: LIVE ? gramPay : gramDemo } : { text: t(grams() ? 'grAsk' : 'enterAmt'), off: true };
     async function gramDo(work) {
         if (busy || gm.wait) return;
         if (document.activeElement) document.activeElement.blur();
         gm.wait = true; gm.note = ''; syncGram();
         try { await work(); } catch (e) {
-            gm.wait = false; if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) return refused(e);
+            gm.wait = false; gm.step = ''; if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) return refused(e);
             if (e.message === 'used code' || e.message === 'no code') pay.code = '';
             gm.note = gramWhy(e); Haptic.note('error');
         }
-        gm.wait = false; gramDraw();
+        gm.wait = false; gm.step = ''; gramDraw();
     }
-    const gramPay = () => LIVE ? gramDo(async () => { gm.dep = await server('gram', { amt: String(grams()), code: pay.code }); gm.went = false; }) : gramDemo();
+    const gramOrder = async () => { gm.dep = await server('gram', { amt: String(grams()), code: pay.code }); gm.went = false; };
+    // TON Connect: Telegram's own wallet or any other one. It is connected once, then the amount, the address and the comment are already in the wallet, the player only confirms.
+    // The library is big, so it loads with the tab. Nothing it says credits anything: that needs the transfer itself, which the server finds on the blockchain
+    let tc = null, tcWait = null;
+    const wallet = () => tcWait || (tcWait = (async () => {
+        if (!window.TON_CONNECT_UI) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/tonconnect-ui-6.2.2.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('no TON Connect')); }; document.head.append(s); });
+        tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href.split(/[?#]/)[0]).href, language: S.lang, analytics: { mode: 'off' }, uiPreferences: { theme: 'DARK' }, actionsConfiguration: { twaReturnUrl: baseLink() + '?startapp', notifications: [] } });
+        tc.onStatusChange(() => { if ($('#gramW')) $('#gramW').innerHTML = walletHtml(); });
+        await Promise.race([tc.connectionRestored, wait(5000)]);
+        return tc;
+    })().catch(e => { tcWait = null; throw e; }));
+    function walletHtml() {
+        if (!LIVE) return '';
+        const a = tc && tc.connected && tc.account ? TON_CONNECT_UI.toUserFriendlyAddress(tc.account.address) : '', who = a && tc.wallet && tc.wallet.name || '';
+        return a ? `<p class="gramw"><span>${t('grWallet')}: <b>${esc(who ? who + ', ' : '')}${esc(a.slice(0, 4) + '…' + a.slice(-4))}</b></span><button data-a="gramOff" ${gm.wait ? 'disabled' : ''}>${t('grOffW')}</button></p>` : `<p class="gramw"><span>${t('grHow')}</span><button data-a="gramHand" ${gm.wait || !grams() || !gm.rate ? 'disabled' : ''}>${t('grHand')}</button></p>`;
+    }
+    // A comment as wallets expect it: one cell with 32 zero bits and the text, written as a "bag of cells"
+    const tonComment = text => { const n = 4 + text.length; return btoa(String.fromCharCode(0xb5, 0xee, 0x9c, 0x72, 1, 1, 1, 1, 0, n + 2, 0, 0, n * 2, 0, 0, 0, 0) + text); };
+    const gramStep = k => { gm.step = k; syncGram(); };
+    const gramPay = () => gramDo(async () => {
+        const ui = await wallet().catch(() => null);
+        await gramOrder();
+        if (!ui) { gm.hand = true; gm.note = t('grNoTc'); return; }      // the library did not load: the transfer by hand still works
+        gm.hand = false; ui.uiOptions = { language: S.lang };
+        const d = gm.dep, ask = () => ui.sendTransaction({ validUntil: Math.floor(Date.now() / 1000) + 600, network: '-239', messages: [{ address: d.to, amount: d.nano, payload: tonComment(d.id) }] }, { enableEmbeddedRequest: true });
+        gramStep(ui.connected ? 'grConfirm' : 'grConnect');
+        try {
+            let r = await ask();
+            if (!r.hasResponse && !r.connectResult.dispatched) { gramStep('grConfirm'); r = await ask(); }      // the wallet is connected now, but it has not seen the payment yet
+        } catch (e) {
+            console.warn('TON Connect:', e && e.name); const no = /UserRejects/.test(e && e.name), shut = !ui.connected;
+            gm.dep = null; gm.note = t(no || shut ? 'grStop' : 'grFail'); return;
+        }
+        gramStep('grComing'); const lvl = level();
+        for (const end = Date.now() + 180000; Date.now() < end; await wait(4000)) {
+            let a; try { a = await server('arrived', { id: d.id }, 10000); } catch (e) { continue; }
+            if (a.st === 'paid') { gm.dep = null; gm.wait = false; gm.step = ''; pay.code = ''; return gramHere() ? topped(a.n, lvl) : (syncBalance(), toast(t('added', { n: nf(a.n) }))); }
+            if (a.st !== 'new') break;
+        }
+        gm.dep = null; gm.note = t('grLate');
+    });
+    const gramHand = () => gramDo(async () => { await gramOrder(); gm.hand = true; });
     async function gramDemo() {
         const n = gramBase() + gramExtra(); if (busy || !n) return;
         if (document.activeElement) document.activeElement.blur();
@@ -1995,8 +2038,9 @@ window.LOOTUP_RUN = () => {
         },
         topTab: v => { if (v === topTab || busy) return; topTab = v; drawTop(); syncAmount(); },
         giftPrice: () => giftPrice(), giftPaste: () => giftPaste(), giftChat: () => openGiftChat(gf.dep ? gf.dep.gift : ''), giftNew: () => { Object.assign(gf, { link: '', q: null, dep: null, note: '' }); giftDraw(); },
-        gramWallet, gramSent,
-        gramNew: () => { if (busy || gm.wait) return; gm.dep = null; gm.note = ''; gramDraw(); },
+        gramWallet, gramSent, gramHand,
+        gramOff: async () => { if (!tc || gm.wait) return; try { await tc.disconnect(); } catch (e) { } if ($('#gramW')) $('#gramW').innerHTML = walletHtml(); },
+        gramNew: () => { if (busy || gm.wait) return; gm.dep = null; gm.hand = false; gm.note = ''; gramDraw(); },
         gramCopy: k => { if (!gm.dep) return; copy(String(gm.dep[k])); Haptic.note('success'); toast(t('grCopied')); },
         promoOff: () => { pay.code = ''; if (sheet) drawTopup(); else render(); },
         demo: demoSheet,
