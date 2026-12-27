@@ -99,14 +99,15 @@ window.LOOTUP_RUN = () => {
     // Rounded down, so the best prize is never less than four prices
     const quarter = v => { const x = v / TOP_X, step = x < 2000 ? 10 : x < 10000 ? 50 : 100; return Math.max(step, Math.floor(x / step) * step); };
     function monoPrizes(c) {
-        const now = c.mono.map(([m, k]) => [m, m ? times(c.face, m, k) : k]), all = LOOKS[c.face];
+        const now = c.mono.map(([m, k]) => [m, m ? times(c.face, m, k) : k]), all = LOOKS[c.face], used = new Set();
         const plainModel = (now.filter(m => m[0] && traitOf(m[0]) === 'm').sort((a, b) => a[1] - b[1])[0] || [])[0];
         c.trait = now.some(m => m[0] && m[0][0] === '#') ? 's' : now.some(m => m[0] && m[0][0] === '*') && !plainModel ? 'b' : 'm';
         c.price = quarter(worth(c.face, Math.max(...now.map(m => m[0] ? m[1] : 0))));
         c.prizes = now.map(([m, k]) => {
             if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
             if (c.trait !== 'm') {
-                const kind = traitOf(m), model = all[hashOf(m + c.id) % all.length], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
+                let at = hashOf(m + c.id) % all.length; while (used.has(at) && used.size < all.length) at = (at + 1) % all.length;   // every prize of the case is another model
+                used.add(at); const kind = traitOf(m), model = all[at], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
                 return { id: c.face, v: worth(c.face, k), p: 0, k, lk: kind === 's' ? [model, b, bare(m)] : [model, b], nm: bare(m), dark: b >= ORDINARY };
             }
             const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
@@ -405,7 +406,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '9a805552ac';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '156a58a31c';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -551,7 +552,9 @@ window.LOOTUP_RUN = () => {
     const look = (id, salt) => { const m = LOOKS[id]; return [m[hash(id + salt) % m.length], hash(salt + id + 'b') % ORDINARY]; };
     // Today's offer for an upgrade: new every day and after every try, and exactly what a win pays out
     const offer = id => look(id, today() + '#' + S.stats.ups);
-    const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small><small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>${lk[2] ? `<small class="lk">${t('symbol')}: <b>${esc(lk[2])}</b></small>` : ''}`;
+    // Cases show a backdrop only when it is Black or Onyx Black. For all others the prize has just its model and collection
+    const caseLook = lk => lk && lk[1] < ORDINARY ? [lk[0], -1, ...lk.slice(2)] : lk;
+    const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small>${BACKDROPS[lk[1]] ? `<small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>` : ''}${lk[2] ? `<small class="lk">${t('symbol')}: <b>${esc(lk[2])}</b></small>` : ''}`;
     const symbolPic = (id, lk) => lk && lk[2] ? `<em class="sym" style="--sy:url(${ART}symbol/${encodeURIComponent(GIFTS[id].en).replace(/'/g, '%27')}/${encodeURIComponent(lk[2]).replace(/['()]/g, x => '%' + x.charCodeAt(0).toString(16))}.png?size=64)"></em>` : '';
     const tile = (id, extra = '', cls = '', lk = null, lazy = false) => {
         const src = pics(id, lk)[0], bd = lk && BACKDROPS[lk[1]];
@@ -1058,7 +1061,8 @@ window.LOOTUP_RUN = () => {
     };
 
     const rank = (x, i, tops = 1) => !x.id ? '' : i < tops ? 'r1' : i < tops + 4 ? 'r2' : '';   // tops: how many top drops the case has, they get the gold frame
-    const cell = tops => (x, i, all) => { const mixed = all.some(o => o.id && o.id !== x.id); return `<div>${ptile(x, '', rank(x, i, tops))}<b>${x.nm ? esc(x.nm) : x.lk && !mixed ? esc(x.lk[0]) : x.id ? GIFTS[x.id].en : t('onlyS')}</b>${x.lk && (mixed || x.nm) ? `<small>${esc(x.lk[0])}</small>` : ''}${x.dark && !x.nm ? `<small class="dark">${BACKDROPS[x.lk[1]][0]}</small>` : ''}<small>${val(x.v)}${SHOW_ODDS ? `<span>${odd(x.p)}</span>` : ''}</small></div>`; };
+    const named = x => x.nm && (x.dark || x.lk[2]);   // a symbol, Black or Onyx Black. Other backdrops stay unnamed
+    const cell = tops => (x, i, all) => { const mixed = all.some(o => o.id && o.id !== x.id); return `<div>${ptile(x, '', rank(x, i, tops))}<b>${named(x) ? esc(x.nm) : x.lk && !mixed ? esc(x.lk[0]) : x.id ? GIFTS[x.id].en : t('onlyS')}</b>${x.lk && (mixed || named(x)) ? `<small>${esc(x.lk[0])}</small>` : x.nm ? `<small>${GIFTS[x.id].en}</small>` : ''}${x.dark && !x.nm ? `<small class="dark">${BACKDROPS[x.lk[1]][0]}</small>` : ''}<small>${val(x.v)}${SHOW_ODDS ? `<span>${odd(x.p)}</span>` : ''}</small></div>`; };
     const esc = x => x.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
     const match = (id, q) => !q || GIFTS[id].en.toLowerCase().replace(/’/g, "'").includes(q.trim().toLowerCase().replace(/’/g, "'"));
     // A withdrawal usually takes about a day, so it stays "in progress" for that long
@@ -1176,7 +1180,7 @@ window.LOOTUP_RUN = () => {
         support: () => ({ text: t('supBtn'), on: openSupport })
     };
     const topOf = c => c.prizes.reduce((n, x) => Math.max(n, x.v), 0);
-    const ptile = (x, extra = '', cls = '', lk = null) => x.id ? tile(x.id, extra, cls, lk || x.lk || null) : `<span class="g coin ${cls}">${STAR}${extra}</span>`;
+    const ptile = (x, extra = '', cls = '', lk = null) => x.id ? tile(x.id, extra, cls, caseLook(lk || x.lk || null)) : `<span class="g coin ${cls}">${STAR}${extra}</span>`;
     const showErr = msg => { const el = $('#err'); if (el) el.innerHTML = msg ? `<div class="err" role="alert">${ico('i-err')}<span>${msg}</span></div>` : ''; };
 
     // Only the dearest prize is a top drop: it gets its own reel ending
@@ -1333,7 +1337,7 @@ window.LOOTUP_RUN = () => {
         if (got) story = { id: x.id, lk: got.lk, v: x.v, line: t('stCase', { c: name(c) }) };
         const again = c.price && S.balance >= c.price ? `<button class="pill q" data-a="again">${t('againFor', { n: nf(c.price) })}</button>` : '', keep = { text: t('keep'), on: closeSheet };
         if (!got) return openSheet(`<div class="prize" style="--pg:#c99a2e">${ptile(x)}<h2>${val(x.v)}</h2><p>${t('toBal')}</p></div>`, again ? { text: t('againFor', { n: nf(c.price) }), on: DO.again } : keep);
-        openSheet(`<div class="prize" style="--pg:${BACKDROPS[got.lk[1]][1]}">${ptile(x, '', '', got.lk)}<h2>${GIFTS[x.id].en}</h2>${lookHtml(got.lk)}<p>${t('worth', { n: val(x.v) })}</p></div>
+        openSheet(`<div class="prize"${got.lk[1] < ORDINARY ? '' : ` style="--pg:${BACKDROPS[got.lk[1]][1]}"`}>${ptile(x, '', '', got.lk)}<h2>${GIFTS[x.id].en}</h2>${lookHtml(caseLook(got.lk))}<p>${t('worth', { n: val(x.v) })}</p></div>
     <div class="two"><button class="pill q" data-a="up1" data-v="${got.uid}">${t('upgrade')}</button>${again}</div>
     <p class="kept">${t('demoTag')} ${t('kept')}</p>${x.v > c.price ? `<button class="share" data-a="story">${t('toStory')}</button>` : ''}`, { ...keep, side: { text: t('sellTg', { n: nf(worthOf(got)) }), on: () => DO.sell(got.uid) } });
     }

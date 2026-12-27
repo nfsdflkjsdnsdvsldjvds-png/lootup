@@ -98,14 +98,15 @@ const near = (list, v) => list.reduce((a, id) => !a || Math.abs(Math.log(GIFTS[i
 // Rounded down, so the best prize is never less than four prices
 const quarter = v => { const x = v / TOP_X, step = x < 2000 ? 10 : x < 10000 ? 50 : 100; return Math.max(step, Math.floor(x / step) * step); };
 function monoPrizes(c) {
-    const now = c.mono.map(([m, k]) => [m, m ? times(c.face, m, k) : k]), all = LOOKS[c.face];
+    const now = c.mono.map(([m, k]) => [m, m ? times(c.face, m, k) : k]), all = LOOKS[c.face], used = new Set();
     const plainModel = (now.filter(m => m[0] && traitOf(m[0]) === 'm').sort((a, b) => a[1] - b[1])[0] || [])[0];
     c.trait = now.some(m => m[0] && m[0][0] === '#') ? 's' : now.some(m => m[0] && m[0][0] === '*') && !plainModel ? 'b' : 'm';
     c.price = quarter(worth(c.face, Math.max(...now.map(m => m[0] ? m[1] : 0))));
     c.prizes = now.map(([m, k]) => {
         if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
         if (c.trait !== 'm') {
-            const kind = traitOf(m), model = all[hashOf(m + c.id) % all.length], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
+            let at = hashOf(m + c.id) % all.length; while (used.has(at) && used.size < all.length) at = (at + 1) % all.length;   // every prize of the case is another model
+            used.add(at); const kind = traitOf(m), model = all[at], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
             return { id: c.face, v: worth(c.face, k), p: 0, k, lk: kind === 's' ? [model, b, bare(m)] : [model, b], nm: bare(m), dark: b >= ORDINARY };
         }
         const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
