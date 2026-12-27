@@ -87,11 +87,13 @@ const SELF = {
     if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
-  // TON or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT
-  deposit({ n, by, id, num }) {
-    need(int(n, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); S.dep += n; S.balance += n;
-    log('top', by === 'nft' ? { by, n, p: 0, id: Object.hasOwn(GIFTS, id) ? id : null, num } : { by, n, p: 0 });
-    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(n * FRIEND_RATE), dep: n });
+  // TON (Gram) or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT, the promo code comes on top and counts once
+  deposit({ n: base, by, id, num, code }) {
+    need(int(base, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); const p = by === 'ton' && code && !S.promos.includes(code) ? PROMO_BONUS : 0, n = base + Math.floor(base * p / 100);
+    if (p) S.promos.push(code);
+    S.dep += base; S.balance += n;
+    log('top', by === 'nft' ? { by, n, p, id: Object.hasOwn(GIFTS, id) ? id : null, num } : { by, n, p });
+    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
   // Telegram has given the Stars back. What is already spent can't be taken

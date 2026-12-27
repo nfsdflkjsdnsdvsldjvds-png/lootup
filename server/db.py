@@ -218,7 +218,7 @@ class Db:
 
     def put_deposit(self, d):
         row = {'asset': '', 'amount': 0, 'brpt': 0, 'rate': 0, 'proof': None, 'sender': '', 'details': '', 'paid_at': None, **d}
-        self.ask(f'''INSERT INTO deposits ({', '.join(DEPOSIT)}) VALUES ({', '.join('?' * len(DEPOSIT))}) ON CONFLICT (id) DO UPDATE SET amount = excluded.amount, brpt = excluded.brpt,
+        self.ask(f'''INSERT INTO deposits ({', '.join(DEPOSIT)}) VALUES ({', '.join('?' * len(DEPOSIT))}) ON CONFLICT (id) DO UPDATE SET amount = excluded.amount, brpt = excluded.brpt, rate = excluded.rate, created_at = excluded.created_at,
             status = excluded.status, proof = excluded.proof, sender = excluded.sender, details = excluded.details, paid_at = excluded.paid_at''', *(row[k] for k in DEPOSIT))
 
     def tidy(self, before):

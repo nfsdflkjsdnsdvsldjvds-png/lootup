@@ -32,6 +32,9 @@ TON, NFT = CFG['ton'], CFG['nft']
 NANO = 10 ** 9
 STAR_USD, STAR_RATE = SETTINGS['prices']['starUsd'], SETTINGS['topUp']['brptPerStar']
 SLUG = r'[A-Za-z0-9]{2,40}-\d{1,9}'
+GRAM = SETTINGS['topUp']['gram']
+FRAGMENT = 'https://fragment.com/stars/buy'
+PACK = re.compile(r'name="stars" value="(\d+)"(?:(?!name="stars").)*?icon-ton">([\d,]+)(?:<span class="mini-frac">(\.\d+))?', re.S)
 LINK = re.compile(r'(?:https?://)?(?:t\.me|telegram\.me)/nft/(' + SLUG + r')/?(?:\?\S*)?', re.I)
 WEEK = 7 * 86400
 key_of = lambda name: re.sub(r'[^a-z0-9]', '', (name or '').lower())
@@ -78,6 +81,7 @@ class Deposits:
         self.web, self.wake, self.job, self.jobs = None, asyncio.Event(), None, set()
         self.quotes = OrderedDict()                       # (player, slug): (time, quote)
         self.usd, self.priced, self.pause, self.sources = 0.0, -1e9, -1e9, ''
+        self.fragment, self.fragged = 0.0, -1e9           # Stars for 1 Gram on Fragment, and when it was asked last
         self.failed = ''                                  # why the last evaluation failed, for /bot
         self.scanned, self.lost = 0, OrderedDict()        # when the wallet was read last; transactions without a known comment
         self.name = ''                                    # the account that gets the NFTs
@@ -152,9 +156,30 @@ class Deposits:
             return self.usd
         raise Closed('rate')
 
+    async def page_of(self, url):
+        if self.web is None:
+            self.web = ClientSession(timeout=ClientTimeout(total=12))
+        async with self.web.get(url, headers={'User-Agent': 'Mozilla/5.0'}) as a:
+            if a.status != 200:
+                raise ValueError(f'{url.split("/")[2]} says {a.status}')
+            return await a.text()
+
+    async def stars(self):
+        """Telegram Stars for 1 Gram (the coin of the TON network, called Toncoin until June 2026), as Fragment sells them.
+        Without an answer from Fragment, or with one far from the market, its price of a Star in dollars counts"""
+        usual, now = await self.coin() / GRAM['starUsd'], time.monotonic()
+        if now - self.fragged > 300:
+            self.fragged = now
+            try:
+                self.fragment = stars_of(await asyncio.wait_for(self.page_of(FRAGMENT), 6))
+            except Exception as e:
+                self.fragment = 0.0
+                log.warning('Fragment: %s', str(e)[:60] or type(e).__name__)
+        return round(self.fragment if .8 < self.fragment / usual < 1.25 else usual, 2)
+
     async def rate(self):
-        """BRPT for 1 TON"""
-        return await self.coin() / STAR_USD * STAR_RATE
+        """BRPT for 1 Gram"""
+        return await self.stars() * STAR_RATE
 
     async def about(self, slug):
         """What Telegram says about the NFT: {gift, model, backdrop}"""
@@ -217,7 +242,7 @@ class Deposits:
     async def menu(self, uid, x):
         if not WALLET:
             return await self.support.say(uid, x['onlynft' if NFT['on'] else 'noton'])
-        rows = [[{'text': f'{n} TON', 'callback_data': f'dt:{n}'} for n in TON['buttons']]]
+        rows = [[{'text': f'{n} Gram', 'callback_data': f'dt:{n}'} for n in TON['buttons']]]
         await self.support.say(uid, x['ton'].format(a=TON['min'], b=TON['max']) + ('\n\n' + x['alsonft'] if NFT['on'] else ''), rows)
 
     async def tap(self, q):
@@ -274,7 +299,8 @@ class Deposits:
             await self.game.run(uid, 'state', {})
         return uid, now
 
-    async def ask_ton(self, user, amount, x):
+    async def begin_ton(self, user, amount, code=''):
+        """From now on a transfer with this comment is expected. From the Mini App: a changed amount keeps the comment, so an earlier transfer is still recognised"""
         if not WALLET:
             raise Closed('noton')
         if not re.fullmatch(r'\d{1,7}(\.\d{1,9})?', amount, re.ASCII):
@@ -283,14 +309,24 @@ class Deposits:
         nano = int(want * NANO)
         if not TON['min'] <= want <= TON['max']:
             raise Closed('howton')
-        uid, now = await self.player(user)
         rate = await self.rate()
-        d = {'id': new_id(), 'player_id': uid, 'kind': 'ton', 'asset': '', 'amount': nano, 'brpt': credit_of(nano, rate), 'rate': rate, 'status': 'new', 'created_at': now}
-        await self.game.note(d)
-        url = f"https://app.tonkeeper.com/transfer/{TON['wallet']}?amount={nano}&text={d['id']}"
+        async with self.game.paying:
+            await self.game.ready()
+            now = int(time.time())
+            d = next(iter(await self.game.use(self.game.db.deposits, "player_id = ? AND kind = 'ton' AND status = 'new' AND details <> '' AND created_at > ? ORDER BY created_at DESC LIMIT 1", str(user['id']), now - 3600)), None) if code is not None else None
+            if not d:
+                uid, now = await self.player(user)
+                d = {'id': new_id(), 'player_id': uid, 'kind': 'ton', 'asset': ''}
+            d = {**d, 'amount': nano, 'brpt': credit_of(nano, rate), 'rate': rate, 'status': 'new', 'created_at': now, 'details': '' if code is None else json.dumps({'code': code})}
+            await self.game.note(d)
+        self.wake.set()
+        return d, f"https://app.tonkeeper.com/transfer/{TON['wallet']}?amount={nano}&text={d['id']}"
+
+    async def ask_ton(self, user, amount, x):
+        d, url = await self.begin_ton(user, amount, None)
+        uid, nano = d['player_id'], d['amount']
         await self.support.say(int(uid), x['payton'].format(a=ton(nano), w=html.escape(TON['wallet']), c=d['id'], n=num(d['brpt']), m=TON['minutes']),
                                [[{'text': x['open'], 'url': url}], [{'text': x['check'], 'callback_data': 'dc:' + d['id']}]], parse_mode='HTML')
-        self.wake.set()
 
     async def receiver(self):
         """The @name that gets the NFTs. It has to be the connected account: what goes to any other can't be checked"""
@@ -321,13 +357,25 @@ class Deposits:
     async def page(self, uid, act, body, user):
         """The tab "NFT gift" of the top-up in the Mini App: the price, the start of a deposit, and whether the gift has arrived"""
         from game import No
-        if act != 'arrived' and self.support.busy(user['id']):
+        if act not in ('arrived', 'rate') and self.support.busy(user['id']):
             raise No('too many')
         try:
             if act == 'arrived':
                 d = await self.look(str(body.get('id') or ''), uid)
                 now = await self.game.run(uid, 'state', {})
                 return {'res': {'st': d['status'], 'n': d['brpt']}, 'view': now['view'], 'hist': now['hist']}
+            if act == 'rate':
+                if not WALLET:
+                    raise No('noton')
+                return {'res': {'stars': await self.stars(), 'lo': TON['min'], 'hi': TON['max']}}
+            if act == 'gram':
+                code = str(body.get('code') or '')
+                if code and code not in (self.game.promo or []):
+                    raise No('no code')
+                if code and code in (self.game.players[uid]['s'] or {}).get('promos', []):
+                    raise No('used code')
+                d, url = await self.begin_ton(user, str(body.get('amt') or ''), code)
+                return {'res': {'id': d['id'], 'to': TON['wallet'], 'amt': ton(d['amount']), 'url': url, 'n': d['brpt'] + (d['brpt'] * SETTINGS['topUp']['promoBonus'] // 100 if code else 0), 'minutes': TON['minutes'], 'st': 'new'}}
             slug = str(body.get('gift') or '')
             if not re.fullmatch(SLUG, slug):
                 raise No('nogift')
@@ -535,11 +583,12 @@ class Deposits:
             row['status'] = 'review'
             return await self.game.note(row)
         gift = {'id': self.game.idof(row['asset'].rsplit('-', 1)[0]), 'num': int(row['asset'].rsplit('-', 1)[1])} if row['kind'] == 'nft' else {}
-        await self.game.run(row['player_id'], '!deposit', {'n': row['brpt'], 'by': row['kind'], **gift}, pay=row)
+        code = json.loads(row.get('details') or '{}').get('code', '') if row['kind'] == 'ton' else ''
+        row['brpt'] = (await self.game.run(row['player_id'], '!deposit', {'n': row['brpt'], 'by': row['kind'], 'code': code, **gift}, pay={k: v for k, v in row.items() if k != 'brpt'}))['res']['n']
         log.info('Deposit %s is credited: %s, %s BRPT', row['id'], row['kind'], row['brpt'])
 
     async def tell(self, row):
-        x, what = self.lang(row['player_id']), row['asset'] if row['kind'] == 'nft' else ton(row['amount']) + ' TON'
+        x, what = self.lang(row['player_id']), row['asset'] if row['kind'] == 'nft' else ton(row['amount']) + ' Gram'
         await self.support.attempt('sendMessage', chat_id=int(row['player_id']), text=x['done' if row['status'] == 'paid' else 'waits'].format(w=what, n=num(row['brpt'])))
         to, a = self.support.group or self.game.owner, TEXT[self.support.lang]
         if to:
@@ -578,6 +627,15 @@ def new_id():
 
 def credit_of(nano, rate):
     return int(Decimal(nano) / NANO * Decimal(str(rate)))
+
+
+def stars_of(page):
+    """Stars for 1 Gram from Fragment's page: the biggest package up to 100 000 Stars has the most exact price"""
+    packs = [(int(n), float(whole.replace(',', '') + part)) for n, whole, part in PACK.findall(page) if int(n) <= 100000]
+    n, gram = max(packs, default=(0, 0))
+    if not gram:
+        raise ValueError('no prices on the page')
+    return n / gram
 
 
 def incoming(tx):

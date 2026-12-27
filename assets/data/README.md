@@ -29,6 +29,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `topUp.brptPerStar` | BRPT for one Star |
 | `topUp.limits` | smallest and largest top-up, in Stars |
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
+| `topUp.gram` | Gram (formerly TON) at the top-up. The bot reads the rate on Fragment. `starUsd`: the price of a Star in dollars there, for when Fragment does not answer. `stars`: Stars for 1 Gram in the browser demo |
 | `cases.topPrize` | the best prize is worth this many case prices |
 | `cases.topChance` | its chance in percent |
 | `cases.winShare` | percent of openings with a prize worth more than the case. A case may go down to 90% of it (36 of 40) when its prizes are very dear |
