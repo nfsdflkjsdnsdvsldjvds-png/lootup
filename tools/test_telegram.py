@@ -47,7 +47,8 @@ async def main():
         if r.attributes_hash == 0:
             return N(gifts=[], attributes=models + backs)
         k = (type(r.attributes[0]).__name__[19:], getattr(r.attributes[0], 'document_id', getattr(r.attributes[0], 'backdrop_id', 0))) if r.attributes else ''
-        return N(gifts=[gift(n, ton) for n, ton in offers.get(k, offers['']) ])
+        rows, n = offers.get(k, offers['']), int(r.offset or 0)
+        return N(gifts=[gift(num, ton) for num, ton in rows[n:n + r.limit]], count=len(rows), next_offset=str(n + r.limit) if len(rows) > n + r.limit else None)
     market.call = call
 
     # one NFT
@@ -74,6 +75,16 @@ async def main():
     market.share, state['permille'] = 0, 950
     assert abs((await ask())['price'] - 95) < 1e-6, 'Telegram says how much the commission is'
     market.share, state['permille'] = 0, 900
+
+    # the cheapest offers come without a price
+    offers[''] = [(100 + i, 0) for i in range(12)] + [(60, 40)]
+    assert await market.offers(BEAR) == [(36.0, 'toybear-60')]
+    offers[''] = [(100, 0)]
+    try:
+        await market.offers(BEAR)
+        raise SystemExit('offers without a price are not "nobody sells it"')
+    except S.Problem as e:
+        assert 'no price: 1 offers' in e.code
 
     # the hourly look
     offers.clear(); offers[''] = [(50, 40)]

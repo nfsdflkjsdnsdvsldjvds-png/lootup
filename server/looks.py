@@ -37,7 +37,7 @@ def number(x, unit=1):
 class Looks:
     def __init__(self, game):
         self.game, self.job, self.pace = game, None, 1.0
-        self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble, self.source = 0, {}, {}, {}, [], '', ''
+        self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble, self.source, self.unread = 0, {}, {}, {}, [], '', '', {}
         self.addresses, self.missing, self.odd = {}, [], {}
         self.asked, self.sold, self.locks = deque(), {}, defaultdict(asyncio.Lock)
 
@@ -88,7 +88,7 @@ class Looks:
     async def telegram(self, want):
         """First the collections, that takes a minute or two. Then every model, backdrop and symbol of the cases, slowly, because Telegram counts questions:
         this takes most of the hour, and what is found counts bit by bit. When Telegram asks to wait, the rest has to wait for the next round"""
-        market, found, unsold, numbers = self.game.market, {}, [], {}
+        market, found, unsold, numbers, self.unread = self.game.market, {}, [], {}, {}
         names, usd = {key_of(x[0]): x[0] for x in GIFTS['collections']}, await self.game.deposits.coin()
         for id_ in want:
             for turn in range(2):
@@ -108,6 +108,7 @@ class Looks:
                     if code == 'busy':
                         await asyncio.sleep(max(1, min(120, market.pause - time.monotonic() + 1)) * self.pace)
                     elif turn:
+                        self.unread[id_] = code or type(e).__name__
                         log.warning('Telegram Market, %s: %s', id_, code or type(e).__name__)
             await asyncio.sleep(.4 * self.pace)
         self.missing = []
@@ -350,6 +351,10 @@ class Looks:
         else:
             text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
+        if self.unread:
+            out['no price'] = '; '.join(f'{k}: {v}' for k, v in list(self.unread.items())[:8])
+        if self.unsold:
+            out['not on sale'] = ', '.join(self.unsold[:20])
         if not self.key:
             out['Getgems'] = 'no key: add GETGEMS_KEY. Until then Telegram Market counts'
         elif self.missing:

@@ -251,12 +251,22 @@ class Market:
         if kind and number is None:
             return []
         # A small question: with fifty offers and all the names at once Telegram failed for half of the collections
-        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=10, sort_by_price=True, attributes=[make[kind](number)] if kind else None))
-        kept = await self.kept()
-        for g in r.gifts:
-            if isinstance(g, t.StarGiftUnique):
-                self.gifts.keep(g.slug.lower(), g)
-        return sorted((p * kept, g.slug.lower()) for g in r.gifts if isinstance(g, t.StarGiftUnique) and (p := self.ton(g)) > 0)
+        kept, offset, seen = await self.kept(), '', set()
+        for limit in (10, 30, 30):                        # the cheapest ones may come without a price we can read, then the next ones count
+            r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset=offset, limit=limit, sort_by_price=True, attributes=[make[kind](number)] if kind else None))
+            out = []
+            for g in r.gifts:
+                if isinstance(g, t.StarGiftUnique):
+                    self.gifts.keep(g.slug.lower(), g)
+                    if (p := self.ton(g)) > 0:
+                        out.append((p * kept, g.slug.lower()))
+                seen.add(type(g).__name__ + ':' + '+'.join(type(a).__name__ for a in getattr(g, 'resell_amount', None) or ['none']))
+            offset = r.next_offset
+            if out or not offset:
+                break
+        if not out and (seen or r.count):                 # there are offers, so this is not "nobody sells it"
+            raise Problem(f'no price: {r.count} offers, {", ".join(sorted(seen)) or "empty"}'[:120], 502)
+        return sorted(out)
 
     async def names(self, gift_id):
         """The models, backdrops and symbols of a collection by name"""
