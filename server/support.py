@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from aiohttp import ClientSession, ClientTimeout, FormData
 
 from constants import BOT, SOURCE, TEXTS
+from deposits import OPEN as DEPOSITS
 from game import COMMANDS, PAYLOAD, RANK, TEXT as ADMIN, Wait
 from posts import GAME, HELLO, POSTS, caption
 
@@ -232,6 +233,7 @@ class Support:
                 await self.load()
                 await self.try_shelf()
                 self.catching = asyncio.create_task(self.catch_up())
+                self.game.deposits.start()
                 return
             except (Refused, Later) as e:
                 self.state = 'off: ' + ('BOT_TOKEN is not valid' if str(e) in ('Unauthorized', 'Not Found') else 'Telegram did not answer')
@@ -262,7 +264,7 @@ class Support:
                 await self.attempt('setMyDescription', description=t['about'], **more)
             if short:
                 await self.attempt('setMyShortDescription', short_description=t['short'], **more)
-            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'support', 'paysupport', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
+            await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'price', *(('deposit',) if DEPOSITS else ()), 'support', 'paysupport', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
 
     def menu(self, lang):
         return {'type': 'web_app', 'text': TEXT[lang]['play'], 'web_app': {'url': GAME}}
@@ -391,7 +393,7 @@ class Support:
             await self.attempt('deleteMyCommands', scope=scope)
             return
         mine = [c for c, need in COMMANDS.items() if RANK[role] >= need]
-        await self.attempt('setMyCommands', commands=[{'command': c, 'description': HINT[lang][c]} for c in mine] + [{'command': c, 'description': TEXT[lang]['c_' + c]} for c in ('start', 'support', 'stop')], scope=scope)
+        await self.attempt('setMyCommands', commands=[{'command': c, 'description': HINT[lang][c]} for c in mine] + [{'command': c, 'description': TEXT[lang]['c_' + c]} for c in ('start', 'price', *(('deposit',) if DEPOSITS else ()), 'support', 'stop')], scope=scope)
 
     async def missing(self, chat, forum):
         """What the group still needs before it can be used"""
@@ -602,6 +604,8 @@ class Support:
         if text.startswith('/stop'):
             self.know(user, '')
             await self.say(uid, t['off'])
+            return
+        if await self.game.deposits.heard(m, lang_of(user), self.busy):
             return
         if re.match(r'/(terms|paysupport)\b', text):
             await self.say(uid, ADMIN[lang_of(user)]['terms' if text.startswith('/terms') else 'pay'])
@@ -842,6 +846,8 @@ class Support:
         """The buttons in a request: Approve, Reject, Close"""
         user, m, what = q['from'], q.get('message') or {}, q.get('data')
         hush = lambda **k: self.attempt('answerCallbackQuery', callback_query_id=q['id'], **k)
+        if await self.game.deposits.tap(q):
+            return
         x = re.fullmatch(r'([ns]):(\d)', what or '')
         if x and int(x[2]) < len(POSTS) and (m.get('chat') or {}).get('id') == self.group and await self.is_admin(user, 'admin'):
             i, lang = int(x[2]), lang_of(user)

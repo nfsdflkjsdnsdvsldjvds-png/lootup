@@ -498,6 +498,13 @@ const SELF = {
     if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
+  // TON or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT
+  deposit({ n, by, id, num }) {
+    need(int(n, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); S.dep += n; S.balance += n;
+    log('top', by === 'nft' ? { by, n, p: 0, id: Object.hasOwn(GIFTS, id) ? id : null, num } : { by, n, p: 0 });
+    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(n * FRIEND_RATE), dep: n });
+    return { n };
+  },
   // Telegram has given the Stars back. What is already spent can't be taken
   refund({ stars, n }) {
     const took = Math.min(S.balance, n); S.balance -= took; S.dep = Math.max(0, S.dep - Math.floor(stars * STAR_RATE + 1e-6)); log('back', { n: -took }); return { n: took };

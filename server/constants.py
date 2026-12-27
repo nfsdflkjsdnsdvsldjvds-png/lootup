@@ -59,6 +59,10 @@ BOT, TEXTS = load('bot'), load('bot-texts')
 for _p, _low, _high in (('market.priceSeconds', 30, 86400), ('market.listSeconds', 600, 604800), ('market.minOffers', 1, 50), ('market.idleSeconds', 1, 600), ('market.requestsPerMinute', 5, 1000),
                         ('players.actionsPerMinute', 10, 1000), ('players.messages', 1, 1000), ('players.perSeconds', 10, 86400), ('saveAfterSeconds.game', 4, 300), ('saveAfterSeconds.postList', 4, 600)):
     number(BOT, _p, _low, _high)
+for _p, _low, _high in (('deposits.ton.min', .01, 1e6), ('deposits.ton.max', .01, 1e6), ('deposits.ton.minutes', 5, 1440), ('deposits.nft.share', .01, 1), ('deposits.nft.minutes', 5, 1440), ('deposits.nft.minMarkets', 1, 3), ('deposits.nft.reviewOver', 0, 1e9)):
+    number(BOT, _p, _low, _high)
+if not isinstance(BOT['deposits']['ton'].get('wallet'), str) or not isinstance(BOT['deposits']['nft'].get('on'), bool) or not all(isinstance(n, int) and BOT['deposits']['ton']['min'] <= n <= BOT['deposits']['ton']['max'] for n in BOT['deposits']['ton'].get('buttons') or [.5]):
+    raise Broken('assets/data/bot.json: deposits need ton.wallet (an address or ""), ton.buttons (whole numbers between min and max) and nft.on (true or false)')
 if not isinstance(BOT.get('admins'), list) or not all(isinstance(a, str) and a for a in BOT['admins']):
     raise Broken('assets/data/bot.json: admins must be a list of usernames')
 if not str(BOT.get('game', '')).startswith('https://') or not BOT['game'].endswith('/') or not BOT.get('name'):

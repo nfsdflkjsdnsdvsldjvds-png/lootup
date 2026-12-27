@@ -10,5 +10,9 @@
     "requestsPerMinute": 40
   },
   "players": {"actionsPerMinute": 60, "messages": 15, "perSeconds": 300},
+  "deposits": {
+    "ton": {"wallet": "UQBSJ7qSvtJZ7JAA8rcAaO-neYeQJRVK3jHOcidgSUu--wtW", "min": 1, "max": 1000, "minutes": 30, "buttons": [5, 10, 25, 50]},
+    "nft": {"on": false, "share": 0.9, "minutes": 30, "minMarkets": 2, "reviewOver": 20000}
+  },
   "saveAfterSeconds": {"game": 6, "postList": 15}
 }

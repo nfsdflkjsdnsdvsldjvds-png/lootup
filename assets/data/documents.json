@@ -298,6 +298,7 @@
           "Payments",
           [
             "Telegram handles the payment. We get and keep your Telegram ID, the number of Stars, the time, the promo code and Telegram’s number of the payment. We never see your card or other payment details.",
+            "If you top up with TON or hand over an NFT gift, we also keep the amount or the name of the gift, the address of the wallet it came from, the time and the number of the transaction or of Telegram’s message. TON transfers are public on the blockchain.",
             "We need these records to credit payments and to give refunds, so they stay even if your other data are deleted."
           ]
         ],
@@ -664,6 +665,7 @@
           "Платежи",
           [
             "Платёж проводит Telegram. Мы получаем и храним ваш ID в Telegram, число звёзд, время, промокод и номер платежа в Telegram. Данные карты и другие платёжные данные мы не видим.",
+            "Если вы пополняете баланс в TON или передаёте NFT-подарок, мы храним ещё сумму или название подарка, адрес кошелька отправителя, время и номер транзакции или сообщения Telegram. Переводы TON видны всем в блокчейне.",
             "Эти записи нужны, чтобы зачислять платежи и делать возвраты, поэтому они остаются, даже если остальные ваши данные удалены."
           ]
         ],
