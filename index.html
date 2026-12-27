@@ -12,7 +12,6 @@
 <!-- Your links and names. The game also runs without this file -->
 <script src="config.js"></script>
 <!-- Pictures of the things around the cases -->
-<script src="pics.js" async></script>
 <style>
 /* ---------- Theme: black by default, or Telegram's own colours (see LOOK in scripts/game.js) ---------- */
 :root {
@@ -708,14 +707,6 @@ html.pc:not(.tg) body { background: var(--bg); }
   .stage { height: 220px; } #sheet { max-height: 94%; }
 }
 
-/* ---------- Things around the trunks: the trunk gets smaller so that nothing is cut off ---------- */
-.pr { position: absolute; max-width: none; height: auto; pointer-events: none; }
-.box .tr.pp { width: 86%; margin: 9% 0 17% calc(11% + var(--sx, 0) * 1%); }
-.hero .tr.pp { width: 43%; margin: 6% 5% 6% 7%; } .lead .hero .tr.pp { width: 38%; margin: 24px 24px 24px 40px; }
-.shut .tr.pp { width: 238px; margin-left: -113px; bottom: 32px; }
-@media (min-width: 820px) { .shut .tr.pp { width: 300px; margin-left: -143px; bottom: 42px; } }
-@media (max-width: 940px) and (max-height: 480px) and (min-width: 560px) { .shut .tr.pp { width: 190px; margin-left: -90px; bottom: 26px; } }
-
 /* ---------- Case list: search and groups ---------- */
 .fbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 2px 0 6px; }
 .find { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--hint); } .find:focus-within { border-color: var(--text); } .find svg { width: 19px; height: 19px; flex: none; }
@@ -750,8 +741,8 @@ html.pc:not(.tg) body { background: var(--bg); }
 </div>
 
 <!-- The order counts: pictures of the cases, the game, the start -->
-<script src="scripts/trunks.js?v=a5e3dd2a72"></script>
-<script src="scripts/game.js?v=9565295525"></script>
+<script src="scripts/trunks.js?v=ca11c6b0b0"></script>
+<script src="scripts/game.js?v=683ec224a4"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>

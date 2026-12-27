@@ -591,17 +591,10 @@ window.LOOTUP_RUN = () => {
     const usd = n => { const x = n * MARKET.usd; return new Intl.NumberFormat(S.lang, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: x < 100 ? 2 : 0, minimumFractionDigits: x < 100 ? 2 : 0 }).format(x); };
     const day = d => new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z')).replace(/\s?[гр]\.$/, '');
     const hue0 = c => { const [h, sat, l] = TINT[c.box]; return `--hue:${c.hue}deg;--gl:${GLOW[c.box]};--tint:hsl(${(h + c.hue) % 360} ${sat}% ${l}%)`; };
-    const aside = pr => Math.max(0, -19.5 - Math.min(...pr.map(p => p ? p[0] : 0))).toFixed(1);   // how far a trunk moves right, so the things on its left fit the card
     const trunk = (c, open, cls = '') => {
         const k = open ? '1' : '0', [x, y, w, m] = TRUNKS['s' + k], src = c.face && pics(c.face, c.flk)[0];
-        const pr = PROPS[c.id], pp = !!c.id && !PLAYER.has(c.id), prop = p => p ? `<img class="pr" loading="lazy" decoding="async" src="${propUrl(p)}" style="left:${p[0]}%;width:${p[1]}%;top:${p[open ? 3 : 2]}%" alt="" draggable="false">` : '';
-        return `<span class="tr ${pp ? 'pp' : ''} ${cls}" ${pp ? `data-c="${c.id}" data-o="${open ? 1 : 0}"` : ''} style="${hue0(c)}${pr ? `;--sx:${aside(pr)}` : ''}"><img src="${TRUNKS[c.box + k]}" width="600" height="${TRUNKS['h' + k]}" alt="" draggable="false">${src ? `<img class="stk" loading="lazy" decoding="async" src="${src}" data-id="${c.face}" ${c.flk ? `data-lk="${esc(c.flk[0])}"` : ''} style="left:${x}%;top:${y}%;width:${w}%;--m:matrix(${m})" alt="" draggable="false" referrerpolicy="no-referrer">` : ''}${pr ? prop(pr[0]) + (open ? '' : prop(pr[1])) : ''}</span>`;
+        return `<span class="tr ${cls}" style="${hue0(c)}"><img src="${TRUNKS[c.box + k]}" width="600" height="${TRUNKS['h' + k]}" alt="" draggable="false">${src ? `<img class="stk" loading="lazy" decoding="async" src="${src}" data-id="${c.face}" ${c.flk ? `data-lk="${esc(c.flk[0])}"` : ''} style="left:${x}%;top:${y}%;width:${w}%;--m:matrix(${m})" alt="" draggable="false" referrerpolicy="no-referrer">` : ''}</span>`;
     };
-    // pics.js came after the first screen: add the things to the trunks that are already there
-    propsReady = () => document.querySelectorAll('.tr.pp').forEach(el => {
-        const pr = PROPS[el.dataset.c], open = el.dataset.o === '1'; if (!pr || el.querySelector('.pr')) return; el.style.setProperty('--sx', aside(pr));
-        for (const p of open ? [pr[0]] : pr) if (p) el.insertAdjacentHTML('beforeend', `<img class="pr" src="${propUrl(p)}" style="left:${p[0]}%;width:${p[1]}%;top:${p[open ? 3 : 2]}%" alt="" draggable="false">`);
-    });
     const caseBy = id => CASES.find(c => c.id === id) || PLAYER.get(id);
     const giftBy = uid => S.gifts.find(g => g.uid === uid);
     const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -868,7 +861,7 @@ window.LOOTUP_RUN = () => {
     const kindOf = c => c.cheap ? 'cheap' : c.mono ? 'one' : 'mix';
     const caseBox = c => `
       <button class="box" data-a="case" data-v="${c.id}" style="${hue0(c)}">
-        ${trunk(c)}${c.mono && c.prizes[0].dark ? '<em class="tag">Black</em>' : ''}<b>${name(c)}</b>${c.mono && c.trait === 'm' ? `<small class="by">${GIFTS[c.face].en}: ${t('by_' + c.trait)}</small>` : ''}
+        ${trunk(c)}${c.mono && c.prizes[0].dark ? '<em class="tag">Black</em>' : ''}<b>${name(c)}</b>${c.mono && c.trait === 'm' ? `<small class="by">${t('by_m')}</small>` : ''}
         <span class="ln">${tag(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span>
       </button>`;
     function caseList() {
