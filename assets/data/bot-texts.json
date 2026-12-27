@@ -285,13 +285,13 @@
   },
   "deposits": {
     "en": {
-      "ton": "Top up with TON: from {a} to {b} TON. Choose an amount or write it, for example /deposit 7.5",
+      "ton": "Top up with Gram (formerly TON): from {a} to {b} Gram. Choose an amount or write it, for example /deposit 7.5",
       "alsonft": "You can also hand over an NFT gift: send its link, for example t.me/nft/PlushPepe-1",
       "onlynft": "Send the link of your NFT gift, for example t.me/nft/PlushPepe-1. The bot shows what you get for it.",
       "nonft": "Deposits in NFTs are not open right now.",
       "noton": "Deposits in TON are not open right now.",
-      "howton": "Write the amount in TON as a number within the limits, for example /deposit 7.5. /deposit shows the limits.",
-      "payton": "Send <b>{a} TON</b> to this address:\n<code>{w}</code>\n\nComment (required):\n<code>{c}</code>\n\nYou get {n} BRPT. The rate is held for {m} minutes. Only the TON network, and only with this comment: without it nobody can tell whose transfer it is. BRPT can’t be exchanged back for TON.",
+      "howton": "Write the amount in Gram as a number within the limits, for example /deposit 7.5. /deposit shows the limits.",
+      "payton": "Send <b>{a} Gram</b> to this address:\n<code>{w}</code>\n\nComment (required):\n<code>{c}</code>\n\nYou get {n} BRPT. The rate is held for {m} minutes. Only the TON network, and only with this comment: without it nobody can tell whose transfer it is. BRPT can’t be exchanged back for Gram.",
       "open": "Open Tonkeeper",
       "check": "I’ve sent it",
       "price": "Send the link of an NFT gift: open the gift in Telegram, tap Share and copy the link. It looks like t.me/nft/PlushPepe-1",
@@ -330,13 +330,13 @@
       "noplayer": "This player’s account was deleted."
     },
     "ru": {
-      "ton": "Пополнение в TON: от {a} до {b} TON. Выберите сумму или напишите её, например /deposit 7.5",
+      "ton": "Пополнение в Gram (раньше TON): от {a} до {b} Gram. Выберите сумму или напишите её, например /deposit 7.5",
       "alsonft": "Ещё можно передать NFT-подарок: пришлите ссылку на него, например t.me/nft/PlushPepe-1",
       "onlynft": "Пришлите ссылку на свой NFT-подарок, например t.me/nft/PlushPepe-1. Бот покажет, сколько вы за него получите.",
       "nonft": "Пополнение через NFT сейчас закрыто.",
       "noton": "Пополнение в TON сейчас закрыто.",
-      "howton": "Напишите сумму в TON числом в пределах лимитов, например /deposit 7.5. Лимиты показывает /deposit.",
-      "payton": "Отправьте <b>{a} TON</b> на этот адрес:\n<code>{w}</code>\n\nКомментарий (обязательно):\n<code>{c}</code>\n\nВы получите {n} BRPT. Курс действует {m} минут. Только сеть TON и только с этим комментарием: без него нельзя понять, чей это перевод. Обменять BRPT обратно на TON нельзя.",
+      "howton": "Напишите сумму в Gram числом в пределах лимитов, например /deposit 7.5. Лимиты показывает /deposit.",
+      "payton": "Отправьте <b>{a} Gram</b> на этот адрес:\n<code>{w}</code>\n\nКомментарий (обязательно):\n<code>{c}</code>\n\nВы получите {n} BRPT. Курс действует {m} минут. Только сеть TON и только с этим комментарием: без него нельзя понять, чей это перевод. Обменять BRPT обратно на Gram нельзя.",
       "open": "Открыть Tonkeeper",
       "check": "Я отправил(а)",
       "price": "Пришлите ссылку на NFT-подарок: откройте подарок в Telegram, нажмите «Поделиться» и скопируйте ссылку. Она выглядит так: t.me/nft/PlushPepe-1",

@@ -16,7 +16,7 @@ const D = window.LOOTUP_DATA;
     const num = (o, file, path, lo, hi, whole) => { const v = at(o, path); if (typeof v !== 'number' || !(v >= lo && v <= hi) || whole && !Number.isInteger(v)) bad(file, `${path} must be a${whole ? ' whole' : ''} number from ${lo} to ${hi}, now it is ${JSON.stringify(v)}`); return v; };
     const S = (...a) => num(s, 'settings.json', ...a), list = (o, file, path, ok, what) => { const v = at(o, path); if (!Array.isArray(v) || !v.length || !v.every(ok)) bad(file, `${path} must be a list of ${what}`); return v; };
     const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
-    S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true);
+    S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
     { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
     S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
     for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
@@ -546,11 +546,13 @@ const SELF = {
     if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
-  // TON or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT
-  deposit({ n, by, id, num }) {
-    need(int(n, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); S.dep += n; S.balance += n;
-    log('top', by === 'nft' ? { by, n, p: 0, id: Object.hasOwn(GIFTS, id) ? id : null, num } : { by, n, p: 0 });
-    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(n * FRIEND_RATE), dep: n });
+  // TON (Gram) or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT, the promo code comes on top and counts once
+  deposit({ n: base, by, id, num, code }) {
+    need(int(base, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); const p = by === 'ton' && code && !S.promos.includes(code) ? PROMO_BONUS : 0, n = base + Math.floor(base * p / 100);
+    if (p) S.promos.push(code);
+    S.dep += base; S.balance += n;
+    log('top', by === 'nft' ? { by, n, p, id: Object.hasOwn(GIFTS, id) ? id : null, num } : { by, n, p });
+    if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
   // Telegram has given the Stars back. What is already spent can't be taken
