@@ -14,7 +14,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `cases.json` | all cases: names, prizes, colors | bot and game |
 | `texts.json` | texts of the game, `en` and `ru`. `inTelegram` replaces some of them inside Telegram | game |
 | `documents.json` | terms (`agree`), privacy policy, task rules, fairness, questions. The terms come from `terms-of-service.md` and `terms-of-service.ru.md`; `null` skips a clause number | game |
-| `bot.json` | bot name, address of the game, first admins, limits | bot |
+| `bot.json` | bot name, address of the game, first admins, limits, deposits in TON and NFTs | bot |
 | `bot-texts.json` | texts of the bot. Keep the words in `{}` | bot |
 | `posts.json` | the answer to /start and the posts for /post. Their pictures are one folder up, in `assets/` | bot |
 | `gift-ids.json` | Telegram's numbers of the collections | bot |

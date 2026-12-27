@@ -1,0 +1,180 @@
+"""Checks server/deposits.py with the real rules and a real database (in memory). Telegram, the blockchain and the markets are played by this file.
+
+    pip install -r server/requirements.txt && python tools/test_deposits.py
+"""
+import asyncio, os, sys, time
+from datetime import datetime, timezone
+from types import SimpleNamespace as N
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'server'))
+os.environ.pop('DATABASE_URL', None)
+os.environ.pop('GIFTASSET_KEY', None)
+import deposits as D
+from telethon.tl import types as t
+from db import Db
+from game import Game
+
+RAW = '0:' + '83DFD552E63729B472FCBCC8C45EBCC6691702558B68EC7527E1BA403A0F31A8'
+assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N') == RAW
+assert D.raw_address('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2M') == ''      # one wrong letter
+D.WALLET, D.TON['wallet'], D.NFT['on'] = RAW, RAW, True
+ME, ANN, BOB = 500, 111, 222
+sent = []
+
+
+class Support:
+    def __init__(self):
+        self.token, self.on, self.group, self.lang, self.started = '', True, 0, 'en', asyncio.Event()
+        self.started.set()
+
+    async def say(self, chat, text, buttons=None, **more):
+        sent.append((chat, text, buttons))
+
+    async def attempt(self, method, **d):
+        if method == 'sendMessage':
+            sent.append((d['chat_id'], d['text'], None))
+
+    busy = staticmethod(lambda uid: 0)
+
+
+class Market:
+    def __init__(self):
+        self.me, self.gifts, self.owner, self.saved, self.messages = ME, {}, ANN, [], []
+        self.model, self.floor = 10000, 9000
+
+    def gift(self, slug):
+        return t.StarGiftUnique(id=1, gift_id=2, title='Plush Pepe', slug=slug, num=7, attributes=[], availability_issued=1, availability_total=1, owner_id=t.PeerUser(self.owner))
+
+    async def unique(self, slug):
+        return self.gift('PlushPepe-7')
+
+    async def price(self, slug):
+        return {'gift': 'PlushPepe-7', 'model': 'Frog', 'backdrop': 'Blue', 'modelFloor': self.model, 'backdropFloor': 0, 'floor': self.floor}
+
+    async def people(self):
+        return 1, ME
+
+    async def call(self, r):
+        name = type(r).__name__
+        if name == 'GetUsersRequest':
+            return [N(id=ME, username='lootup_nft', usernames=None)]
+        if name == 'GetSavedStarGiftsRequest':
+            return N(gifts=self.saved, next_offset=None)
+        return N(messages=[m for m in self.messages if m.id in [x.id for x in r.id]])
+
+    def hand_over(self, who, id_, at=None, transferred=True):
+        """Telegram's side of a gift that arrives"""
+        self.owner, when = ME, datetime.fromtimestamp(at or time.time(), timezone.utc)
+        g = self.gift('PlushPepe-7')
+        self.saved = [t.SavedStarGift(date=when, gift=g, msg_id=id_)]
+        self.messages = [t.MessageService(id=id_, peer_id=t.PeerUser(who), date=when, action=t.MessageActionStarGiftUnique(gift=g, transferred=transferred))]
+
+
+chain = []
+def pays(hash_, amount, comment, at=None, **more):
+    chain.append({'account': RAW, 'hash': hash_, 'now': int(at or time.time()), 'emulated': False, 'finality': 'finalized', 'out_msgs': [], 'in_msg': {'source': '0:AB', 'destination': RAW, 'value': str(int(amount * 1e9)), 'bounced': False, 'message_content': {'decoded': {'@type': 'text_comment', 'comment': comment}}}, **more})
+
+
+async def main():
+    market, support = Market(), Support()
+    game = Game(market, 'x' * 16, lambda c: '', db=Db(':memory:'))
+    game.support, game.store, d = support, N(save=None), game.deposits
+    async def nothing():
+        return True
+    game.save = nothing
+    async def get(url, headers=None, **p):
+        if 'tonapi' in url:
+            return {'rates': {'TON': {'prices': {'USD': .65}}}}
+        if 'coingecko' in url:
+            return {'the-open-network': {'usd': .65}}
+        if 'toncenter' in url:
+            return {'transactions': [x for x in chain if x['now'] >= int(p['start_utime'])]}
+        if url.endswith('collections'):
+            return {'collections': [{'name': 'Plush Pepe', 'id': 'pp'}]}
+        return {'results': [{'name': 'Plush Pepe', 'tg_id': f'PlushPepe-{i}', 'price': '220', 'attributes': [{'type': 'model', 'value': 'Frog'}]} for i in (7, 1, 2, 3)]}
+    d.get = get
+    ann, bob = {'id': ANN, 'first_name': 'Ann', 'language_code': 'en'}, {'id': BOB, 'first_name': 'Bob', 'language_code': 'en'}
+    x, balance = D.TEXT['en'], lambda who: (game.players[str(who)]['s'] or {}).get('balance', 0)
+    async def new(kind):
+        return (await game.use(game.db.deposits, 'kind = ? ORDER BY created_at DESC, id', kind))
+
+    # TON: 1 TON = 0.65 / 0.013 = 50 BRPT
+    await d.ask_ton(ann, '10', x)
+    a = (await new('ton'))[0]
+    assert a['brpt'] == 500 and a['id'] in sent[-1][1]
+    pays('wrong', 10, 'hello'); pays('back', 10, a['id'], out_msgs=[{}]); pays('other', 10, a['id'], account='0:FF'); pays('soon', 10, a['id'], emulated=True)
+    await d.look_ton()
+    assert balance(ANN) == 0 and 'wrong' in d.lost, 'only a finished transfer with the comment counts'
+    pays('h1', 7.5, a['id'].upper())
+    await d.look_ton(); await asyncio.gather(d.look_ton(), d.look_ton())
+    assert balance(ANN) == 375, 'what really arrived, once'
+    pays('h2', 2, a['id'])
+    await d.look_ton()
+    assert balance(ANN) == 475, 'the same comment again is a second deposit'
+    for bad in ('0', '-5', 'nan', '1e99', '5000', 'abc', '1_0'):
+        try:
+            await d.ask_ton(ann, bad, x)
+            raise SystemExit('accepted: ' + bad)
+        except D.Closed as e:
+            assert str(e) == 'howton'
+
+    # the price: Portals 220 TON = 11 000 Stars, Telegram 10 000 Stars, minus 10%
+    q = await d.quote('plushpepe-7')
+    assert q['markets'] == {'Telegram Market': 10000, 'Portals': 11000} and q['brpt'] == 9000 and not q['review'], q
+    market.model = 0
+    assert (await d.quote('plushpepe-7'))['low'] == 9000
+    market.model, market.floor = 10000, 3000
+    assert (await d.quote('plushpepe-7'))['review'] == 'rare'
+    market.model, market.floor = 10000, 9000
+
+    # an NFT
+    try:
+        await d.ask_nft(bob, 'PlushPepe-7', x)
+        raise SystemExit('somebody else’s NFT was accepted')
+    except D.Closed as e:
+        assert str(e) == 'notyours'
+    await d.ask_nft(ann, 'PlushPepe-7', x)
+    async def look():
+        await d.look_nft([n for n in await new('nft') if n['status'] == 'new'])
+        return balance(ANN) - 475
+    market.hand_over(ANN, 9, time.time() - 9999)
+    assert await look() == 0, 'an old gift doesn’t count'
+    market.hand_over(BOB, 9)
+    assert await look() == 0, 'a gift from somebody else doesn’t count'
+    market.hand_over(ANN, 9, transferred=False)
+    assert await look() == 0, 'it has to be a transfer'
+    market.hand_over(ANN, 9)
+    market.owner = ANN
+    assert await look() == 0, 'it has to be ours now'
+    market.owner = ME
+    assert await look() == 9000 and balance(BOB if str(BOB) in game.players else ANN) >= 0
+    for _ in range(2):
+        market.owner = ANN
+        await d.ask_nft(ann, 'PlushPepe-7', x)
+        market.owner = ME
+        assert await look() == 9000, 'Telegram’s message counts once'
+
+    # an expensive one waits for an admin, and is credited once
+    market.model = market.floor = 30000
+    old, market.owner = D.NFT['minMarkets'], ANN
+    d.quotes.clear(); D.NFT['minMarkets'] = 3
+    await d.ask_nft(ann, 'PlushPepe-7', x)
+    market.hand_over(ANN, 10)
+    assert await look() == 9000
+    w = next(n for n in await new('nft') if n['status'] == 'review')
+    D.NFT['minMarkets'] = old
+    assert w['id'] in await d.command([], 'en')
+    await d.command([w['id'], 'yes', '100'], 'en'); await d.command([w['id'], 'yes', '100'], 'en')
+    assert balance(ANN) == 475 + 9100
+
+    # ledger and balance agree, the backup has the deposits, the page's history shows them
+    rows = game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(ANN)).fetchone()
+    assert rows[0] == balance(ANN) and len([p for p in game.db.payments() if 'kind' in p]) == 4
+    h = game.players[str(ANN)]['s']['hist']
+    assert [e['by'] for e in h] == ['nft', 'nft', 'ton', 'ton'] and h[0]['id'] == 'plushpepe' and h[0]['num'] == 7
+    assert game.db.deposited()['ton'] == (2, 9500000000, 475)
+    await d.close(); await game.close()
+    print('All deposit checks passed')
+
+asyncio.run(asyncio.wait_for(main(), 50))

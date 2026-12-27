@@ -69,8 +69,29 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 );
 '''
+# Came later than the others: an older database gets it with the next start. player_id has no reference, the row stays when a player is deleted
+DEPOSITS = '''
+CREATE TABLE IF NOT EXISTS deposits (
+  id         TEXT PRIMARY KEY,
+  player_id  TEXT NOT NULL,
+  kind       TEXT NOT NULL CHECK (kind IN ('ton', 'nft')),
+  asset      TEXT NOT NULL DEFAULT '',
+  amount     BIGINT NOT NULL DEFAULT 0,
+  brpt       BIGINT NOT NULL DEFAULT 0,
+  rate       DOUBLE PRECISION NOT NULL DEFAULT 0,
+  status     TEXT NOT NULL CHECK (status IN ('new', 'paid', 'review', 'refused', 'old')),
+  proof      TEXT UNIQUE,
+  sender     TEXT NOT NULL DEFAULT '',
+  details    TEXT NOT NULL DEFAULT '',
+  created_at BIGINT NOT NULL,
+  paid_at    BIGINT
+);
+CREATE INDEX IF NOT EXISTS deposits_by_status ON deposits (status, created_at);
+'''
 LEFT = {'sell': 'sold', 'upgrade': 'staked', '!settle': 'sent'}      # why a gift is no longer the player's
 PAY = ('id', 'player_id', 'stars', 'code', 'brpt', 'status', 'charge_id', 'created_at', 'paid_at', 'refunded_at')      # brpt: what was credited. charge_id: Telegram's number of the payment
+# kind: ton or nft. asset: the NFT. amount: nanoTON. rate: BRPT for 1 TON. proof: the transaction or Telegram's message, see deposits.py
+DEPOSIT = ('id', 'player_id', 'kind', 'asset', 'amount', 'brpt', 'rate', 'status', 'proof', 'sender', 'details', 'created_at', 'paid_at')
 GIFT = {'uid', 'id', 'lk', 'k'}
 dump = lambda d: json.dumps(d, ensure_ascii=False, separators=(',', ':'))
 
@@ -89,10 +110,13 @@ class Db:
         self.connect()
         self.known = {}                                   # what meta already holds, so that only changes are written
         if not self.url:
-            self.db.executescript(TABLES)
+            self.db.executescript(TABLES + DEPOSITS)
         elif not self.ask("SELECT to_regclass('meta')").fetchone()[0]:      # the first start. Plain CREATE statements work through the pooler too, Neon's direct address isn't needed
             with self.db.transaction():
                 self.db.execute(TABLES)
+        if self.url and not self.ask("SELECT to_regclass('deposits')").fetchone()[0]:
+            with self.db.transaction():
+                self.db.execute(DEPOSITS)
         found = self.meta().get('schema')
         if found not in (None, VERSION):
             raise RuntimeError(f'the database has schema {found}, this program needs {VERSION}')
@@ -176,13 +200,18 @@ class Db:
                 else:
                     self.put_player(uid, p, now, *why.get(uid, ('', '')))
             for pay in pays:
-                self.put_payment(pay)
+                self.put_deposit(pay) if 'kind' in pay else self.put_payment(pay)
             self.put_texts(meta)
 
     def put_payment(self, pay):
         row = {'code': '', 'brpt': 0, 'charge_id': None, 'paid_at': None, 'refunded_at': None, **pay}
         self.ask(f'''INSERT INTO payments ({', '.join(PAY)}) VALUES ({', '.join('?' * len(PAY))}) ON CONFLICT (id) DO UPDATE SET
             stars = excluded.stars, brpt = excluded.brpt, status = excluded.status, charge_id = excluded.charge_id, paid_at = excluded.paid_at, refunded_at = excluded.refunded_at''', *(row[k] for k in PAY))
+
+    def put_deposit(self, d):
+        row = {'asset': '', 'amount': 0, 'brpt': 0, 'rate': 0, 'proof': None, 'sender': '', 'details': '', 'paid_at': None, **d}
+        self.ask(f'''INSERT INTO deposits ({', '.join(DEPOSIT)}) VALUES ({', '.join('?' * len(DEPOSIT))}) ON CONFLICT (id) DO UPDATE SET amount = excluded.amount, brpt = excluded.brpt,
+            status = excluded.status, proof = excluded.proof, sender = excluded.sender, details = excluded.details, paid_at = excluded.paid_at''', *(row[k] for k in DEPOSIT))
 
     def tidy(self, before):
         """Invoices nobody has paid"""
@@ -274,8 +303,19 @@ class Db:
         return next(iter(self.pay('charge_id = ?', charge)), None)
 
     def payments(self):
-        """All real payments, for the backup"""
-        return self.pay("status <> 'new' ORDER BY created_at, id")
+        """All real payments and deposits, for the backup"""
+        return self.pay("status <> 'new' ORDER BY created_at, id") + self.deposits("proof IS NOT NULL ORDER BY created_at, id")
+
+    def deposits(self, where, *args):
+        return [dict(zip(DEPOSIT, r)) for r in self.ask(f"SELECT {', '.join(DEPOSIT)} FROM deposits WHERE {where}", *args).fetchall()]
+
+    def proven(self, proof):
+        """The deposit this proof was already used for"""
+        return next(iter(self.deposits('proof = ?', proof)), None)
+
+    def deposited(self):
+        """{kind: (how many, nanoTON, BRPT)}"""
+        return {k: (int(n), int(a), int(b)) for k, n, a, b in self.ask("SELECT kind, COUNT(*), SUM(amount), SUM(brpt) FROM deposits WHERE status = 'paid' GROUP BY kind").fetchall()}
 
     def received(self):
         """Payments, their Stars, and the Stars given back"""

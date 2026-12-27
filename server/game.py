@@ -3,7 +3,7 @@
 The rules, prices and chances are in core.js, the same lines the page runs (tools/core.py takes them from scripts/game.js). This file keeps the data and lets the admins in.
 Every action of a player is one call of core.js on a copy of the player's data: it either happens as a whole or not at all.
 
-PAYMENTS are in Telegram Stars, 1 Star = 1 BRPT, the unit of the game. invoice() makes the link the page opens, checkout() lets Telegram take the Stars, paid() credits them.
+PAYMENTS are in Telegram Stars (TON and NFTs: deposits.py), 1 Star = 1 BRPT, the unit of the game. invoice() makes the link the page opens, checkout() lets Telegram take the Stars, paid() credits them.
 Only Telegram's own message about the payment gives BRPT, never the page. A payment, the balance and the ledger are written together, and Telegram's number of the payment counts only once.
 An approved withdrawal sends nothing.
 
@@ -25,6 +25,7 @@ from py_mini_racer import MiniRacer
 
 from constants import BOT, SETTINGS, SHARED, TEXTS, Broken
 from db import ERRORS, Db, Taken
+from deposits import Deposits
 from posts import GAME
 
 log = logging.getLogger('game')
@@ -76,7 +77,7 @@ stars = lambda n: f'{int(n):,}'.replace(',', ' ')
 
 
 TEXT = TEXTS['admins']
-COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'refund': 3, 'gifts': 2}
+COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'refund': 3, 'gifts': 2, 'deposits': 2}
 
 
 class Game:
@@ -103,6 +104,7 @@ class Game:
         self.batch, self.owed, self.wrote = None, set(), {}      # the players an action changes; those still to be written; when each was last written
         self.turn, self.paying, self.jobs = asyncio.Lock(), asyncio.Lock(), set()      # one action at a time, one payment at a time
         self.thread = ThreadPoolExecutor(1, 'database')
+        self.deposits = Deposits(self, market)
         try:
             self.db = db or Db()
         except Exception as e:                            # the message of Postgres may hold a part of the address
@@ -230,6 +232,7 @@ class Game:
             self.loaded, self.trouble = True, ''
 
     async def close(self):
+        await self.deposits.close()
         for job in (self.saver, self.asking):
             if job:
                 job.cancel()
@@ -780,6 +783,9 @@ class Game:
         a = [(await self.run(k, '!about', {}))['res'] for k, p in list(self.players.items()) if p['s']]
         return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'ups', 'wins', 'wait', 'out')}
 
+    async def do_deposits(self, user, rest, t, here, mine, cmd):
+        return await self.deposits.command(rest, 'ru' if t is TEXT['ru'] else 'en')
+
     async def do_gifts(self, user, rest, t, here, mine, cmd):
         got = {}
         rows = [[g['id'], g.get('k') or 1] for p in self.players.values() if p['s'] for g in p['s'].get('gifts') or []]
@@ -799,8 +805,11 @@ class Game:
         s, b = await self.sums(), self.bank
         held = s['balance'] + s['worth'] + s['waiting']
         q, got, back = await self.use(self.db.received)
-        left = got - back - held - b.get('out', 0)
+        came = await self.use(self.db.deposited)
+        left = got - back + sum(x[2] for x in came.values()) - held - b.get('out', 0)
         out = t['money'].format(q=q, s=stars(got), r=stars(back), held=stars(held), out=stars(b.get('out', 0)), rest=stars(left))
+        if came:
+            out += '\n' + t['came'].format(t=round(came.get('ton', (0, 0, 0))[1] / 1e9, 3), tb=stars(came.get('ton', (0, 0, 0))[2]), q=came.get('nft', (0, 0, 0))[0], nb=stars(came.get('nft', (0, 0, 0))[2]))
         return out + '\n\n' + (t['shares'] + '\n' + '\n'.join(f'{k} {v}%: {stars(max(0, left) * v / 100)}' for k, v in self.shares.items()) if self.shares else t['nosplit'])
 
     async def do_split(self, user, rest, t, here, mine, cmd):

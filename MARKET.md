@@ -80,13 +80,33 @@ By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button 
 Inside Telegram every result, balance, item and withdrawal is decided and kept by this server (`game.py`). The page only shows it. In a normal browser the page stays a demo on the device.
 
 - `core.js` holds the rules: how prizes and chances are counted. `python tools/core.py` makes it from `scripts/game.js` and `tools/rules.js`, so don't edit it by hand: change one of those two and run the program again. It comes from the page, so the chances a player sees are the ones that decide. Page and server must come from the same build: after an update players may see "LootUp is being updated" for a minute or two.
-- **Payments are in Telegram Stars only**, 1 Star = 1 BRPT. The page asks the server for an invoice, Telegram takes the Stars and tells the server, and only then the BRPT are credited and written to the database. They need `BOT_TOKEN`, no payment provider. After every start the server also reads Telegram's own list of payments and credits what is missing. An approved withdrawal sends nothing.
+- **Payments are in Telegram Stars**, 1 Star = 1 BRPT. TON and NFTs can be switched on, see "Deposits in TON and NFTs". The page asks the server for an invoice, Telegram takes the Stars and tells the server, and only then the BRPT are credited and written to the database. They need `BOT_TOKEN`, no payment provider. After every start the server also reads Telegram's own list of payments and credits what is missing. An approved withdrawal sends nothing.
 - `/refund @name` in the bot (owner only) lists a player's payments and gives the Stars back. Telegram requires an answer to `/paysupport`: the bot sends players to support.
 - The data are in Postgres at Neon (`db.py`): balances, gifts, payments, and a ledger with every change of a balance. The server finds it through the environment variable `DATABASE_URL`: in Render, open the service, Environment, and paste the **pooled** address from the Neon console (Connect). It is a password, so never commit it.
 - Without `DATABASE_URL` the server uses a SQLite file, `server/data/lootup.db` or the path in `LOOTUP_DB`. That is only for trying things out: on Render it is gone after every restart. `/bot` shows which one is in use.
 - The server that has started last owns the data. An older one can't write any more, so don't start one on your computer with the real `DATABASE_URL` while people play. For tests make a branch: `neon checkout test --create`.
 - `npm run build` checks that all files fit together, `npm start` runs the server here with the address from `.env.local`.
 - The backup is `lootup-game.bin`, an encrypted file in the admins' Telegram group, saved a few seconds after a change. It is read only when the database has no players. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read.
+
+## Deposits in TON and NFTs
+
+Players write to the bot: `/price` or the link of an NFT shows its lowest prices and what it is worth in BRPT, `/deposit` starts a deposit. `/price` always works. Deposits are off until you change `deposits` in `assets/data/bot.json`:
+
+| Key | Meaning |
+| --- | --- |
+| `ton.wallet` | the address of your TON wallet, `""` is off. Use a wallet of your own, not the deposit address of an exchange. Only the address, never the 24 words |
+| `ton.min`, `max`, `minutes`, `buttons` | limits in TON, how long the rate is held, the amounts on the buttons |
+| `nft.on` | `true` accepts NFTs. They go to the account connected on `/setup`, which needs a username |
+| `nft.share` | 0.9 = the lowest market price minus 10% |
+| `nft.minMarkets`, `reviewOver` | with fewer markets, or above this price in Stars, an admin has to agree: `/deposits number yes` |
+
+**Before switching on:** Telegram's terms for bots say that digital goods may be sold only for Stars. TON and NFT deposits can cost you the bot and its Stars.
+
+How it is proven that something has arrived: TON by the finished transaction on the blockchain with the comment of this deposit; an NFT by Telegram itself, asked through the connected account. The NFT must belong to that account now, and Telegram's own message about the transfer must be in the chat with this very player and newer than the deposit. Links and screenshots never count. Each transaction and each message counts once. NFTs sent to other admins can't be checked.
+
+Prices: Telegram Market and Portals. MRKT only through giftasset.gifts: put its key into Render as `GIFTASSET_KEY`. Tonnel has closed its market. Portals has no official API, so it may stop working one day; it is left out then. `TONCENTER_KEY` (optional, free from toncenter.com) allows more questions to the blockchain.
+
+`/deposits` shows the latest deposits and TON that came without a known comment. Test: `python tools/test_deposits.py`.
 
 ## Scripts of the page / Скрипты страницы
 
