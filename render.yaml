@@ -19,6 +19,8 @@ services:
         value: 3.13.4
       - key: SETUP_KEY
         generateValue: true
+      - key: DATABASE_URL            # Neon: the pooled address
+        sync: false
       - key: TG_API_ID
         sync: false
       - key: TG_API_HASH
