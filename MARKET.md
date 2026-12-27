@@ -130,6 +130,8 @@ Getgems counts first. It needs a key: open https://getgems.io/public-api, sign i
 
 Test: `python tools/test_looks.py` and `python tools/test_telegram.py`.
 
+`python tools/check_prices.py --wait` wakes the server, waits until it has read the whole market and checks every price in the cases. It changes nothing.
+
 ## Scripts of the page / Скрипты страницы
 
 `index.html` holds only the layout and styles. The scripts are in `scripts/`:
