@@ -1,20 +1,27 @@
-"""What models, backdrops and symbols are worth, looked at every hour.
+"""Prices of NFTs. Getgems is the only market that counts: its official API (https://api.getgems.io/public-api/docs), with a key in GETGEMS_KEY.
 
-Getgems: its official API (https://api.getgems.io/public-api/docs), needs a key in GETGEMS_KEY. One question per collection gives the lowest price of every
-model, backdrop and symbol. With it the prices of the collections themselves come from Getgems too.
-Portals: used while there is no key or Getgems doesn't answer. It has no official description. Its list has right prices for models and symbols, but the ones for
-backdrops are the same in every collection, so backdrops are read from real offers, only those that the cases of backdrops need.
-
-The game gets multiples: the lowest price of a model divided by the lowest price of its collection on the same market. Cases, their chances and upgrades follow them.
+Every hour: one question per collection gives the lowest offer of every model, backdrop and symbol. The prices of the collections, the cases, their chances
+and the upgrades follow it. The game gets multiples: the lowest price of a model divided by the lowest price of its collection.
+For every NFT somebody wants to hand over: the latest finished sales of its collection, asked at that moment, see worth().
+Without a key, or while Getgems doesn't answer, the last known prices of the cases stay and no NFT is evaluated.
 """
-import asyncio, json, logging, os, re, time
+import asyncio, logging, os, re, time
+from collections import defaultdict, deque
 from datetime import datetime, timezone
+
+from constants import BOT, GIFTS, SETTINGS, load
 
 log = logging.getLogger('looks')
 EVERY, AGAIN = 3600, 600                                   # seconds between two rounds, and after a failed one
-GETGEMS, PORTALS = 'https://api.getgems.io/public-api/v1/', 'https://portal-market.com/api/'
+GETGEMS = 'https://api.getgems.io/public-api/v1/'
+QUOTA, WINDOW = 380, 300                                   # it allows 400 questions in 5 minutes
+PAGES, KEEP = 6, 600                                       # pages of 100 sales looked through for one NFT, and sales remembered per collection
+STAR_USD, NFT = SETTINGS['prices']['starUsd'], BOT['deposits']['nft']
+START = load('prices')['stars']                            # the prices in the data files, before the first look
+BLACKS = {x[0].lower() for x in GIFTS['black']}
 KINDS = {'model': 'm', 'backdrop': 'b', 'symbol': 's'}
 key_of = lambda s: re.sub(r'[^a-z]', '', str(s).lower())
+slug_of = lambda s: re.sub(r'[^a-z0-9]', '', str(s or '').lower())
 plain = lambda s: re.sub(r'\s*\(?\d+([.,]\d+)?\s*%\)?\s*$', '', str(s)).strip().replace('’', "'").lower()
 
 
@@ -29,8 +36,9 @@ def number(x, unit=1):
 class Looks:
     def __init__(self, game):
         self.game, self.job, self.pace = game, None, 1.0
-        self.at, self.source, self.ks, self.floors, self.tons, self.trouble = 0, '', {}, {}, {}, ''
-        self.addresses, self.missing = {}, []
+        self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble = 0, {}, {}, {}, [], ''
+        self.addresses, self.missing, self.odd = {}, [], {}
+        self.asked, self.sold, self.locks = deque(), {}, defaultdict(asyncio.Lock)
 
     @property
     def key(self):
@@ -56,57 +64,64 @@ class Looks:
 
     async def round(self):
         """One look at the whole market. Old numbers stay until new ones are complete"""
-        want, found, source = self.game.wanted(), {}, ''
         self.trouble = ''
-        if self.key:
-            try:
-                found, source = await self.getgems(want), 'Getgems'
-            except Exception as e:
-                self.trouble = f'Getgems: {e}'[:120] if isinstance(e, ValueError) else f'Getgems: {type(e).__name__}'
-                log.warning(self.trouble)
-        if not found:
-            found, source = await self.portals(want), 'Portals'
-        if len(found) < len(want) * .6:                    # not a complete answer
-            raise ValueError(f'{source}: only {len(found)} of {len(want)} collections')
-        usd = await self.game.deposits.coin() if source == 'Getgems' else 0
-        self.take(want, found, source, usd)
+        want = self.game.wanted()
+        found, unsold = await self.offers(want)
+        if len(found) + len(unsold) < len(want) * .6:      # not a complete answer
+            raise ValueError(f'only {len(found)} of {len(want)} collections')
+        self.take(want, found, unsold, await self.game.deposits.coin())
         self.game.fresh_looks()
-        return source == 'Getgems' or not self.key
+        return True
 
-    def take(self, want, found, source, usd):
-        """found: {collection: {'floor': TON, 'm': {name: TON}, 'b': {}, 's': {}}}"""
+    def take(self, want, found, unsold, usd):
+        """found: {collection: {'floor': TON, 'm': {name: TON}, 'b': {}, 's': {}}}, unsold: collections nobody sells now"""
         ks = {}
         for id_, kinds in want.items():
             f = found.get(id_)
             for kind, names in kinds.items():
                 for name in names:
-                    ton = f and f['floor'] and f[kind].get(plain(name))
+                    ton = f and f[kind].get(plain(name))
                     if ton:
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = round(max(1, ton / f['floor']), 3)
-                    elif (old := self.ks.get(id_, {}).get(kind, {}).get(name)) and source == self.source:      # nobody sells it at the moment
+                    elif old := self.ks.get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = old
-        self.floors = {}
-        if source == 'Getgems':
-            from deposits import STAR_USD
-            for id_, f in found.items():
-                stars, tg = round(f['floor'] * usd / STAR_USD), self.game.telegram.get(id_) or 0
-                if stars > 0 and (not tg or .4 < stars / tg < 2.5):      # one strange offer doesn't move a whole collection
-                    self.floors[id_] = stars
-        self.ks, self.tons, self.source, self.at = ks, found, source, time.time()
+        floors = {}
+        for id_, f in found.items():
+            stars, last = round(f['floor'] * usd / STAR_USD), self.game.at['stars'].get(id_) or START.get(id_) or 0
+            if stars < 1:
+                continue
+            if last and not .4 < stars / last < 2.5 and not .8 < stars / self.odd.get(id_, 1e9) < 1.25:
+                self.odd[id_] = stars                      # one strange offer doesn't move a whole collection: the next look has to find the same
+                continue
+            self.odd.pop(id_, None)
+            floors[id_] = stars
+        self.ks, self.tons, self.floors, self.unsold, self.at = ks, found, floors, sorted({*unsold, *self.missing}), time.time()
 
     # ------------------------------------------------------------ Getgems
-    async def ask(self, path, **params):
-        d = await self.game.deposits.get(GETGEMS + path, {'Authorization': self.key, 'accept': 'application/json'}, **params)
-        await asyncio.sleep(self.pace)                     # it allows 400 questions in 5 minutes
+    async def ask(self, path, body=None, quick=False, **params):
+        """quick: a player is waiting. The hourly look goes slowly and leaves room for those questions"""
+        if not self.key:
+            raise ValueError('no key')
+        now = time.monotonic()
+        while self.asked and now - self.asked[0] > WINDOW:
+            self.asked.popleft()
+        if len(self.asked) >= QUOTA:
+            raise ValueError('too many questions')
+        self.asked.append(now)
+        d = await self.game.deposits.get(GETGEMS + path, {'Authorization': self.key, 'accept': 'application/json'}, body, **params)
+        if not quick:
+            await asyncio.sleep(self.pace)
         if not d.get('success'):
             raise ValueError('refused')
         return d['response']
 
-    async def getgems(self, want):
+    async def find(self, quick=False):
+        """The addresses of the collections"""
+        want = self.game.wanted()
         if not self.addresses:
             all_, after = {}, None
             for _ in range(20):
-                r = await self.ask('gifts/collections', limit='100', **({'after': after} if after else {}))
+                r = await self.ask('gifts/collections', quick=quick, limit='100', **({'after': after} if after else {}))
                 for c in r.get('items') or []:
                     if c.get('type', 'TgGift') == 'TgGift' and c.get('isVerified') is not False:      # a copy with the same name isn't one
                         all_.setdefault(key_of(c.get('name')), c['address'])
@@ -118,7 +133,11 @@ class Looks:
                 if address := next((all_[n] for n in names if n in all_), None):
                     self.addresses[id_] = address
             self.missing = sorted(set(want) - set(self.addresses))
-        out, lost = {}, 0
+
+    async def offers(self, want):
+        """The lowest offers of every collection, and the collections without any"""
+        await self.find()
+        out, unsold, lost = {}, [], 0
         for id_, address in self.addresses.items():
             try:
                 r = await self.ask('collection/attributes/' + address)
@@ -139,55 +158,95 @@ class Looks:
                         f[kind][plain(v.get('value'))] = ton
             if f['m']:                                     # every NFT has a model, so the cheapest model is the cheapest NFT
                 out[id_] = {**f, 'floor': min(f['m'].values())}
+            elif r.get('attributes'):
+                unsold.append(id_)
+        return out, unsold
+
+    # ------------------------------------------------------------ one NFT
+    async def sales(self, id_, enough):
+        """The latest finished sales of a collection for TON, the newest first: [{at, ton, gift, model, backdrop}]. Page after page until enough(sales)"""
+        await self.find(quick=True)
+        address = self.addresses.get(id_)
+        if not address:
+            return []
+        async with self.locks[id_]:
+            known, after = self.sold.get(id_) or ({}, None)
+            for n in range(PAGES):
+                if n and (not after or enough(self.sorted(known))):
+                    break
+                r = await self.ask('collection/history/' + address, quick=True, types='sold', limit='100', **({'after': after} if n else {}))
+                items = [x for x in r.get('items') or [] if (x.get('typeData') or {}).get('type', 'sold') == 'sold']
+                new = [x for x in items if x['hash'] + x['address'] not in known]
+                if not n and (len(new) == len(items) or not known):      # nothing in common with what we know: there may be a gap, so from the beginning
+                    known, after = {}, r.get('cursor')
+                elif n:
+                    after = r.get('cursor')
+                known.update(await self.named(new))
+                if not items:
+                    break
+            rows = sorted(known.items(), key=lambda x: -x[1]['at'])
+            if len(rows) > KEEP:
+                rows, after = rows[:KEEP], None
+            self.sold[id_] = dict(rows), after
+            return self.sorted(known)
+
+    @staticmethod
+    def sorted(known):
+        return sorted((x for x in known.values() if x['ton']), key=lambda x: -x['at'])
+
+    async def named(self, items):
+        """Sales don't say which model was sold, so the NFTs are asked for theirs, fifty at once"""
+        looks, all_ = {}, list({x['address'] for x in items})
+        for r in await asyncio.gather(*(self.ask('nfts/list', {'addressList': all_[n:n + 50]}, quick=True) for n in range(0, len(all_), 50))):
+            for x in r.get('items') or []:
+                looks[x['address']] = {str(a.get('traitType')).lower(): plain(a.get('value')) for a in x.get('attributes') or []}
+        out = {}
+        for x in items:
+            d, at = x['typeData'], float(x.get('timestamp') or 0)
+            fair = d.get('currency') in (None, 'TON') and not d.get('rejectFromGlobalTop')      # Getgems itself doesn't count some sales
+            has = looks.get(x['address'], {})
+            out[x['hash'] + x['address']] = {'at': at / 1000 if at > 1e11 else at, 'ton': (number(d.get('priceNano'), 1e9) or number(d.get('price'))) if fair else 0, 'gift': slug_of(x.get('name')), 'model': has.get('model', ''), 'backdrop': has.get('backdrop', '')}
         return out
 
-    # ------------------------------------------------------------ Portals
-    async def portals(self, want):
-        get = self.game.deposits.get
-        names = {key_of(c['name']): c for c in (await get(PORTALS + 'collections', limit='300'))['collections']}
-        ids, out = [i for i in want if i in names], {}
-        for n in range(0, len(ids), 10):
-            await asyncio.sleep(self.pace)
-            short = {names[i].get('short_name') or i: i for i in ids[n:n + 10]}
-            d = (await get(PORTALS + 'collections/filters', short_names=','.join(short)))['collections']
-            for s, id_ in short.items():
-                f = {'b': {}}
-                for word, kind in (('models', 'm'), ('symbols', 's')):
-                    f[kind] = {plain(x['name']): ton for x in (d.get(s) or {}).get(word) or [] if (ton := number(x.get('floor_price')))}
-                if f['m']:
-                    out[id_] = {**f, 'floor': min(f['m'].values())}
-        for id_ in self.game.colourful():
-            if id_ not in out:
-                continue
-            for name in want[id_]['b']:
-                await asyncio.sleep(self.pace)
-                try:
-                    d = await get(PORTALS + 'nfts/search', offset='0', limit='5', sort_by='price asc', status='listed', collection_id=names[id_]['id'], filter_by_backdrops=name)
-                except Exception as e:                     # the old price stays
-                    log.warning('Portals, %s, %s: %s', id_, name, type(e).__name__)
-                    await asyncio.sleep(self.pace * 5)
-                    continue
-                real = [number(r.get('price')) for r in d.get('results') or [] if key_of(r.get('name')) == id_ and any(a['type'] == 'backdrop' and a['value'] == name for a in r.get('attributes') or [])]
-                if any(real):
-                    out[id_]['b'][plain(name)] = min(x for x in real if x)
-        return out
-
-    # ------------------------------------------------------------ for others
-    def price(self, id_, model, backdrop=''):
-        """Getgems for the evaluation of one NFT, in TON: {'price', 'floor'}. None: nothing fresh"""
-        f = self.tons.get(id_)
-        if self.source != 'Getgems' or not f or time.time() - self.at > 2 * EVERY:
+    async def worth(self, slug, model, backdrop):
+        """What the last sale says about one NFT, in TON: {price, by, sales: {model, backdrop, collection}, review}. None: no such sale is known.
+        The last sale of the same model counts. A Black or Onyx Black backdrop is worth more than the model, so there the last sale with that backdrop counts,
+        and such sales say nothing about NFTs on other backdrops. Without a sale of the model the lower one of backdrop and collection counts.
+        review: a sale can be staged, two friends are enough. When the price looks like that, an admin has to agree"""
+        id_, own, model, backdrop = key_of(slug.rsplit('-', 1)[0]), slug_of(slug), plain(model), plain(backdrop)
+        black = backdrop in BLACKS
+        def split(rows):
+            rows = [x for x in rows if x['gift'] != own]   # earlier sales of this very NFT don't count
+            alike = [x for x in rows if (x['backdrop'] == backdrop if black else x['backdrop'] not in BLACKS)]
+            return {'model': [x for x in alike if model and x['model'] == model], 'backdrop': [x for x in rows if backdrop and x['backdrop'] == backdrop], 'collection': rows if black else alike}
+        main = 'backdrop' if black else 'model'
+        kinds = split(await self.sales(id_, lambda rows: len(split(rows)[main]) >= max(3, NFT['minSales'])))
+        last = {k: v[0]['ton'] for k, v in kinds.items() if v}
+        by = main if main in last else min((k for k in ('model', 'backdrop', 'collection') if k in last), key=last.get, default='')
+        if not by:
             return None
-        return {'price': f['b'].get(plain(backdrop), 0) if backdrop else f['m'].get(plain(model), 0), 'floor': f['floor']}
+        rows, price = kinds[by], last[by]
+        f = self.tons.get(id_) if time.time() - self.at < 3 * EVERY else None
+        offer = f and f['b' if black else 'm'].get(backdrop if black else model)
+        before = sorted(x['ton'] for x in rows[1:6])
+        if by != main or len(rows) < NFT['minSales']:
+            review = 'few'
+        elif time.time() - rows[0]['at'] > NFT['saleDays'] * 86400:
+            review = 'old'
+        elif not f or price > 3 * f['floor'] or offer and price > 1.1 * offer or price > 1.5 * before[len(before) // 2]:
+            review = 'rare'
+        else:
+            review = ''
+        return {'price': price, 'by': by, 'sales': last, 'review': review}
 
     def status(self):
         if not self.at:
             text = 'first look is running' + (f', {self.trouble}' if self.trouble else '')
         else:
-            text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
+            text = f"Getgems, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for n in k.values())} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
         if not self.key:
-            out['Getgems'] = 'no key: add GETGEMS_KEY'
+            out['Getgems'] = 'no key: add GETGEMS_KEY. Until then prices stand still and NFTs are not evaluated'
         elif self.missing:
             out['Getgems'] = 'not found there: ' + ', '.join(self.missing[:20])
         return out

@@ -41,7 +41,7 @@ const D = window.LOOTUP_DATA;
 const NFTS = D.gifts.collections;
 // Snapshot of 24 Dec 2026, replaced by the live file below when it loads
 const MARKET = { date: D.prices.date, usd: D.prices.coinUsd };
-// Lowest prices on Telegram Market in Stars, seen on the date below. Fresher ones come from the market server while the game is open
+// Lowest prices in Stars, seen on the date below. Fresher ones come from the market server while the game is open
 const MARKET_SEEN = { date: D.prices.seen, stars: D.prices.stars };
 const LIVE_URL = D.settings.links.coinPrice;
 const STAR_USD = D.settings.prices.starUsd;   // what the bot itself gets for one Star. Players pay about 0.015, so prices counted at that rate would eat the whole margin
@@ -52,7 +52,7 @@ const today = () => DAYKEY || new Date().toISOString().slice(0, 10);
 const saleOf = full => Math.max(1, Math.floor(full * SELL_RATE + 1e-9));
 const GIFTS = {};
 for (const [nm, sup, gram, old] of NFTS) GIFTS[nm.toLowerCase().replace(/[^a-z]/g, '')] = { en: nm, ru: nm, sup, gram, old, v: 0 };
-// Prices of the open list turned into Telegram Market prices. A collection the market has not answered for yet moves by the same share as the others
+// Prices of the open list turned into market prices. A collection the market has not answered for yet moves by the same share as the others
 function useMarket(live, none) {
     const inGram = v => v * STAR_USD / MARKET.usd, moves = [];
     for (const id in GIFTS) { const g = GIFTS[id]; g.list = g.list || g.gram; if (live[id] > 0) moves.push(inGram(live[id]) / g.list); }
@@ -77,7 +77,7 @@ function reprice() {
         c.price = quarter(c.best.v);
     }
     for (const c of CASES) {
-        // An NFT that nobody sells on Telegram Market now is never a prize, and a case with it on the front waits until it is on sale again
+        // An NFT that nobody sells on Getgems now is never a prize, and a case with it on the front waits until it is on sale again
         if (c.mono) { monoPrizes(c); if (GIFTS[c.face].none) c.off = true; continue; }
         if (c.cheap) { cheapPrizes(c); continue; }
         if (THEMES[c.id]) { themePrizes(c); continue; }
@@ -150,8 +150,8 @@ const PICTURES = '';
 
 /* How a paid case is built
    - The best prize costs four times the case. The price is worked out from that prize, not the other way round.
-   - Everything above the price together has a 36% chance, everything below it 64%. The dearer the prize, the rarer it is.
-   - On average a case gives back 82% of its price, counted in what the prizes sell for. That leaves the bot about 15% even if every NFT is withdrawn.
+   - Everything above the price together has a 40% chance (36% at least, where the prizes don't fit otherwise), everything below it 60%. The dearer the prize, the rarer it is.
+   - On average a case gives back 80% of its price, counted in what the prizes sell for. That leaves the bot about 15% even if every NFT is withdrawn.
    - The chances are fixed. They don't change after wins or losses, and the same ones decide the result.
    - In cases under 1 000 a low step without a fitting NFT is plain Stars. */
 const TOP_X = D.settings.cases.topPrize;             // best prize = price x 4
@@ -175,10 +175,10 @@ function share(weights, total) {
 }
 // Finds the chances of a case: first how steeply the winning side falls, then how steeply the losing side does, until the case returns what RETURN says
 // The winning side normally has PAYBACK percent. Where its prizes are so dear that the case would pay out too much, or only the smallest prizes were left
-// for the rest, it gets a smaller share. The average return stays the same
+// for the rest, it gets a slightly smaller share, never less than 90% of PAYBACK. A case that would still pay out more than MAX_RETURN is hidden
 function setOdds(c) {
     let least = Infinity, kept = null;
-    for (const part of [1, .85, .7, .55, .4, .3]) {
+    for (const part of [1, .95, .9]) {
         tryOdds(c, Math.round(PAYBACK * part));
         const small = c.prizes.filter(x => !x.id).reduce((n, x) => n + x.p, 0), back = c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price / 100;
         const miss = (c.off ? 100 : 0) + Math.max(0, Math.abs(back - RETURN) - .02) * 10 + (c.trait === 'b' || c.trait === 's' ? Math.max(0, small - 35) / 100 : 0);
@@ -260,8 +260,8 @@ const BACKDROPS = D.gifts.backdrops;
 const ORDINARY = BACKDROPS.length;
 BACKDROPS.push(...D.gifts.black);
 // Promo codes for top-ups: code and bonus in percent. Each works once per player
-// Market server (server/server.py, set its address as giftApi in config.js). It reads Telegram Market inside the Telegram app:
-//   /?gift=PlushPepe-1 -> model, backdrop and today's lowest prices in Stars     /prices -> the lowest price of every collection
+// Market server (server/server.py, set its address as giftApi in config.js). Its prices come from Getgems:
+//   /?gift=PlushPepe-1 -> model, backdrop and symbol     /prices -> the lowest price of every collection
 // Without it an NFT counts at the lowest price of its collection
 const CFG = window.LOOTUP_CONFIG || {}, link = x => typeof x === 'string' && /^https:\/\/\S+$/.test(x.trim()) ? x.trim() : '';   // config.js next to this page
 const GIFT_API = link(CFG.giftApi).split('?')[0].replace(/\/+$/, '');
@@ -585,7 +585,7 @@ globalThis.wanted = () => {
   for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
   for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
   for (const x of RARE) add(x[0], x[1]);
-  return JSON.stringify({ all: out, colours: CASES.filter(c => c.mono && c.trait === 'b').map(c => c.face) });
+  return JSON.stringify(out);
 };
 globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };
 globalThis.idOf = name => { const id = String(name).toLowerCase().replace(/[^a-z]/g, ''); return Object.hasOwn(GIFTS, id) ? id : ''; };

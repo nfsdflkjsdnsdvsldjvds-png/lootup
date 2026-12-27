@@ -9,7 +9,7 @@ from types import SimpleNamespace as N
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'server'))
 os.environ.pop('DATABASE_URL', None)
-os.environ.pop('GIFTASSET_KEY', None)
+os.environ['GETGEMS_KEY'] = 'secret'
 import deposits as D
 from telethon.tl import types as t
 from db import Db
@@ -48,7 +48,6 @@ class Support:
 class Market:
     def __init__(self):
         self.me, self.gifts, self.owner, self.saved, self.messages = ME, {}, ANN, [], []
-        self.model, self.floor = 10000, 9000
 
     def gift(self, slug):
         return t.StarGiftUnique(id=1, gift_id=2, title='Plush Pepe', slug=slug, num=7, attributes=[], availability_issued=1, availability_total=1, owner_id=t.PeerUser(self.owner))
@@ -56,8 +55,8 @@ class Market:
     async def unique(self, slug):
         return self.gift('PlushPepe-7')
 
-    async def price(self, slug):
-        return {'gift': 'PlushPepe-7', 'model': 'Frog', 'backdrop': 'Blue', 'modelFloor': self.model, 'backdropFloor': 0, 'floor': self.floor}
+    async def about(self, slug):
+        return {'gift': 'PlushPepe-7', 'model': 'Frog', 'backdrop': 'Blue', 'symbol': ''}
 
     async def people(self):
         return 1, ME
@@ -90,8 +89,10 @@ async def main():
     async def nothing():
         return True
     game.save = nothing
-    down, wild = [], ''
-    async def get(url, headers=None, **p):
+    down, wild, last = [], '', {'ton': 200.0}
+    looks = game.looks
+    looks.addresses, looks.at, looks.tons = {'plushpepe': 'EQpp'}, time.time(), {'plushpepe': {'floor': 180, 'm': {'frog': 210}, 'b': {}, 's': {}}}
+    async def get(url, headers=None, body=None, **p):
         if any(s in url for s in down):
             raise ValueError('says 429')
         if 'coinbase' in url:
@@ -104,9 +105,11 @@ async def main():
             return {'the-open-network': {'usd': .65}}
         if 'toncenter' in url:
             return {'transactions': [x for x in chain if x['now'] >= int(p['start_utime'])]}
-        if url.endswith('collections'):
-            return {'collections': [{'name': 'Plush Pepe', 'id': 'pp'}]}
-        return {'results': [{'name': 'Plush Pepe', 'tg_id': f'PlushPepe-{i}', 'price': '220', 'attributes': [{'type': 'model', 'value': 'Frog'}]} for i in (7, 1, 2, 3)]}
+        if url.endswith('nfts/list'):
+            return {'success': True, 'response': {'items': [{'address': a, 'attributes': [{'traitType': 'Model', 'value': 'Frog'}, {'traitType': 'Backdrop', 'value': 'Blue'}]} for a in body['addressList']]}}
+        assert url.endswith('collection/history/EQpp'), url
+        looks.sold.clear()                                 # every question starts anew here
+        return {'success': True, 'response': {'cursor': None, 'items': [{'address': f'EQ{i}', 'name': f'Plush Pepe #{i}', 'timestamp': int(time.time() - i * 60) * 1000, 'hash': f"h{i}-{last['ton']}", 'typeData': {'type': 'sold', 'priceNano': str(int(last['ton'] * 1e9)), 'currency': 'TON'}} for i in (1, 2, 3)]}}
     d.get = get
     ann, bob = {'id': ANN, 'first_name': 'Ann', 'language_code': 'en'}, {'id': BOB, 'first_name': 'Bob', 'language_code': 'en'}
     x, balance = D.TEXT['en'], lambda who: (game.players[str(who)]['s'] or {}).get('balance', 0)
@@ -127,22 +130,25 @@ async def main():
     except D.Closed as e:
         assert str(e) == 'rate'
     forget(); wild = ''; down.append('coinbase')
-    q = await d.quote('PlushPepe-7')
-    assert q['markets'] == {'Telegram Market': 10000} and q['brpt'] == 9000 and q['review'] == 'few'
+    try:
+        await d.quote('PlushPepe-7')
+        raise SystemExit('a price without the rate of TON')
+    except D.Closed as e:
+        assert str(e) == 'rate'
     d.usd, d.priced, d.pause = .65, time.monotonic() - 600, -1e9
     assert await d.coin() == .65, 'the last price helps for a while'
     forget(); down.clear()
-    real, tries = market.price, []
+    real, tries = market.about, []
     async def shaky(slug):
         tries.append(slug)
         if len(tries) == 1:
             raise Problem('Telegram did not answer', 502)
         return await real(slug)
-    market.price = shaky
+    market.about = shaky
     assert (await d.quote('PlushPepe-7'))['brpt'] == 9000 and len(tries) == 2
     async def off(slug):
         raise Problem('not connected', 503)
-    market.price = off
+    market.about = off
     try:
         await d.quote('PlushPepe-7')
         raise SystemExit('a price without Telegram')
@@ -150,7 +156,14 @@ async def main():
         assert str(e) == 'market'
     s = await d.status()
     assert s['last failed evaluation'].endswith('not connected') and 'tonapi.io: ok' in s['TON price'], s
-    market.price = real
+    market.about = real
+    down.append('getgems')
+    try:
+        await d.quote('PlushPepe-7')
+        raise SystemExit('a price without Getgems')
+    except D.Closed as e:
+        assert str(e) == 'market' and 'Getgems' in d.failed
+    down.clear()
 
     # TON: 1 TON = 0.65 / 0.013 = 50 BRPT
     await d.ask_ton(ann, '10', x)
@@ -172,14 +185,17 @@ async def main():
         except D.Closed as e:
             assert str(e) == 'howton'
 
-    # the price: Portals 220 TON = 11 000 Stars, Telegram 10 000 Stars, minus 10%
+    # the price: the last sale on Getgems, 200 TON = 10 000 Stars, minus 10%
     q = await d.quote('plushpepe-7')
-    assert q['markets'] == {'Telegram Market': 10000, 'Portals': 11000} and q['brpt'] == 9000 and not q['review'], q
-    market.model = 0
-    assert (await d.quote('plushpepe-7'))['low'] == 9000
-    market.model, market.floor = 10000, 3000
-    assert (await d.quote('plushpepe-7'))['review'] == 'rare'
-    market.model, market.floor = 10000, 9000
+    assert q['sales'] == {'model': 10000, 'backdrop': 10000, 'collection': 10000} and q['by'] == 'model' and q['brpt'] == 9000 and not q['review'], q
+    last['ton'] = 240
+    assert (await d.quote('plushpepe-7'))['review'] == 'rare', 'above the lowest offer'
+    last['ton'] = 200
+    await d.show(ann, 'PlushPepe-7', x)
+    assert 'Model: 10 000' in sent[-1][1] and '9 000 BRPT' in sent[-1][1], sent[-1]
+    for lang in ('en', 'ru'):
+        assert all(k in D.TEXT[lang] for k in ('by_model', 'by_backdrop', 'by_collection'))
+    d.quotes.clear()
 
     # an NFT
     try:
@@ -236,14 +252,13 @@ async def main():
         assert r2['res'] == {'st': 'paid', 'n': 9000} and r2['view']['balance'] == balance(ANN) == 475 + 18000
 
     # an expensive one waits for an admin, and is credited once
-    market.model = market.floor = 30000
-    old, market.owner = D.NFT['minMarkets'], ANN
-    d.quotes.clear(); D.NFT['minMarkets'] = 3
+    last['ton'], looks.tons['plushpepe'] = 600, {'floor': 590, 'm': {'frog': 610}, 'b': {}, 's': {}}      # 30 000 Stars
+    market.owner = ANN
+    d.quotes.clear()
     await d.ask_nft(ann, 'PlushPepe-7', x)
     market.hand_over(ANN, 10)
     assert await look() == 18000
     w = next(n for n in await new('nft') if n['status'] == 'review')
-    D.NFT['minMarkets'] = old
     assert w['id'] in await d.command([], 'en')
     await d.command([w['id'], 'yes', '100'], 'en'); await d.command([w['id'], 'yes', '100'], 'en')
     assert balance(ANN) == 475 + 18100

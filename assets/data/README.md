@@ -10,14 +10,13 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | --- | --- | --- |
 | `settings.json` | prices, chances, limits, levels, rewards, times | bot and game |
 | `gifts.json` | NFT collections, models, backdrops, rare models | bot and game |
-| `prices.json` | prices to start with, until Telegram Market answers | bot and game |
+| `prices.json` | prices to start with, until Getgems answers | bot and game |
 | `cases.json` | all cases: names, prizes, colors | bot and game |
 | `texts.json` | texts of the game, `en` and `ru`. `inTelegram` replaces some of them inside Telegram | game |
 | `documents.json` | terms (`agree`), privacy policy, task rules, fairness, questions. The terms come from `terms-of-service.md` and `terms-of-service.ru.md`; `null` skips a clause number | game |
 | `bot.json` | bot name, address of the game, first admins, limits, deposits in TON and NFTs | bot |
 | `bot-texts.json` | texts of the bot. Keep the words in `{}` | bot |
 | `posts.json` | the answer to /start and the posts for /post. Their pictures are one folder up, in `assets/` | bot |
-| `gift-ids.json` | Telegram's numbers of the collections | bot |
 
 ## settings.json
 
@@ -31,7 +30,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
 | `cases.topPrize` | the best prize is worth this many case prices |
 | `cases.topChance` | its chance in percent |
-| `cases.winShare` | percent of openings with a prize worth more than the case. A case takes a smaller share by itself when its prizes are very dear |
+| `cases.winShare` | percent of openings with a prize worth more than the case. A case may go down to 90% of it (36 of 40) when its prizes are very dear |
 | `cases.averageReturn`, `maxReturn` | what a case returns on average, and the most it may return before it is hidden |
 | `cases.winSteps`, `winWeights`, `lossSteps`, `brptSteps`, `cheapBrpt` | the steps of the prizes as parts of the case price, and how the chances are shared |
 | `cases.nftOnlyFrom` | from this price a case has only NFTs |

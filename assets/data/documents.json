@@ -16,7 +16,7 @@
       ],
       [
         "Where do the prices come from?",
-        "From Telegram Market, the gift market inside Telegram. The game checks them about once an hour while people play. The price you see is what you get if you sell the NFT here. In the shop NFTs cost more: the market price plus 7%."
+        "From Getgems, an NFT market. The game checks them about once an hour while people play. The price you see is what you get if you sell the NFT here. In the shop NFTs cost more: the market price plus 7%."
       ],
       ["Can I cancel a sale or an upgrade?", "No. Both are final as soon as you confirm them."]
     ],
@@ -35,7 +35,7 @@
       ],
       [
         "Откуда берутся цены?",
-        "Из Telegram Market, рынка подарков внутри Telegram. Игра проверяет их примерно раз в час, пока в неё играют. Указанную цену вы получите, если продадите NFT здесь. В магазине NFT стоят дороже: цена рынка плюс 7%."
+        "С Getgems, рынка NFT. Игра проверяет их примерно раз в час, пока в неё играют. Указанную цену вы получите, если продадите NFT здесь. В магазине NFT стоят дороже: цена рынка плюс 7%."
       ],
       ["Можно отменить продажу или апгрейд?", "Нет. После подтверждения отменить их нельзя."]
     ]
@@ -151,7 +151,7 @@
             "<b>Telegram Stars.</b> Payment takes place inside Telegram under its rules. The conditions for paying with Stars and refunds are in the Telegram Terms, section 2; for payment enquiries use the /paysupport command (section 3).",
             "If a Telegram Stars payment is refunded or disputed, the BRPT and bonus credited for it are deducted, unexecuted withdrawal requests are cancelled, and withdrawal is closed until the review is complete. If the BRPT has already been spent, clause 13.10 applies, and withdrawal stays closed until the matter is resolved with support.",
             "<b>GRAM (TON).</b> Transfer only on the TON network, to the address, in the amount and with the comment shown in the top-up window. The comment is required. Pay the invoice once and by one method. A transfer on another network, without the comment, to another address or from a service that alters transfer data is not credited automatically and in some cases cannot be found and returned. Crediting happens after confirmation by the TON network.",
-            "<b>Telegram gifts.</b> Only gifts sent to the official account shown in the top-up window count, and only while gift acceptance is switched on. A regular gift is valued by the Service's catalogue; an NFT gift — by the lowest available price of its collection or model at the time of receipt. The rarity of the number, model, backdrop and symbol adds no premium unless expressly shown otherwise. The exact amount is not guaranteed in advance. If the price cannot be determined automatically, the top-up is reviewed manually.",
+            "<b>Telegram gifts.</b> Only gifts sent to the official account shown in the top-up window count, and only while gift acceptance is switched on. A regular gift is valued by the Service's catalogue; an NFT gift — by the last sale on Getgems of the same model, or of the same backdrop where it is Black or Onyx Black, minus 10%. If there is no such sale, sales of its backdrop and collection count. The rarity of the number and symbol adds no premium unless expressly shown otherwise. The exact amount is not guaranteed in advance. If the price cannot be determined automatically, the top-up is reviewed manually.",
             "A gift sent as a top-up passes to the Service and is not returned as the same instance. Do not send gifts to that account for any other purpose: while gift acceptance is switched on, the Service treats every gift it receives as a top-up.",
             "Top up only with your own funds. Topping up with someone else's or stolen payment means, or on behalf of third parties, is forbidden.",
             "Creating an invoice does not confirm payment. A top-up is complete when BRPT is credited to the balance. If the payment went through but the BRPT did not arrive, write to support: state the method, amount, date and operation number.",
@@ -287,7 +287,7 @@
         [
           "Outside services",
           [
-            "NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Telegram Market, Getgems and Portals, or from GitHub, and the code for running inside Telegram from telegram.org.",
+            "NFT pictures load from api.changes.tg, jsDelivr, GitHub and Fragment, prices from our server, which reads Getgems, or from GitHub, and the code for running inside Telegram from telegram.org.",
             "The TON rate and the backup prices come from Baltic Assets, balticassets.eu, licence CC BY 4.0.",
             "Our server runs at Render, render.com. The page itself is on GitHub Pages.",
             "These services see your IP address, like any website you open.",
@@ -518,7 +518,7 @@
             "<b>Telegram Stars.</b> Оплата проходит внутри Telegram по его правилам. Условия оплаты в Stars и возвратов изложены в Условиях Telegram, раздел 2; по вопросам оплаты используйте команду /paysupport (раздел 3).",
             "Если платёж в Telegram Stars возвращён или оспорен, зачисленные за него BRPT и бонус списываются, неисполненные заявки на вывод отменяются, а вывод закрывается до окончания проверки. Если BRPT уже потрачены, применяется пункт 13.10, а вывод остаётся закрытым, пока вопрос не решён с поддержкой.",
             "<b>GRAM (TON).</b> Переводите только в сети TON, на адрес, в сумме и с комментарием, показанными в окне пополнения. Комментарий обязателен. Оплачивайте счёт один раз и одним способом. Перевод в другой сети, без комментария, на другой адрес или из сервиса, который изменяет данные перевода, не зачисляется автоматически, и в некоторых случаях его нельзя найти и вернуть. Зачисление происходит после подтверждения сетью TON.",
-            "<b>Подарки Telegram.</b> Засчитываются только подарки, отправленные на официальный аккаунт, показанный в окне пополнения, и только пока включён приём подарков. Обычный подарок оценивается по каталогу Сервиса, NFT-подарок — по самой низкой доступной цене его коллекции или модели на момент получения. Редкость номера, модели, фона и символа не даёт надбавки, если прямо не показано иное. Точная сумма заранее не гарантируется. Если цену нельзя определить автоматически, пополнение проверяется вручную.",
+            "<b>Подарки Telegram.</b> Засчитываются только подарки, отправленные на официальный аккаунт, показанный в окне пополнения, и только пока включён приём подарков. Обычный подарок оценивается по каталогу Сервиса, NFT-подарок — по последней продаже на Getgems такой же модели, а для фонов Black и Onyx Black — такого же фона, минус 10%. Если таких продаж нет, учитываются продажи его фона и коллекции. Редкость номера и символа не даёт надбавки, если прямо не показано иное. Точная сумма заранее не гарантируется. Если цену нельзя определить автоматически, пополнение проверяется вручную.",
             "Подарок, отправленный как пополнение, переходит Сервису и не возвращается тем же экземпляром. Не отправляйте подарки на этот аккаунт с другой целью: пока включён приём подарков, Сервис считает пополнением каждый полученный подарок.",
             "Пополняйте только собственными средствами. Запрещено пополнять чужими или украденными платёжными средствами либо от имени третьих лиц.",
             "Создание счёта не подтверждает оплату. Пополнение завершено, когда BRPT зачислены на баланс. Если оплата прошла, а BRPT не поступили, напишите в поддержку: укажите способ, сумму, дату и номер операции.",
@@ -654,7 +654,7 @@
         [
           "Сторонние сервисы",
           [
-            "Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Telegram Market, Getgems и Portals, или с GitHub, а код для работы внутри Telegram с telegram.org.",
+            "Картинки NFT загружаются с api.changes.tg, jsDelivr, GitHub и Fragment, цены с нашего сервера, который смотрит Getgems, или с GitHub, а код для работы внутри Telegram с telegram.org.",
             "Курс TON и запасные цены берутся у Baltic Assets, balticassets.eu, лицензия CC BY 4.0.",
             "Наш сервер работает на Render, render.com. Сама страница лежит на GitHub Pages.",
             "Эти сервисы видят ваш IP-адрес, как любой сайт, который вы открываете.",

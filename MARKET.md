@@ -1,6 +1,6 @@
-# Connect Telegram Market prices
+# Connect the server
 
-The game can read an NFT's model, backdrop and lowest price by itself, and price every gift in the game, from the market inside the Telegram app. Only a signed-in Telegram account can see that market, so a small server does it. It only looks at prices. It never buys, sells or sends anything.
+A small server keeps the game, reads prices from Getgems and checks NFT gifts through a signed-in Telegram account. Telegram says what an NFT is and whether it has arrived, all prices come from Getgems (see "Prices from Getgems"). The account never buys, sells or sends anything.
 
 You need a computer, a phone and about 15 minutes. It is free.
 
@@ -15,16 +15,14 @@ Keep `api_hash`, `SETUP_KEY` and `TG_SESSION` secret. They belong only in Render
 
 ## Good to know
 
-- The price is the cheapest offer of the same model on Telegram Market right now, in Stars. A Black or Onyx Black backdrop counts instead, minus 10%.
-- The player's own offer is ignored. If fewer than 3 others sell the same model, the collection's lowest price counts, so one seller can't set the price.
 - The free server sleeps after 15 quiet minutes. The next check can take up to a minute.
-- Check it: `https://YOUR-ADDRESS/?gift=durovsglasses-716` should show the model and prices.
+- Check it: `https://YOUR-ADDRESS/?gift=durovsglasses-716` should show the model and the backdrop.
 
 ---
 
-# Как подключить цены Telegram Market
+# Как подключить сервер
 
-Игра сама определит модель, фон и цену NFT и возьмёт цены всех подарков с маркета внутри Telegram. Этот маркет видит только аккаунт Telegram, поэтому нужен маленький сервер. Он только смотрит цены, ничего не покупает, не продаёт и не отправляет.
+Маленький сервер ведёт игру, берёт цены с Getgems и проверяет NFT-подарки через аккаунт Telegram. Telegram говорит, что это за NFT и пришёл ли он, все цены идут с Getgems (раздел «Цены с Getgems»). Аккаунт ничего не покупает, не продаёт и не отправляет.
 
 Понадобятся компьютер, телефон и около 15 минут. Это бесплатно.
 
@@ -92,32 +90,35 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 
 In the Mini App the top-up page has two tabs, Stars and NFT gift. The second one shows the price of a pasted link, notes the deposit and opens the chat with the account in `giftLink` (`config.js`). Gifts sent without this step are credited by hand.
 
-Players can also write to the bot: `/price` or the link of an NFT shows its lowest prices and what it is worth in BRPT, `/deposit` starts a deposit. `/price` always works. Deposits are off until you change `deposits` in `assets/data/bot.json`:
+Players can also write to the bot: `/price` or the link of an NFT shows its last sales on Getgems and what it is worth in BRPT, `/deposit` starts a deposit. `/price` always works. Deposits are off until you change `deposits` in `assets/data/bot.json`:
 
 | Key | Meaning |
 | --- | --- |
 | `ton.wallet` | the address of your TON wallet, `""` is off. Use a wallet of your own, not the deposit address of an exchange. Only the address, never the 24 words |
 | `ton.min`, `max`, `minutes`, `buttons` | limits in TON, how long the rate is held, the amounts on the buttons |
 | `nft.on`, `nft.account` | `true` accepts NFTs, and the username that gets them. It must be the account connected on `/setup`, otherwise NFT deposits stay closed. `/bot` on the server shows it |
-| `nft.share` | 0.9 = the lowest market price minus 10% |
-| `nft.minMarkets`, `reviewOver` | with fewer markets, or above this price in Stars, an admin has to agree: `/deposits number yes` |
+| `nft.share` | 0.9 = the last sale minus 10% |
+| `nft.minSales`, `saleDays`, `reviewOver` | with fewer sales, when the last one is older than this many days, or above this price in Stars, an admin has to agree: `/deposits number yes` |
 
 **Before switching on:** Telegram's terms for bots say that digital goods may be sold only for Stars. TON and NFT deposits can cost you the bot and its Stars.
 
 How it is proven that something has arrived: TON by the finished transaction on the blockchain with the comment of this deposit; an NFT by Telegram itself, asked through the connected account. The NFT must belong to that account now, and Telegram's own message about the transfer must be in the chat with this very player and newer than the deposit. Links and screenshots never count. Each transaction and each message counts once. NFTs sent to other admins can't be checked.
 
-Prices: Telegram Market, Getgems (with a key) and Portals. MRKT only through giftasset.gifts: put its key into Render as `GIFTASSET_KEY`. Tonnel has closed its market. Portals has no official API, so it may stop working one day; it is left out then. `TONCENTER_KEY` (optional, free from toncenter.com) allows more questions to the blockchain.
+`TONCENTER_KEY` (optional, free from toncenter.com) allows more questions to the blockchain.
 
 `/deposits` shows the latest deposits and TON that came without a known comment. Test: `python tools/test_deposits.py`.
 
-## Hourly prices of models, backdrops and symbols
+## Prices from Getgems
 
-While the server is awake, `server/looks.py` looks at the market every hour, and also right after a start. The prices of the cases, the chances in them and the prizes of upgrades follow what it finds.
+Getgems is the only market that counts. It needs a key: open https://getgems.io/public-api, sign in with a TON wallet, buy access (10 GRAM a month, as of December 2026) and put the key into Render as `GETGEMS_KEY`. **Without the key NFT deposits get no price, and the prices of the cases stand still.**
 
-- **Getgems** needs a key: open https://getgems.io/public-api, sign in with a TON wallet, buy access (10 GRAM a month, as of December 2026) and put the key into Render as `GETGEMS_KEY`. Then the prices of the collections come from Getgems too, unless they are far from Telegram Market, and `/price` and NFT deposits count it as one more market.
-- **Without a key** Portals is used for models and symbols, and for the backdrops of the cases "Backdrops". Other backdrops keep the numbers from the data files. The prices of the collections come from Telegram Market.
-- `/bot` on the server shows the source, the time of the last look and collections that Getgems doesn't have.
-- A price can move a look at most three times up or down from the number in the data files. A case that would pay out too much hides until prices settle.
+- **Every hour while the server is awake**, and right after a start, `server/looks.py` reads the lowest offers of every model, backdrop and symbol. The cases, their chances and the upgrades follow them. The free server sleeps after 15 quiet minutes and looks again when it wakes up.
+- **For every NFT somebody wants to hand over** it asks for the latest finished sales at that moment. The last sale of the same model counts, minus 10%. With a Black or Onyx Black backdrop the last sale with that backdrop counts. Without a sale of the model it is the lower one of backdrop and collection, and an admin has to agree.
+- **A sale can be staged** between two accounts of one person. So an admin also has to agree when the last sale is more than 10% above the lowest offer of the model, half above the sales before it, or three times the lowest price of the collection. Earlier sales of the very same NFT never count.
+- A price of a whole collection that jumps more than 2.5 times counts only when the next look finds it again.
+- A price can move a look at most three times up or down from the number in the data files.
+- In every paid case 36 to 40% of the openings bring a prize worth more than the case. A case that would return more than 87% on average hides until prices settle: an NFT costs the bot about 4% more than it counts in the case, and friends and promo codes take up to 10% more.
+- `/bot` on the server shows the time of the last look and collections that Getgems doesn't have.
 
 Test: `python tools/test_looks.py`.
 

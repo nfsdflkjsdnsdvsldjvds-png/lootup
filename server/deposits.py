@@ -11,9 +11,8 @@ Nothing a player says counts as proof, no link, no screenshot. What counts:
        A gift sent to any other admin can't be checked, because this server doesn't see that account.
 Every proof (the hash of a transaction, the number of Telegram's message) is written with the deposit and counts once: the database refuses it a second time.
 
-Prices of an NFT: Telegram Market, Portals, and MRKT through giftasset.gifts when GIFTASSET_KEY is set. The lowest market counts, times nft.share.
-Tonnel has closed its market, and MRKT itself turns programs away. A market that doesn't answer is left out. With fewer markets than nft.minMarkets,
-for an expensive NFT or one far above the others of its collection an admin has to agree first: /deposits.
+Price of an NFT: Getgems only, the last finished sale of the same model (of the backdrop when it is Black), asked at that moment, times nft.share. See worth() in looks.py.
+Telegram only says what the NFT is and whether it has arrived. With few or old sales, for an expensive NFT and for a price that looks staged an admin has to agree first: /deposits.
 """
 import asyncio, base64, binascii, html, json, logging, os, re, secrets, time
 from collections import OrderedDict
@@ -24,15 +23,13 @@ from aiohttp import ClientSession, ClientTimeout
 from telethon import errors
 from telethon.tl import functions as f, types as t
 
-from constants import BOT, GIFTS, SETTINGS, TEXTS, Broken
+from constants import BOT, SETTINGS, TEXTS, Broken
 
 log = logging.getLogger('deposits')
 CFG, TEXT = BOT['deposits'], TEXTS['deposits']
 TON, NFT = CFG['ton'], CFG['nft']
 NANO = 10 ** 9
 STAR_USD, STAR_RATE = SETTINGS['prices']['starUsd'], SETTINGS['topUp']['brptPerStar']
-MIN_OFFERS = BOT['market']['minOffers']
-BLACKS = tuple(x[0] for x in GIFTS['black'])
 SLUG = r'[A-Za-z0-9]{2,40}-\d{1,9}'
 LINK = re.compile(r'(?:https?://)?(?:t\.me|telegram\.me)/nft/(' + SLUG + r')/?(?:\?\S*)?', re.I)
 WEEK = 7 * 86400
@@ -79,7 +76,6 @@ class Deposits:
         self.game, self.market = game, market
         self.web, self.wake, self.job, self.jobs = None, asyncio.Event(), None, set()
         self.quotes = OrderedDict()                       # (player, slug): (time, quote)
-        self.collections, self.listed = {}, 0.0           # Portals: collection: its number there
         self.usd, self.priced, self.pause, self.sources = 0.0, -1e9, -1e9, ''
         self.failed = ''                                  # why the last evaluation failed, for /bot
         self.scanned, self.lost = 0, OrderedDict()        # when the wallet was read last; transactions without a known comment
@@ -109,10 +105,11 @@ class Deposits:
         self.jobs.add(job)
         job.add_done_callback(self.jobs.discard)
 
-    async def get(self, url, headers=None, **params):
+    async def get(self, url, headers=None, body=None, **params):
+        """JSON from another server. With a body it is a POST"""
         if self.web is None:
             self.web = ClientSession(timeout=ClientTimeout(total=12))
-        async with self.web.get(url, params=params, headers=headers or {}) as a:
+        async with self.web.request('GET' if body is None else 'POST', url, params=params, headers=headers or {}, json=body) as a:
             if a.status != 200:
                 raise ValueError(f'{url.split("/")[2]} says {a.status}')
             return await a.json(content_type=None)
@@ -158,93 +155,42 @@ class Deposits:
         """BRPT for 1 TON"""
         return await self.coin() / STAR_USD * STAR_RATE
 
-    async def telegram(self, slug):
+    async def about(self, slug):
+        """What Telegram says about the NFT: {gift, model, backdrop}"""
         try:
-            p = await self.market.price(slug)
+            return await self.market.about(slug)
         except Exception as e:                            # a lost connection opens again with the next request
             if getattr(e, 'code', '') not in ('Telegram busy', 'Telegram did not answer'):
                 raise
             await asyncio.sleep(1)
-            p = await self.market.price(slug)
-        black = p['backdropFloor'] if p['backdrop'] in BLACKS else 0
-        return p, {'price': black or p['modelFloor'] or p['floor'], 'floor': p['floor']}
+            return await self.market.about(slug)
 
-    async def portals(self, slug, p):
-        """Portals has no official description of its API. The filter by collection is checked in the answer, because an unknown filter is ignored there without an error"""
-        name, base = slug.rsplit('-', 1)[0], 'https://portal-market.com/api/'
-        if time.monotonic() - self.listed > 86400 or not self.collections:
-            d = await self.get(base + 'collections', limit='300')
-            self.collections, self.listed = {key_of(c['name']): c['id'] for c in d['collections']}, time.monotonic()
-        id_ = self.collections.get(key_of(name))
-        if not id_:
-            return None
-
-        async def low(least, kind='', value=''):
-            more = {f'filter_by_{kind}s': value} if kind else {}
-            d = await self.get(base + 'nfts/search', offset='0', limit='10', sort_by='price asc', status='listed', collection_id=id_, **more)
-            got = []
-            for r in d.get('results') or []:
-                has = {a['type']: a['value'] for a in r.get('attributes') or []}
-                if key_of(r['name']) != key_of(name) or kind and key_of(has.get(kind)) != key_of(value):
-                    raise ValueError('Portals has ignored a filter')
-                if r.get('price') and key_of(r.get('tg_id')) != key_of(slug):      # the player's own offer never sets the price
-                    got.append(float(r['price']))
-            return min(got) if len(got) >= least else 0
-        floor = await low(1)
-        await asyncio.sleep(.4)                           # it answers "too many requests" quickly
-        kind = 'backdrop' if p['backdrop'] in BLACKS else 'model'
-        return {'price': await low(MIN_OFFERS, kind, p[kind]) or floor, 'floor': floor}
-
-    async def mrkt(self, slug, p):
-        d = await self.get('https://giftasset.gifts/api/v1/gifts/get_gift_by_name', {'X-API-Key': os.environ['GIFTASSET_KEY'].strip()}, name=p['gift'])
-        x = (d.get('providers') or {}).get('mrkt') or {}
-        return {'price': float(x.get('model_floor') or x.get('collection_floor') or 0), 'floor': float(x.get('collection_floor') or 0)}
-
-    def fail(self, why):
-        self.failed = f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} Telegram Market: {why}"
-
-    async def getgems(self, slug, p):
-        return self.game.looks.price(key_of(slug.rsplit('-', 1)[0]), p['model'], p['backdrop'] if p['backdrop'] in BLACKS else '')
+    def fail(self, who, why):
+        log.warning('%s: %s', who, why)
+        self.failed = f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} {who}: {why}"
 
     async def quote(self, slug):
-        """{gift, model, backdrop, markets: {name: Stars}, low, brpt, review}. Never remembered here: a deposit needs today's price"""
+        """{gift, model, backdrop, sales: {model, backdrop, collection}, by, low, brpt, review}, prices in Stars. Never remembered here: a deposit needs today's price"""
+        rate = await self.coin() / STAR_USD               # Stars for 1 TON
         try:
-            rate = await self.coin() / STAR_USD           # Stars for 1 TON
-        except Closed:
-            rate = 0                                      # Telegram Market has its prices in Stars and is enough. An admin checks a price from one market
-        try:
-            p, x = await self.telegram(slug)
-        except errors.RPCError as e:
-            log.warning('Telegram Market: %s', e)
-            self.fail(type(e).__name__)
-            raise Closed('market') from None
-        except Exception as e:                            # Problem from server.py
+            p = await self.about(slug)
+        except Exception as e:                            # Problem from server.py, or Telegram's own error
             code = getattr(e, 'code', '')
-            if code not in ('gift not found', 'burned'):
-                log.warning('Telegram Market: %s', code or type(e).__name__)
-                self.fail(code or type(e).__name__)
-            raise Closed({'gift not found': 'nogift', 'burned': 'nogift'}.get(code, 'market')) from None
-        markets, floors = {}, []
-        if x['price']:
-            markets['Telegram Market'], floors = x['price'], [x['floor']] if x['floor'] else []
-        for name, ask in (('Getgems', self.getgems), ('Portals', self.portals), ('MRKT', self.mrkt if os.environ.get('GIFTASSET_KEY', '').strip() else None)):
-            try:
-                x = await ask(slug, p) if ask and rate else None
-            except Exception as e:
-                log.warning('%s: %s %s', name, type(e).__name__, e if isinstance(e, ValueError) else '')
-                x = None
-            if x and x['price'] > 0:
-                markets[name] = int(x['price'] * rate)
-                if x['floor']:
-                    floors.append(x['floor'] * rate)
-        if not markets:
-            raise Closed('noprice' if rate else 'rate')
-        low = min(markets.values())
+            if code in ('gift not found', 'burned'):
+                raise Closed('nogift') from None
+            self.fail('Telegram', code if isinstance(code, str) and code else type(e).__name__)
+            raise Closed('market') from None
+        try:
+            x = await self.game.looks.worth(p['gift'], p['model'], p['backdrop'])
+        except Exception as e:
+            self.fail('Getgems', str(e)[:80] if isinstance(e, ValueError) else type(e).__name__)
+            raise Closed('market') from None
+        low = int(x['price'] * rate) if x else 0
         brpt = int(low * NFT['share'] * STAR_RATE)
         if brpt < 1:
             raise Closed('noprice')
-        review = 'few' if len(markets) < NFT['minMarkets'] else 'big' if low > NFT['reviewOver'] else 'rare' if not floors or low > 3 * min(floors) else ''
-        return {'gift': p['gift'], 'model': p['model'], 'backdrop': p['backdrop'], 'markets': markets, 'low': low, 'brpt': brpt, 'review': review}
+        return {'gift': p['gift'], 'model': p['model'], 'backdrop': p['backdrop'], 'sales': {k: int(v * rate) for k, v in x['sales'].items()}, 'by': x['by'], 'low': low, 'brpt': brpt,
+                'review': x['review'] or ('big' if low > NFT['reviewOver'] else '')}
 
     # ------------------------------------------------------------ what players write
     async def heard(self, m, lang, busy):
@@ -305,8 +251,8 @@ class Deposits:
         async def work():
             await self.support.attempt('sendChatAction', chat_id=user['id'], action='typing')
             d = await self.quote(slug)
-            rows = '\n'.join(f'{n}: {num(v)} ★' for n, v in d['markets'].items())
-            out = x['worth'].format(g=d['gift'], m=d['model'] or '?', b=d['backdrop'] or '?', rows=rows, low=num(d['low']), cut=round(100 - NFT['share'] * 100), n=num(d['brpt']))
+            rows = '\n'.join(f"{x['by_' + k]}: {num(v)} ★" for k, v in d['sales'].items())
+            out = x['worth'].format(g=d['gift'], m=d['model'] or '?', b=d['backdrop'] or '?', rows=rows, by=x['by_' + d['by']].lower(), low=num(d['low']), cut=round(100 - NFT['share'] * 100), n=num(d['brpt']))
             if NFT['on']:
                 self.keep(user['id'], d)
             out += '\n\n' + (x['nonft'] if not NFT['on'] else x['review'] if d['review'] else x['offer'])

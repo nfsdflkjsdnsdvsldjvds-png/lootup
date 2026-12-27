@@ -42,7 +42,7 @@ window.LOOTUP_RUN = () => {
     const NFTS = D.gifts.collections;
     // Snapshot of 24 Dec 2026, replaced by the live file below when it loads
     const MARKET = { date: D.prices.date, usd: D.prices.coinUsd };
-    // Lowest prices on Telegram Market in Stars, seen on the date below. Fresher ones come from the market server while the game is open
+    // Lowest prices in Stars, seen on the date below. Fresher ones come from the market server while the game is open
     const MARKET_SEEN = { date: D.prices.seen, stars: D.prices.stars };
     const LIVE_URL = D.settings.links.coinPrice;
     const STAR_USD = D.settings.prices.starUsd;   // what the bot itself gets for one Star. Players pay about 0.015, so prices counted at that rate would eat the whole margin
@@ -53,7 +53,7 @@ window.LOOTUP_RUN = () => {
     const saleOf = full => Math.max(1, Math.floor(full * SELL_RATE + 1e-9));
     const GIFTS = {};
     for (const [nm, sup, gram, old] of NFTS) GIFTS[nm.toLowerCase().replace(/[^a-z]/g, '')] = { en: nm, ru: nm, sup, gram, old, v: 0 };
-    // Prices of the open list turned into Telegram Market prices. A collection the market has not answered for yet moves by the same share as the others
+    // Prices of the open list turned into market prices. A collection the market has not answered for yet moves by the same share as the others
     function useMarket(live, none) {
         const inGram = v => v * STAR_USD / MARKET.usd, moves = [];
         for (const id in GIFTS) { const g = GIFTS[id]; g.list = g.list || g.gram; if (live[id] > 0) moves.push(inGram(live[id]) / g.list); }
@@ -78,7 +78,7 @@ window.LOOTUP_RUN = () => {
             c.price = quarter(c.best.v);
         }
         for (const c of CASES) {
-            // An NFT that nobody sells on Telegram Market now is never a prize, and a case with it on the front waits until it is on sale again
+            // An NFT that nobody sells on Getgems now is never a prize, and a case with it on the front waits until it is on sale again
             if (c.mono) { monoPrizes(c); if (GIFTS[c.face].none) c.off = true; continue; }
             if (c.cheap) { cheapPrizes(c); continue; }
             if (THEMES[c.id]) { themePrizes(c); continue; }
@@ -151,8 +151,8 @@ window.LOOTUP_RUN = () => {
 
     /* How a paid case is built
        - The best prize costs four times the case. The price is worked out from that prize, not the other way round.
-       - Everything above the price together has a 36% chance, everything below it 64%. The dearer the prize, the rarer it is.
-       - On average a case gives back 82% of its price, counted in what the prizes sell for. That leaves the bot about 15% even if every NFT is withdrawn.
+       - Everything above the price together has a 40% chance (36% at least, where the prizes don't fit otherwise), everything below it 60%. The dearer the prize, the rarer it is.
+       - On average a case gives back 80% of its price, counted in what the prizes sell for. That leaves the bot about 15% even if every NFT is withdrawn.
        - The chances are fixed. They don't change after wins or losses, and the same ones decide the result.
        - In cases under 1 000 a low step without a fitting NFT is plain Stars. */
     const TOP_X = D.settings.cases.topPrize;             // best prize = price x 4
@@ -176,10 +176,10 @@ window.LOOTUP_RUN = () => {
     }
     // Finds the chances of a case: first how steeply the winning side falls, then how steeply the losing side does, until the case returns what RETURN says
     // The winning side normally has PAYBACK percent. Where its prizes are so dear that the case would pay out too much, or only the smallest prizes were left
-    // for the rest, it gets a smaller share. The average return stays the same
+    // for the rest, it gets a slightly smaller share, never less than 90% of PAYBACK. A case that would still pay out more than MAX_RETURN is hidden
     function setOdds(c) {
         let least = Infinity, kept = null;
-        for (const part of [1, .85, .7, .55, .4, .3]) {
+        for (const part of [1, .95, .9]) {
             tryOdds(c, Math.round(PAYBACK * part));
             const small = c.prizes.filter(x => !x.id).reduce((n, x) => n + x.p, 0), back = c.prizes.reduce((n, x) => n + x.v * x.p, 0) / c.price / 100;
             const miss = (c.off ? 100 : 0) + Math.max(0, Math.abs(back - RETURN) - .02) * 10 + (c.trait === 'b' || c.trait === 's' ? Math.max(0, small - 35) / 100 : 0);
@@ -267,8 +267,8 @@ window.LOOTUP_RUN = () => {
     const ORDINARY = BACKDROPS.length;
     BACKDROPS.push(...D.gifts.black);
     // Promo codes for top-ups: code and bonus in percent. Each works once per player
-    // Market server (server/server.py, set its address as giftApi in config.js). It reads Telegram Market inside the Telegram app:
-    //   /?gift=PlushPepe-1 -> model, backdrop and today's lowest prices in Stars     /prices -> the lowest price of every collection
+    // Market server (server/server.py, set its address as giftApi in config.js). Its prices come from Getgems:
+    //   /?gift=PlushPepe-1 -> model, backdrop and symbol     /prices -> the lowest price of every collection
     // Without it an NFT counts at the lowest price of its collection
     const CFG = window.LOOTUP_CONFIG || {}, link = x => typeof x === 'string' && /^https:\/\/\S+$/.test(x.trim()) ? x.trim() : '';   // config.js next to this page
     const GIFT_API = link(CFG.giftApi).split('?')[0].replace(/\/+$/, '');
@@ -405,7 +405,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '79dd4d2003';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '9a805552ac';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -1406,7 +1406,7 @@ window.LOOTUP_RUN = () => {
   <p class="promo-n" id="giftN" role="status">${gf.note}</p>
   <button class="pill q wide" id="giftPaste" data-a="giftPaste" ${clipShow ? '' : 'hidden'} ${gf.wait ? 'disabled' : ''}>${ico('i-paste')}${t('ngPaste')}</button>
   ${chatLink(GIFT_NAME)}
-  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.markets).map(([n, v]) => row(esc(n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
+  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.sales).map(([n, v]) => row(t('ngBy_' + n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
   <p class="kept left">${t('ngCut', { p: q.cut })}${q.review ? ' ' + t('ngCheckBy') : ''}</p>` : ''}
   <p class="kept left">${t(q ? 'ngFinal' : 'ngHow', { a: esc(GIFT_NAME) })}</p>`;
     }
@@ -2053,7 +2053,7 @@ window.LOOTUP_RUN = () => {
         const d = await ask(LIVE_URL, 6000);
         if (d && d.floors && d.rate && d.rate.usd > 0 && /^\d{4}-\d\d-\d\d$/.test(d.date) && d.date >= MARKET.date) pending = Object.assign(pending || {}, { list: d });
     }
-    // The lowest price of every collection on Telegram Market. New prices are taken at the next page change, not in the middle of an opening
+    // The lowest price of every collection on Getgems. New prices are taken at the next page change, not in the middle of an opening
     const keptPrices = () => { try { const m = JSON.parse(localStorage.getItem('lootup-market2')); return m && m.stars && m.at ? m : null; } catch (e) { return null; } };
     async function marketPrices() {
         const idOf = nm => nm.toLowerCase().replace(/[^a-z]/g, '');

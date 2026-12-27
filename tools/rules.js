@@ -143,7 +143,7 @@ globalThis.wanted = () => {
   for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
   for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
   for (const x of RARE) add(x[0], x[1]);
-  return JSON.stringify({ all: out, colours: CASES.filter(c => c.mono && c.trait === 'b').map(c => c.face) });
+  return JSON.stringify(out);
 };
 globalThis.promo = json => { for (const k in PROMO) delete PROMO[k]; for (const k of JSON.parse(json)) PROMO[k] = PROMO_BONUS; return true; };
 globalThis.idOf = name => { const id = String(name).toLowerCase().replace(/[^a-z]/g, ''); return Object.hasOwn(GIFTS, id) ? id : ''; };

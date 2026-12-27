@@ -8,7 +8,7 @@ window.LOOTUP_CONFIG = {
   promoCodes: ['LOOT5'],
 
   // Address of your market server, for example 'https://lootup-market.onrender.com' (how to get it: MARKET.md).
-  // With it the game finds the model, the backdrop and the price of an NFT by itself, from Telegram Market inside the Telegram app
+  // With it the game finds the model and the backdrop of an NFT in Telegram and its price on Getgems by itself
   giftApi: 'https://lootup-market.onrender.com',
 
   // Where the Support button goes. This link opens the chat with the bot, support answers there (how it works: MARKET.md)

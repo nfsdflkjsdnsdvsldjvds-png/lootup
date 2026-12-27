@@ -1,7 +1,7 @@
-"""LootUp market server. It reads Telegram Market, the gift market inside the Telegram app, and nothing else.
+"""LootUp server. The prices come from Getgems (looks.py). Telegram, through the connected account, says what an NFT is and whether it has arrived.
 
-  /?gift=DurovsGlasses-716  model, backdrop and today's lowest prices of one NFT, in Stars
-  /prices                   lowest price of every gift collection, in Stars
+  /?gift=DurovsGlasses-716  model, backdrop and symbol of one NFT
+  /prices                   the price of every collection in the game, in Stars
   /setup                    one-time sign-in with a QR code, open only while no account is connected
   /case                     players' own cases: an admin approves one, everybody can check the approval
   /bot                      support inside the bot, see support.py
@@ -23,7 +23,7 @@ from telethon import TelegramClient, errors
 from telethon.sessions import StringSession
 from telethon.tl import functions as f, types as t
 
-from constants import BOT as BOT_DATA, GIFTS, load
+from constants import BOT as BOT_DATA, GIFTS
 from game import Game, No, Store, Wait
 from support import Later, Refused, Support
 
@@ -33,12 +33,8 @@ API_HASH = os.environ.get('TG_API_HASH', '').strip()
 SETUP_KEY = os.environ.get('SETUP_KEY', '').strip()
 SESSION = os.environ.get('TG_SESSION', '').strip()
 
-PRICE_TIME = BOT_DATA['market']['priceSeconds']        # seconds a price is remembered
-LIST_TIME = BOT_DATA['market']['listSeconds']        # the same for the list of all collections
-MIN_OFFERS = BOT_DATA['market']['minOffers']          # with fewer offers of a model one seller could set any price, so the collection's lowest price counts
 IDLE = BOT_DATA['market']['idleSeconds']               # seconds without work before the connection to Telegram is closed
 PER_MINUTE = BOT_DATA['market']['requestsPerMinute']         # requests from one address
-BLACKS = tuple(x[0] for x in GIFTS['black'])
 # The first admins: Telegram usernames without @, small letters. The account connected on /setup is the owner and adds or removes others in the bot, see game.py
 ADMINS = tuple(a.lstrip('@').lower() for a in BOT_DATA['admins'])
 BOT = BOT_DATA['name']      # the bot the game opens from
@@ -46,9 +42,6 @@ BOT = BOT_DATA['name']      # the bot the game opens from
 TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex('e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d'))
 # Every collection in the game
 NAMES = tuple(x[0] for x in GIFTS['collections'])
-
-# Their numbers at Telegram, so nothing has to be looked up after a restart
-IDS = {k: int(v) for k, v in load('gift-ids').items()}
 
 
 class Problem(Exception):
@@ -113,11 +106,7 @@ class Market:
     def __init__(self, session='', make=None):
         self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=1, raise_last_call_error=True, device_model='LootUp market', app_version='1'))
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
-        self.gifts, self.offers = Cache(5000), Cache(2000)
-        self.ids = dict(IDS)      # collection: its number at Telegram
-        self.floors, self.job = {}, None   # collection: (time, lowest price), and the task that refreshes them
-        self.parts, self.trouble = {}, {}  # collection number: its models and backdrops by name; collection: why it has no price
-        self.rate = 0.0           # Stars for 1 TON, learned from offers that show both prices
+        self.gifts = Cache(5000)
         self.pause = 0.0          # Telegram asked to wait until this moment
         self.me = self.bot = 0    # numbers of the connected account and of the bot
 
@@ -179,35 +168,6 @@ class Market:
             self.me = next((u.id for u in await self.call(f.users.GetUsersRequest(id=[t.InputUserSelf()]))), 0)
         return self.bot, self.me
 
-    def stars(self, gift):
-        """What a buyer pays for this offer, in Stars."""
-        s = ton = 0
-        for a in gift.resell_amount or []:
-            if isinstance(a, t.StarsTonAmount):
-                ton = a.amount / 1e9
-            elif isinstance(a, t.StarsAmount):
-                s = a.amount + (1 if a.nanos > 0 else 0)
-        if s and ton:
-            self.rate = s / ton
-        return s or int(ton * self.rate)
-
-    async def cheapest(self, gift_id, attribute=None):
-        """The cheapest NFTs on sale now, all of a collection or only of one model or backdrop: [(price, slug)]"""
-        k = (gift_id, attribute.to_json() if attribute else '')
-        got = self.offers.fresh(k, PRICE_TIME)
-        if got is not None:
-            return got
-        # A small question: with fifty offers and all the names at once Telegram failed for half of the collections
-        r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=10, sort_by_price=True, attributes=[attribute] if attribute else None))
-        return self.offers.keep(k, sorted((p, g.slug.lower()) for g in r.gifts if isinstance(g, t.StarGiftUnique) and (p := self.stars(g)) > 0))
-
-    async def names(self, gift_id):
-        """The models and backdrops of a collection by name"""
-        if gift_id not in self.parts:
-            r = await self.call(f.payments.GetResaleStarGiftsRequest(gift_id=gift_id, offset='', limit=1, sort_by_price=True, attributes_hash=0))
-            self.parts[gift_id] = ({a.name: a.document.id for a in r.attributes or [] if isinstance(a, t.StarGiftAttributeModel)}, {a.name: a.backdrop_id for a in r.attributes or [] if isinstance(a, t.StarGiftAttributeBackdrop)})
-        return self.parts[gift_id]
-
     async def page(self, slug):
         """The public page of an NFT, for the times when Telegram's own lookup fails: {model, backdrop, symbol}"""
         try:
@@ -217,37 +177,6 @@ class Market:
         except Exception:
             raise Problem('Telegram did not answer', 502)
         return read_page(text)
-
-    async def number(self, name, tries=(1, 2, 3, 7, 25, 100, 500)):
-        """The number of a collection at Telegram"""
-        k = key_of(name)
-        if k not in self.ids:
-            await self.learn()
-        full = next((re.sub(r'[^A-Za-z0-9]', '', n) for n in NAMES if key_of(n) == k), name)
-        for num in tries:                                 # any NFT of the collection tells it
-            if k in self.ids:
-                break
-            try:
-                await self.unique(f'{full}-{num}')
-            except Problem as e:
-                if e.code not in ('gift not found', 'Telegram busy'):
-                    raise
-                self.trouble[k] = e.code
-            except errors.RPCError as e:
-                self.trouble[k] = str(e)[:80]
-        return self.ids.get(k)
-
-    async def learn(self):
-        """Telegram's overview knows the numbers of many collections"""
-        if time.monotonic() - getattr(self, 'learned', -1e9) < 900:
-            return
-        self.learned = time.monotonic()
-        try:
-            for g in (await self.call(f.payments.GetStarGiftsRequest(hash=0))).gifts:
-                if isinstance(g, t.StarGift) and g.title:
-                    self.ids.setdefault(key_of(g.title), g.id)
-        except (Problem, errors.RPCError) as e:
-            log.warning('Overview: %s', e)
 
     async def unique(self, slug):
         """One NFT by the name in its link. Telegram may care about capital letters, so a few spellings are tried."""
@@ -265,15 +194,11 @@ class Market:
                     raise
                 continue
             if isinstance(g, t.StarGiftUnique):
-                self.ids[key_of(g.title)] = g.gift_id
                 return self.gifts.keep(k, g)
         raise Problem('gift not found', 404)
 
-    async def price(self, slug):
-        out = {'market': 'telegram', 'gift': slug, 'model': '', 'backdrop': '', 'symbol': '', 'modelFloor': 0, 'backdropFloor': 0, 'floor': 0}
-        model_id = back_id = None
-        start = time.monotonic()                          # a player is waiting: after a few seconds the answer goes out with what is known
-        gift_id = None
+    async def about(self, slug):
+        """What an NFT is: {gift, model, backdrop, symbol}. No prices, those come from Getgems"""
         try:
             g = await self.unique(slug)
         except (errors.RPCError, Problem) as e:           # Telegram's lookup fails for some NFTs, their public page still works
@@ -282,86 +207,11 @@ class Market:
             p = await self.page(slug)
             if not p.get('model'):
                 raise Problem('gift not found', 404)
-            own = slug.lower()
-            out.update(p)
-            try:
-                gift_id = await self.number(slug.rsplit('-', 1)[0], (2,))
-                if gift_id:
-                    await self.names(gift_id)
-            except Problem as e:
-                if e.code != 'Telegram busy':
-                    raise
-            models, backs = self.parts.get(gift_id, ({}, {}))
-            model_id, back_id = models.get(p['model']), backs.get(p.get('backdrop'))
-        else:
-            if g.burned:
-                raise Problem('burned', 410)
-            part = {type(a): a for a in g.attributes}
-            model, back, sign = part.get(t.StarGiftAttributeModel), part.get(t.StarGiftAttributeBackdrop), part.get(t.StarGiftAttributePattern)
-            gift_id, own = g.gift_id, g.slug.lower()
-            out.update(gift=g.slug, model=model.name if model else '', backdrop=back.name if back else '', symbol=sign.name if sign else '')
-            model_id, back_id = model and model.document.id, back and back.backdrop_id
-        # The player's own offer never sets the price
-        others = lambda offers: [p for p, s in offers if s != own]
-        least = lambda offers: offers[0] if len(offers) >= MIN_OFFERS else 0
-        async def low(attribute=None):
-            while time.monotonic() - start < 9:
-                try:
-                    return least(others(await self.cheapest(gift_id, attribute)))
-                except Problem as e:
-                    if e.code != 'Telegram busy':
-                        raise
-                    await asyncio.sleep(1)
-            out['partial'] = True                         # the market did not answer, the game says so
-            return 0
-        if model_id:
-            out['modelFloor'] = await low(t.StarGiftAttributeIdModel(model_id))
-        else:
-            out['partial'] = True
-        if back_id is not None and out['backdrop'] in BLACKS:
-            out['backdropFloor'] = await low(t.StarGiftAttributeIdBackdrop(back_id))
-        out['floor'] = (await low() if gift_id else 0) or self.floors.get(key_of(slug.rsplit('-', 1)[0]), (0, 0))[1]
-        out['at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
-        return out
-
-    async def refresh(self):
-        """Looks at the cheapest NFTs on sale in every collection, one after another. The ones that fail are tried again, round after round, and keep their last price meanwhile."""
-        fresh = lambda k: k in self.floors and time.monotonic() - self.floors[k][0] < LIST_TIME
-        for turn in range(8):
-            left = [n for n in NAMES if not fresh(key_of(n))]
-            if not left:
-                break
-            for n in left:
-                k = key_of(n)
-                try:
-                    gift_id = await self.number(n)
-                    if gift_id:
-                        offers = await self.cheapest(gift_id)
-                        self.floors[k] = (time.monotonic(), offers[0][0] if offers else 0)      # 0: nobody sells this collection now
-                        self.trouble.pop(k, None)
-                except Problem as e:
-                    if e.code == 'not connected':
-                        return
-                    self.trouble[k] = e.code
-                    if e.code == 'busy':                  # Telegram asked to slow down
-                        await asyncio.sleep(max(2, min(120, self.pause - time.monotonic() + 1)))
-                except Exception as e:
-                    self.trouble[k] = str(e)[:80] or type(e).__name__
-                await asyncio.sleep(.25)
-            self.rounds = getattr(self, 'rounds', 0) + 1
-            await asyncio.sleep(20)
-
-    async def prices(self):
-        """Answers at once with what is known. "ready" turns true when every collection has been looked at"""
-        if not self.ready:
-            raise Problem('not connected', 503)
-        now = time.monotonic()
-        fresh = lambda k: k in self.floors and now - self.floors[k][0] < LIST_TIME
-        if (self.job is None or self.job.done()) and not all(fresh(key_of(n)) for n in NAMES) and now - getattr(self, 'last', -1e9) > 600:
-            self.last, self.job = now, asyncio.create_task(self.refresh())
-        return {'market': 'telegram', 'date': datetime.now(timezone.utc).date().isoformat(), 'ready': getattr(self, 'rounds', 0) > 0, 
-                'stars': {n: self.floors[key_of(n)][1] for n in NAMES if self.floors.get(key_of(n), (0, 0))[1]}, 'none': [n for n in NAMES if key_of(n) in self.floors and not self.floors[key_of(n)][1]],
-                'missing': {n: self.trouble.get(key_of(n), '') for n in NAMES if key_of(n) not in self.floors}}
+            return {'gift': slug, 'model': '', 'backdrop': '', 'symbol': '', **p}
+        if g.burned:
+            raise Problem('burned', 410)
+        part = {type(a): a.name for a in g.attributes}
+        return {'gift': g.slug, 'model': part.get(t.StarGiftAttributeModel, ''), 'backdrop': part.get(t.StarGiftAttributeBackdrop, ''), 'symbol': part.get(t.StarGiftAttributePattern, '')}
 
 
 def read_page(text):
@@ -485,19 +335,19 @@ def build(market=None, support=None, game=None):
     async def root(req):
         gift = req.query.get('gift')
         if gift is None:
-            return web.Response(text='LootUp market server: ' + ('connected to Telegram Market' if market.ready else 'waiting for sign-in, open /setup'), headers=open_)
+            return web.Response(text='LootUp market server: ' + ('connected to Telegram' if market.ready else 'waiting for sign-in, open /setup'), headers=open_)
 
         async def work():
             if not re.fullmatch(r'[A-Za-z0-9]{2,40}-\d{1,9}', gift):
                 raise Problem('send ?gift=name-number', 400)
             slow_down(req)
-            return await market.price(gift)
+            return await market.about(gift)
         return await guard(work, 60)
 
     async def prices(req):
         async def work():
             slow_down(req)
-            return await market.prices()
+            return {'market': 'getgems', 'date': game.at['date'], 'ready': bool(game.looks.at), 'stars': game.at['stars'], 'none': game.at['none']}
         return await guard(work, 0)
 
     def the_code(x):
@@ -599,7 +449,7 @@ def build(market=None, support=None, game=None):
 
     async def setup(req):
         ok = API_ID and API_HASH and len(SETUP_KEY) >= 12
-        body = '<p><b>Connected.</b> The game reads prices from Telegram Market. Nothing else to do here.</p><p>To connect another account, delete TG_SESSION in Render → Environment.</p>' if market.ready else FORM if ok else '<p>First fill in <b>TG_API_ID</b>, <b>TG_API_HASH</b> and <b>SETUP_KEY</b> (at least 12 characters) in Render → Environment.</p>'
+        body = '<p><b>Connected.</b> The server can check NFT gifts now. Nothing else to do here.</p><p>To connect another account, delete TG_SESSION in Render → Environment.</p>' if market.ready else FORM if ok else '<p>First fill in <b>TG_API_ID</b>, <b>TG_API_HASH</b> and <b>SETUP_KEY</b> (at least 12 characters) in Render → Environment.</p>'
         return web.Response(text=PAGE.replace('BODY', body).replace('SCRIPT', SCRIPT), content_type='text/html', headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY'})
 
     async def start(req):
@@ -649,8 +499,6 @@ def build(market=None, support=None, game=None):
             job.cancel()
         await game.close()
         await support.close()
-        if market.job:
-            market.job.cancel()
         if state['login']:
             await state['login'].drop()
         await market.close()

@@ -1,8 +1,8 @@
-"""Checks server/looks.py and the chances of all cases, with the real rules. Getgems and Portals are played by this file.
+"""Checks server/looks.py and the chances of all cases, with the real rules. Getgems is played by this file.
 
     pip install -r server/requirements.txt && python tools/test_looks.py
 """
-import asyncio, json, math, os, random, re, sys, tempfile
+import asyncio, json, math, os, random, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'server'))
@@ -32,7 +32,9 @@ async def main():
             pr = c['pr']
             assert abs(sum(p for *_, p in pr) - 100) < .01 and all(p > 0 and v > 0 for _, v, p in pr), (name, c)
             back.append(sum(v * p for _, v, p in pr) / 100 / c['price'])
-            assert back[-1] <= .9251, (name, 'pays too much', c)
+            assert back[-1] <= .8701, (name, 'pays too much', c)
+            wins = sum(p for _, v, p in pr if v > c['price'])
+            assert 35.9 <= wins <= 40.1, (name, 'chance to win the price back', wins, c)
             if c['one']:                                   # a dearer prize never drops more often than a cheaper one on the same side of the price (the sum of the rounded chances has to be 100)
                 for side in (lambda v: v > c['price'], lambda v: v <= c['price']):
                     row = [x for x in pr if side(x[1])]
@@ -44,71 +46,113 @@ async def main():
         print(f"{name}: {len(d['cases'])} cases, {len(off)} hidden {off[:6]}, they return {min(back):.3f} to {max(back):.3f}, {len(d['aims'])} upgrade prizes")
         assert len(off) <= hidden, off
         return {c['id']: c for c in d['cases']}
-    first = check('data files', 6)
+    first = check('data files', 14)
 
     want = game.wanted()
-    assert len(want) == 125 and 'Black' in want['toybear']['b'] and want['toybear']['s'] and 'toybear' in game.colourful() and 'instantramen' not in game.colourful()
-
-    # Portals, without a key
-    asked = []
-    names = {id_: n for id_, n in ((L.key_of(x[0]), x[0]) for x in json.load(open(os.path.join(ROOT, 'assets/data/gifts.json')))['collections'])}
-    factor = {'x': 2.0}
-    async def get(url, headers=None, **p):
-        asked.append((url, headers))
-        if 'getgems' in url:
-            assert headers['Authorization'] == 'secret'
-            if down:
-                raise ValueError('api.getgems.io says 429')
-            if url.endswith('gifts/collections'):
-                all_ = [{'address': 'EQ' + i, 'name': n + 's', 'type': 'TgGift', 'isVerified': True} for i, n in names.items()]
-                n = int(p.get('after') or 0)
-                fake = [{'address': 'EQfake', 'name': 'Toy Bear', 'type': 'TgGift', 'isVerified': False}] if not n else []
-                return {'success': True, 'response': {'items': fake + all_[n:n + 100], 'cursor': '100' if not n else None}}
-            id_ = url.rsplit('/EQ', 1)[1]
-            row = lambda word, kind: {'traitType': word, 'values': [{'value': n, 'count': 5, 'minPriceNano': str(int(30e9 * factor['x'] * (1 + i)))} for i, n in enumerate(want[id_][kind])] + [{'value': 'Nobody sells it', 'count': 1, 'minPriceNano': None}]}
-            base_ = {'value': 'Cheapest', 'minPrice': '30'}
-            m = row('Model', 'm')
-            m['values'].append(base_)
-            return {'success': True, 'response': {'attributes': [m, row('Backdrop', 'b'), row('Symbol', 's')]}}
+    assert len(want) == 125 and 'Black' in want['toybear']['b'] and want['toybear']['s']
+    names = {L.key_of(x[0]): x[0] for x in json.load(open(os.path.join(ROOT, 'assets/data/gifts.json')))['collections']}
+    asked, down, floor, history, looks_of = [], [], {'x': 30}, {}, {}
+    async def get(url, headers=None, body=None, **p):
+        asked.append(url)
         if 'tonapi' in url:
             return {'rates': {'TON': {'prices': {'USD': .73}}}}
         if 'coinbase' in url:
             return {'data': {'amount': '.73'}}
-        if url.endswith('api/collections'):
-            return {'collections': [{'name': n, 'short_name': i, 'id': i} for i, n in names.items()]}
-        if url.endswith('filters'):
-            row = lambda i, kind: [{'name': n, 'floor_price': str(20 * factor['x'])} for n in want[i][kind]]
-            return {'collections': {i: {'models': row(i, 'm') + [{'name': 'Cheapest', 'floor_price': '20'}, {'name': 'Nobody sells it'}], 'symbols': row(i, 's'), 'backdrops': [{'name': 'Black', 'floor_price': '0.01'}]} for i in p['short_names'].split(',')}}
-        if url.endswith('nfts/search'):
-            i, b = p['collection_id'], p['filter_by_backdrops']
-            has = lambda x: [{'type': 'backdrop', 'value': x}]
-            return {'results': [{'name': 'Other', 'price': '1', 'attributes': has(b)}, {'name': names[i], 'price': '2', 'attributes': has('Wrong')}, {'name': names[i], 'price': '100', 'attributes': has(b)}]}
-        raise ValueError('not here')
-    down, game.deposits.get = [], get
-    assert await look.round() and look.source == 'Portals'
-    k = game.at['ks']['toybear']
-    assert set(k['m'].values()) == {2.0} and k['b']['Black'] == 5.0, 'the list of backdrops at Portals is never believed'
-    assert 'b' not in game.at['ks']['instantramen'], 'only cases of backdrops ask for them'
-    assert not look.floors and look.price('toybear', 'Gold') is None
-    second = check('Portals', 125)
-    assert second['b_toybear']['price'] != first['b_toybear']['price'], 'cases follow the market'
+        if 'getgems' not in url:
+            raise ValueError('not here')
+        assert headers['Authorization'] == 'secret'
+        if down:
+            raise ValueError('api.getgems.io says 429')
+        if url.endswith('gifts/collections'):
+            all_ = [{'address': 'EQ' + i, 'name': n + 's', 'type': 'TgGift', 'isVerified': True} for i, n in names.items()]
+            n = int(p.get('after') or 0)
+            fake = [{'address': 'EQfake', 'name': 'Toy Bear', 'type': 'TgGift', 'isVerified': False}] if not n else []
+            return {'success': True, 'response': {'items': fake + all_[n:n + 100], 'cursor': '100' if not n else None}}
+        if url.endswith('nfts/list'):
+            assert 0 < len(body['addressList']) <= 50
+            return {'success': True, 'response': {'items': [{'address': a, 'attributes': [{'traitType': 'Model', 'value': looks_of[a][0]}, {'traitType': 'Backdrop', 'value': looks_of[a][1]}]} for a in body['addressList'] if a in looks_of]}}
+        if '/history/' in url:
+            assert p['types'] == 'sold'
+            rows, n = sorted(history.get(url.rsplit('/EQ', 1)[1], []), key=lambda x: -x['timestamp']), int(p.get('after') or 0)
+            return {'success': True, 'response': {'items': rows[n:n + 100], 'cursor': str(n + 100) if len(rows) > n + 100 else None}}
+        id_, x = url.rsplit('/EQ', 1)[1], floor['x']
+        if id_ == 'lolpop':                                # nobody sells any
+            return {'success': True, 'response': {'attributes': [{'traitType': 'Model', 'values': [{'value': 'Gold', 'minPriceNano': None}]}]}}
+        row = lambda word, kind: {'traitType': word, 'values': [{'value': n, 'count': 5, 'minPriceNano': str(int(x * 1e9 * (1 + i)))} for i, n in enumerate(want[id_][kind])] + [{'value': 'Nobody sells it', 'count': 1, 'minPriceNano': None}]}
+        m = row('Model', 'm')
+        m['values'].append({'value': 'Cheapest', 'minPrice': str(x)})
+        return {'success': True, 'response': {'attributes': [m, row('Backdrop', 'b'), row('Symbol', 's')]}}
+    game.deposits.get = get
 
-    # Getgems, with a key
+    # without a key nothing is asked and nothing changes
+    try:
+        await look.round()
+        raise SystemExit('a look without a key')
+    except ValueError as e:
+        assert str(e) == 'no key' and not asked and game.at == base and 'no key' in look.status()['Getgems']
+
     os.environ['GETGEMS_KEY'] = 'secret'
-    game.telegram = {'toybear': 1700, 'lolpop': 100}
-    factor['x'] = 1.0
-    assert await look.round() and look.source == 'Getgems' and not look.missing, look.missing
-    assert look.addresses['toybear'] == 'EQtoybear', 'a copy that is not verified never counts'
     stars = round(30 * .73 / .013)
-    assert look.floors['toybear'] == stars == game.at['stars']['toybear'] and 'lolpop' not in look.floors, 'a price far from Telegram Market is not believed'
+    game.take({**base, 'stars': {**{i: stars for i in want}, 'witchhat': stars * 5}})
+    assert await look.round() and not look.missing, look.missing
+    assert look.addresses['toybear'] == 'EQtoybear', 'a copy that is not verified never counts'
     second_model = want['toybear']['m'][1]
-    assert look.price('toybear', second_model) == {'price': 60.0, 'floor': 30.0} and game.at['ks']['toybear']['m'][second_model] == 2.0
+    assert game.at['stars']['toybear'] == stars and game.at['ks']['toybear']['m'][second_model] == 2.0
+    assert game.at['none'] == ['lolpop'] and 'lolpop' not in game.at['stars'], 'what nobody sells is no prize'
+    assert game.at['stars']['witchhat'] == stars * 5, 'a sudden jump is not believed at once'
+    assert await look.round() and game.at['stars']['witchhat'] == stars, 'but when the next look finds the same'
     check('Getgems', 125)
     assert 'secret' not in json.dumps(look.status()) + json.dumps(game.at)
+    assert not [u for u in asked if 'portal' in u or 'giftasset' in u]
 
-    # Getgems stops answering: Portals steps in, and it is tried again soon
+    # one NFT: the last sale of its model
+    now, count = time.time(), [0]
+    def sold(num, ton, model, backdrop='Blue', hours=1, **more):
+        count[0] += 1
+        a = f'EQn{num}'
+        looks_of[a] = (model, backdrop)
+        history.setdefault('toybear', []).append({'address': a, 'name': f'Toy Bear #{num}', 'timestamp': int((now - hours * 3600) * 1000), 'hash': f'h{count[0]}', 'typeData': {'type': 'sold', 'priceNano': str(int(ton * 1e9)), 'currency': 'TON', **more}})
+    model, offer = second_model, 60                        # the lowest offer of this model is 60 TON
+    ask = lambda slug='ToyBear-7', m=model, b='Blue': look.worth(slug, m, b)
+    assert await ask() is None, 'no sale, no price'
+    sold(900, 20, 'Other', hours=2)
+    r = await ask()
+    assert (r['price'], r['by'], r['review']) == (20, 'collection', 'few') or (r['price'], r['review']) == (20, 'few'), r
+    for i in range(250):
+        sold(1000 + i, 25, 'Other', 'Green', hours=3 + i / 100)
+    sold(1, 50, model, hours=30); sold(2, 52, model, hours=40); sold(3, 54, model, hours=50)
+    look.sold.clear()
+    r = await ask()
+    assert (r['price'], r['by'], r['review']) == (50, 'model', '') and r['sales'] == {'model': 50, 'backdrop': 20, 'collection': 20}, ('found on the third page', r)
+    sold(4, 48, model, hours=.5)
+    n = len(asked)
+    assert (await ask())['price'] == 48 and len(asked) - n == 2, 'a fresh sale counts at once, and only new ones are asked for'
+    sold(5, 300, model, 'Black', hours=.4); sold(7, 900, model, hours=.3); sold(8, 900, model, hours=.3, currency='USDT'); sold(9, 900, model, hours=.3, rejectFromGlobalTop=True)
+    assert (await ask())['price'] == 48, 'Black, the NFT itself, other coins and sales Getgems does not count'
+    r = await ask(b='Black')
+    assert (r['price'], r['by'], r['review']) == (300, 'backdrop', 'few'), r
+    sold(10, 70, model, hours=.2)
+    assert (await ask())['review'] == 'rare', 'above the lowest offer: maybe staged'
+    history['toybear'] = [x for x in history['toybear'] if x['name'] in ('Toy Bear #1', 'Toy Bear #2')]
+    for x in history['toybear']:
+        x['timestamp'] -= 20 * 86400000
+    look.sold.clear()
+    assert (await ask())['review'] == 'old'
+    look.asked.extend([time.monotonic()] * L.QUOTA)
+    try:
+        await ask()
+        raise SystemExit('more questions than Getgems allows')
+    except ValueError:
+        look.asked.clear()
+
+    # Getgems stops answering: everything stays as it was
     down.append(1)
-    assert not await look.round() and look.source == 'Portals' and 'Getgems' in look.status()['hourly prices']
+    before = game.at
+    try:
+        await look.round()
+        raise SystemExit('a look without an answer')
+    except ValueError:
+        assert game.at == before
 
     # whatever the market does, no case pays too much
     random.seed(5)
@@ -116,7 +160,7 @@ async def main():
         game.take({**base, 'ks': {i: {k: {n: f() for n in v} for k, v in w.items()} for i, w in want.items()}})
         check(name, 160)
     game.take({**base, 'ks': {}})
-    assert check('back to the data files', 6) == first
+    assert check('back to the data files', 14) == first
 
     # a gift with a symbol comes back from the database as it was, also from a database that is older than symbols
     path = os.path.join(tempfile.mkdtemp(), 'old.db')
