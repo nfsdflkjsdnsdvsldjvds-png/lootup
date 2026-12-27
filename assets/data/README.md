@@ -17,6 +17,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `bot.json` | bot name, address of the game, first admins, limits, deposits in TON and NFTs | bot |
 | `bot-texts.json` | texts of the bot. Keep the words in `{}` | bot |
 | `posts.json` | the answer to /start and the posts for /post. Their pictures are one folder up, in `assets/` | bot |
+| `bot.json`, `saveAfterSeconds.prices` | seconds between two writings of the prices to the database while nobody plays. 21600 = 6 hours, so the database can sleep. 0 writes every change. The prices in the game are always the newest ones | bot |
 | `gift-ids.json` | Telegram's numbers of the collections | bot |
 
 ## settings.json

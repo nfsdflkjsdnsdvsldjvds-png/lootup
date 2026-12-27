@@ -328,6 +328,40 @@ async def main():
         assert str(e) == 'used code'
     assert game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(ANN)).fetchone()[0] == balance(ANN)
     assert game.db.ask("SELECT SUM(brpt) FROM deposits WHERE proof IN ('ton:g1', 'ton:g2')").fetchone()[0] == 1025
+
+    # the database is left alone: only a change makes the look read it again
+    reads, real_use = [], game.use
+    async def counted(what, *a):
+        reads.append(getattr(what, '__name__', ''))
+        return await real_use(what, *a)
+    game.use = counted
+    chain.clear()
+    await d.round(); reads.clear()
+    for _ in range(5):
+        await d.round()
+    assert not reads, ('nothing has changed', reads)
+    await d.ask_ton(bob, '10', x)
+    b = next(n for n in await new('ton') if n['player_id'] == str(BOB))
+    reads.clear()
+    assert await d.round() == 20 and reads == ['deposits'], ('a new deposit is seen', reads)
+    pays('h9', 10, b['id'])
+    await d.round()
+    assert balance(BOB) > 0, 'and credited'
+    chain.clear()
+    await d.round(); reads.clear()
+    assert await d.round() == 600 and not reads, 'then it is quiet again'
+    # new prices count at once, and are written rarely
+    wrote = []
+    game.touch = lambda: wrote.append(1)
+    stars = dict(game.at['stars'])
+    game.put_at = time.monotonic()
+    game.renew({**game.at, 'stars': {**stars, 'toybear': 4321}})
+    assert game.at['stars']['toybear'] == 4321 and not wrote
+    game.put_at -= 21601
+    game.renew({**game.at, 'stars': {**stars, 'toybear': 4322}})
+    assert wrote == [1]
+    game.use = real_use
+    game.renew({**game.at, 'stars': stars})
     await d.close(); await game.close()
     print('All deposit checks passed')
 

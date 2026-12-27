@@ -79,6 +79,7 @@ RATES = (
 class Deposits:
     def __init__(self, game, market):
         self.game, self.market = game, market
+        self.open, self.stale = [], True                  # deposits that nothing has come for yet, as the database had them; True: read them again
         self.web, self.wake, self.job, self.jobs = None, asyncio.Event(), None, set()
         self.quotes = OrderedDict()                       # (player, slug): (time, quote)
         self.usd, self.priced, self.pause, self.sources = 0.0, -1e9, -1e9, ''
@@ -321,6 +322,7 @@ class Deposits:
                 d = {'id': new_id(), 'player_id': uid, 'kind': 'ton', 'asset': ''}
             d = {**d, 'amount': nano, 'brpt': credit_of(nano, rate), 'rate': rate, 'status': 'new', 'created_at': now, 'details': '' if code is None else json.dumps({'code': code})}
             await self.game.note(d)
+        self.stale = True
         self.wake.set()
         return d, f"https://app.tonkeeper.com/transfer/{TON['wallet']}?amount={nano}&text={d['id']}"
 
@@ -423,6 +425,7 @@ class Deposits:
             await self.game.note({**old, 'status': 'old'})      # the new price replaces the one from before
         d = {'id': new_id(), 'player_id': uid, 'kind': 'nft', 'asset': gift.slug.lower(), 'amount': 0, 'brpt': q['brpt'], 'rate': 0, 'status': 'new', 'created_at': now, 'details': json.dumps(q, ensure_ascii=False)}
         await self.game.note(d)
+        self.stale = True
         self.wake.set()
         return d, {**q, 'gift': gift.slug}, to
 
@@ -449,18 +452,10 @@ class Deposits:
     async def watch(self):
         """Often while somebody is paying, rarely otherwise. After a start it finds what came while the server slept"""
         while True:
-            pause = 600
             try:
                 await self.support.started.wait()
                 await self.game.ready()
-                now = time.time()
-                open_ = await self.game.use(self.game.db.deposits, "status = 'new' AND created_at > ?", int(now) - WEEK)
-                if WALLET and any(d['kind'] == 'ton' for d in open_):
-                    await self.look_ton()
-                if NFT['on'] and (gifts := [d for d in open_ if d['kind'] == 'nft']):
-                    await self.look_nft(gifts)
-                if any(now - d['created_at'] < 3600 for d in open_):
-                    pause = 20
+                pause = await self.round()
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -472,6 +467,23 @@ class Deposits:
                 await asyncio.sleep(10)
             except asyncio.TimeoutError:
                 pass
+
+    async def round(self):
+        """One look, returns the seconds until the next one. The database is only read after a change, so that it can sleep: Neon counts the hours it is awake"""
+        now = time.time()
+        if self.stale:
+            self.stale = False
+            try:
+                self.open = await self.game.use(self.game.db.deposits, "status = 'new' AND created_at > ?", int(now) - WEEK)
+            except BaseException:
+                self.stale = True
+                raise
+        self.open = [d for d in self.open if d['created_at'] > now - WEEK]
+        if WALLET and any(d['kind'] == 'ton' for d in self.open):
+            await self.look_ton()
+        if NFT['on'] and (gifts := [d for d in self.open if d['kind'] == 'nft']):
+            await self.look_nft(gifts)
+        return 20 if any(now - d['created_at'] < 3600 for d in self.open) else 600
 
     async def look_ton(self):
         """Reads the incoming transactions of our wallet"""
@@ -580,11 +592,13 @@ class Deposits:
             if row['status'] == 'paid':
                 await self.credit(row)
             else:
+                self.stale = True
                 await game.note(row)
         await self.tell(row)
 
     async def credit(self, row):
         """The balance, the ledger and the deposit with its proof: one transaction. Only inside game.paying"""
+        self.stale = True
         if row['player_id'] not in self.game.players:     # the account was deleted meanwhile
             row['status'] = 'review'
             return await self.game.note(row)

@@ -32,6 +32,7 @@ from posts import GAME
 log = logging.getLogger('game')
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAVE = BOT['saveAfterSeconds']['game']                    # seconds between a change and its saving
+PRICES = BOT['saveAfterSeconds']['prices']                # the same for new prices while nobody plays
 PER_MINUTE = BOT['players']['actionsPerMinute']             # actions of one player
 RATE = SETTINGS['links']['coinPrice']      # the price of TON
 PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'unout', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram'}
@@ -101,6 +102,7 @@ class Game:
         self.take(json.loads(self.js.eval('JSON.stringify({ usd: MARKET.usd, date: MARKET.date, stars: {}, none: [] })')))      # until the market answers: the prices built into the page
         self.loaded, self.trouble, self.dirty, self.saver, self.loading = False, '', False, None, asyncio.Lock()
         self.looked, self.asking, self.saving = -1e9, None, asyncio.Lock()
+        self.put_at = time.monotonic()                    # when the database was written last
         self.locks, self.done, self.count = defaultdict(asyncio.Lock), OrderedDict(), defaultdict(deque)
         self.batch, self.owed, self.wrote = None, set(), {}      # the players an action changes; those still to be written; when each was last written
         self.turn, self.paying, self.jobs = asyncio.Lock(), asyncio.Lock(), set()      # one action at a time, one payment at a time
@@ -129,6 +131,7 @@ class Game:
         """Writes. Wait: it did not work, or nobody knows"""
         try:
             await self.use(self.db.write, *self.db.job(players, self.meta(), why, pays))
+            self.put_at = time.monotonic()
         except BaseException as e:
             self.drop()
             if not isinstance(e, Exception):
@@ -231,7 +234,9 @@ class Game:
                 self.trouble = 'the database can’t be written right now'
                 log.error('The database: %s', type(e).__name__)
                 raise Wait
-            self.loaded, self.trouble = True, ''
+            self.loaded, self.trouble, self.put_at = True, '', time.monotonic()
+            if self.looks.at:                             # read again after a problem: the prices in memory are newer than the written ones
+                self.fresh_looks()
 
     async def close(self):
         await self.deposits.close()
@@ -313,7 +318,10 @@ class Game:
             at['looked'] = dict(self.looks.looked)         # so that the look goes on after a restart
         if at != self.at:
             self.take(at)
-            self.touch()
+            # The database sleeps while nobody writes, and Neon counts the hours it is awake. New prices count at once, and they are written with the next action
+            # of a player anyway. Without players only every saveAfterSeconds.prices, and before the server stops
+            if time.monotonic() - self.put_at >= PRICES:
+                self.touch()
 
     def fresh_looks(self):
         """The hourly look at the market has ended"""

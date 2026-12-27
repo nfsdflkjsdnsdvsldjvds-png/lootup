@@ -11,5 +11,5 @@
     "ton": {"wallet": "UQBSJ7qSvtJZ7JAA8rcAaO-neYeQJRVK3jHOcidgSUu--wtW", "min": 1, "max": 1000, "minutes": 30, "buttons": [5, 10, 25, 50]},
     "nft": {"on": true, "account": "LootUpAdmin", "share": 0.9, "minutes": 30, "minSales": 2, "saleDays": 14, "reviewOver": 20000}
   },
-  "saveAfterSeconds": {"game": 6, "postList": 15}
+  "saveAfterSeconds": {"game": 6, "postList": 15, "prices": 21600}
 }
