@@ -443,7 +443,7 @@ class Game:
             try:
                 out = self.answer(await self.act(uid, p, act, body, day, user), body)
             except No as e:
-                if str(e) in ('gone', 'stars', 'sent', 'waiting', 'later', 'changed', 'used code'):      # the page shows something old: it gets fresh data with the refusal
+                if str(e) in ('gone', 'sending', 'stars', 'sent', 'waiting', 'later', 'changed', 'used code'):      # the page shows something old: it gets fresh data with the refusal
                     d = await self.run(uid, 'state', {})
                     return self.answer({'error': str(e), 'view': d['view'], 'hist': d['hist']}, body)
                 raise
@@ -583,19 +583,33 @@ class Game:
         rows = '\n'.join(f"{i + 1}. {g['name']}, {g['model']}, {g['back']}" + (f": {stars(g['v'])} ★" if len(x['list']) > 1 else '') for i, g in enumerate(x['list']))
         return TEXT[lang]['w'].format(n=n, v=stars(x['v'])) + '\n\n' + rows
 
-    async def settle(self, uid, number, ok):
+    def numbered(self, uid, number):
+        return next((o.get('n') for o in self.players[uid]['s']['outs'] if o['id'] == number), 0) or number
+
+    async def hold(self, uid, number):
+        """An admin starts sending, the player can't cancel any more. Returns (the number of the request, whether it had been started before), 0: it is over"""
+        await self.ready()
+        if uid not in self.players:
+            return 0, False
+        try:
+            await self.run(uid, '!hold', {'id': number})
+        except No as e:
+            return (self.numbered(uid, number), True) if str(e) == 'sending' else (0, False)
+        return self.numbered(uid, number), False
+
+    async def settle(self, uid, number, ok, held=False):
         """An admin has decided. Returns the number of the request, 0: somebody was faster"""
         await self.ready()
         if uid not in self.players:
             return 0
         try:
-            d = (await self.run(uid, '!settle', {'id': number, 'ok': ok}))['res']
+            d = (await self.run(uid, '!settle', {'id': number, 'ok': ok, 'held': held}))['res']
         except No:
             return 0
         if ok:
             self.bank['outs'], self.bank['out'] = self.bank.get('outs', 0) + 1, self.bank.get('out', 0) + d['v']
             await self.quiet()
-        return next((o.get('n') for o in self.players[uid]['s']['outs'] if o['id'] == number), 0) or number
+        return self.numbered(uid, number)
 
     async def mark(self, uid, code, **what):
         """A player's case was sent to the admins or approved"""

@@ -1,4 +1,4 @@
-"""Checks that a player can take a withdrawal back, with the real rules and a real database (in memory). Telegram is played by this file.
+"""Checks withdrawals: a player takes one back, an admin sends it in two steps, with the real rules and a real database (in memory). Telegram is played by this file.
 
     pip install -r server/requirements.txt && python tools/test_withdrawals.py
 """
@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(ROOT, 'server'))
 os.environ.pop('DATABASE_URL', None)
 from db import Db
 from game import Game
+import support as bot
 
 ANN, BOB = {'id': 111, 'first_name': 'Ann', 'username': 'ann', 'language_code': 'en'}, {'id': 222, 'first_name': 'Bob', 'language_code': 'en'}
 heard = []
@@ -91,6 +92,84 @@ async def main():
             assert d.get('error') in ('gone', 'bad'), (bad, d)
         except Exception as e:
             assert str(e) in ('gone', 'bad'), (bad, repr(e))
+    # the bot's real buttons. Whoever cancels after the start of sending gets nothing
+    real, calls, broken = bot.Support(N(), lambda c: '', 's', 'LootUpGame', game, token='x', address='https://x'), [], set()
+    real.state, real.id, real.group, real.outs, real.lang = 'on', 1, -100, 5, 'en'
+    real.started.set()
+
+    async def api(method, **d):
+        if method in broken:
+            raise bot.Refused('no')
+        calls.append((method, d))
+        return {'message_id': 9}
+    real.api = api
+
+    async def level(user):
+        return 'admin' if user['id'] in (7, 8) else ''
+    game.level = level
+
+    def last(method):
+        return next(d for m, d in reversed(calls) if m == method)
+
+    async def tap(button, text, admin=7, name='boss'):
+        await real.tap({'id': '1', 'from': {'id': admin, 'username': name, 'language_code': 'en'}, 'data': button, 'message': {'message_id': 9, 'from': {'id': 1}, 'message_thread_id': 5, 'chat': {'id': -100}, 'text': text}})
+
+    async def ask():
+        await game.run('111', '!give', {'n': 5000000})
+        assert 'error' not in await play(ANN, 'buy', id='plushpepe')
+        uid = me()['gifts'][0]['uid']
+        assert 'error' not in await play(ANN, 'out', uids=[uid])
+        d = last('sendMessage') if last('sendMessage')['chat_id'] == -100 else next(d for m, d in reversed(calls) if m == 'sendMessage' and d['chat_id'] == -100)
+        return uid, me()['outs'][0]['id'], d['text'], [b['callback_data'] for b in d['reply_markup']['inline_keyboard'][0]]
+    buttons = lambda: [b['callback_data'][:2] for row in last('editMessageText')['reply_markup']['inline_keyboard'] for b in row]
+    owns = lambda uid: uid in [g['uid'] for g in me()['gifts']]
+
+    uid, id_, text, (start, back) = await ask()
+    assert '@ann' not in text and 'Ann' not in text and '#u111 ' in text, 'before the start nobody sees whom to send to'
+    real.count.clear()
+    await tap(start, text, admin=9, name='stranger')
+    assert not me()['outs'][0].get('on'), 'only admins'
+    await tap(start, text)
+    text2 = last('editMessageText')['text']
+    assert '@ann' in text2 and '@boss' in text2 and buttons() == ['ws', 'wf'] and 'approved' in last('sendMessage')['text'], text2
+    d = await play(ANN, 'unout', id=id_)
+    assert d['error'] == 'sending' and d['view']['outs'][0]['on'] and not owns(uid), 'the cheat: cancel after the NFT was sent'
+    players = game.db.players()
+    assert next(o for o in players['111']['s']['outs'] if o['id'] == id_)['on'], 'the lock is in the database'
+    await tap(back, text)
+    assert not owns(uid) and me()['outs'][0]['st'] == 'wait', 'the button of the first step does nothing after the start'
+    await tap(start, text, admin=8, name='second')
+    assert last('answerCallbackQuery')['text'] == bot.ADMIN['en']['wtaken'] and buttons() == ['ws', 'wf'], 'a second admin is warned'
+    await tap(f'ws:111:{id_}', text2)
+    assert me()['outs'][0]['st'] == 'ok' and not owns(uid) and buttons() == [] and 'has been sent' in last('sendMessage')['text']
+    await tap(f'wf:111:{id_}', text2)
+    assert not owns(uid) and last('answerCallbackQuery')['text'] == bot.ADMIN['en']['wold'], 'what is sent stays sent'
+    assert (await play(ANN, 'unout', id=id_))['error'] == 'gone'
+
+    uid, id_, text, (start, back) = await ask()                  # it could not be sent
+    real.count.clear()
+    await tap(f'ws:111:{id_}', text), await tap(f'wf:111:{id_}', text)
+    assert me()['outs'][0]['st'] == 'wait' and not owns(uid), 'the second step needs the first'
+    broken.add('editMessageText')                                # the message did not change: pressing again helps
+    await tap(start, text)
+    broken.clear()
+    await tap(start, text)
+    assert buttons() == ['ws', 'wf']
+    await tap(f'wf:111:{id_}', last('editMessageText')['text'])
+    assert owns(uid) and 'back in your items' in last('sendMessage')['text']
+
+    uid, id_, text, (start, back) = await ask()                  # given back at once
+    real.count.clear()
+    await tap(back, text)
+    assert owns(uid) and buttons() == []
+
+    uid, id_, text, (start, back) = await ask()                  # cancelled and started at the same moment: exactly one counts
+    real.count.clear()
+    d, _ = await asyncio.gather(play(ANN, 'unout', id=id_), tap(start, text))
+    o = me()['outs'][0]
+    assert (o['st'] == 'no' and owns(uid) and 'error' not in d) or (o['st'] == 'wait' and o['on'] and not owns(uid) and d['error'] == 'sending'), (o, d)
+    for lang in ('en', 'ru'):
+        assert all(k in bot.ADMIN[lang] for k in ('wstart', 'wtaken', 'wyes', 'wfail', 'wno', 'wold', 'psent', 'pfail', 'pyes', 'pno')) and all(k in bot.TEXT[lang] for k in ('take', 'back', 'sent', 'unsent'))
     await game.close()
     print('All withdrawal checks passed')
 
