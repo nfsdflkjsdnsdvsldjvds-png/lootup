@@ -73,8 +73,8 @@ async def main():
             return {'success': True, 'response': {'items': [{'address': a, 'attributes': [{'traitType': 'Model', 'value': looks_of[a][0]}, {'traitType': 'Backdrop', 'value': looks_of[a][1]}]} for a in body['addressList'] if a in looks_of]}}
         if '/history/' in url:
             assert p['types'] == 'sold'
-            rows, n = sorted(history.get(url.rsplit('/EQ', 1)[1], []), key=lambda x: -x['timestamp']), int(p.get('after') or 0)
-            return {'success': True, 'response': {'items': rows[n:n + 100], 'cursor': str(n + 100) if len(rows) > n + 100 else None}}
+            rows, n = sorted(history.get(url.rsplit('/EQ', 1)[1], []), key=lambda x: -x['timestamp']), int(p.get('after', '5.7,0').split(',')[1])
+            return {'success': True, 'response': {'items': rows[n:n + 100], 'cursor': f'5.7%2C{n + 100}' if len(rows) > n + 100 else None}}
         id_, x = url.rsplit('/EQ', 1)[1], floor['x']
         if id_ == 'lolpop':                                # nobody sells any
             return {'success': True, 'response': {'attributes': [{'traitType': 'Model', 'values': [{'value': 'Gold', 'minPriceNano': None}]}]}}

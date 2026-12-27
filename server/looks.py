@@ -8,6 +8,7 @@ Without a key, or while Getgems doesn't answer, the last known prices of the cas
 import asyncio, logging, os, re, time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+from urllib.parse import unquote
 
 from constants import BOT, GIFTS, SETTINGS, load
 
@@ -108,6 +109,8 @@ class Looks:
         if len(self.asked) >= QUOTA:
             raise ValueError('too many questions')
         self.asked.append(now)
+        if 'after' in params:                              # a cursor comes ready for the address (5.7%2C68...), and get() would encode it a second time
+            params['after'] = unquote(params['after'])
         d = await self.game.deposits.get(GETGEMS + path, {'Authorization': self.key, 'accept': 'application/json'}, body, **params)
         if not quick:
             await asyncio.sleep(self.pace)
