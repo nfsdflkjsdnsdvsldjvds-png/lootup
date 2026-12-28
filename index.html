@@ -254,6 +254,10 @@ svg { display: block; }
 .mid .dsp { font-size: 42px; letter-spacing: -.03em; }
 .mid .dsp.long { font-size: 34px; }
 .mid .dsp.say { max-width: 60%; font-size: 25px; line-height: 1.15; letter-spacing: 0; animation: say .35s cubic-bezier(.2, 1.5, .4, 1); }
+.needle { transform-origin: 150px 150px; will-change: transform; } .wheel.lost .needle { opacity: .45; }
+.wheel .zone { filter: drop-shadow(0 0 9px rgba(255,63,127,.45)); } .wheel.win .zone { filter: none; animation: green .5s ease-out both; } .wheel.lost .zone { filter: none; animation: red .7s ease-out both; }
+@keyframes green { 30% { stroke: #fff; stroke-width: 32; } to { stroke: #4cd07d; } }
+@keyframes red { 25% { stroke: #ff5a64; } to { stroke: #7a2a31; } }
 /* The circle in a coordinate system: the sector is the chance, the point X flies inside */
 .wheel.circ { aspect-ratio: 350 / 402; border-radius: 16px; } .circ svg { position: absolute; inset: auto 0 0; height: auto; aspect-ratio: 1; }
 .circ .mid { inset: 0 0 auto; height: 13%; flex-direction: row; gap: 8px; align-items: baseline; justify-content: center; } .circ .mid .dsp { font-size: 34px; } .circ.win .mid, .circ.lost .mid { flex-direction: column; align-items: center; gap: 3px; } .circ .mid .dsp.say { max-width: 74%; font-size: 17px; line-height: 1.1; } .circ.win .mid small, .circ.lost .mid small { font-size: 12px; }
@@ -270,7 +274,7 @@ svg { display: block; }
 .circ .nova { fill: none; stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; } .circ.win .nova { stroke: #8dffc0; animation: nova .9s ease-out; } .circ.lost .nova { stroke: #ff7a82; animation: nova .7s ease-in reverse; }
 @keyframes nova { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(6); } }
 #bar, #demo-line { position: relative; z-index: 2; }
-/* The space behind the upgrade. Everything moves with transform and opacity only, so phones draw it without effort */
+/* The space behind the circle. Everything moves with transform and opacity only, so phones draw it without effort */
 #up > .space { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #04050d; } .space i { position: absolute; pointer-events: none; }
 .space .neb { inset: -10%; background: radial-gradient(ellipse 55% 34% at 22% 24%, rgba(108, 60, 220, .42), transparent 70%), radial-gradient(ellipse 60% 30% at 86% 38%, rgba(255, 63, 127, .24), transparent 70%), radial-gradient(ellipse 70% 34% at 55% 92%, rgba(30, 110, 230, .28), transparent 72%); }
 .space .far { inset: 0 -360px 0 0; animation: drift 90s linear infinite; --go: -360px; opacity: .8; } .space .near { inset: 0 -480px 0 0; animation: drift 60s linear infinite; --go: -480px; }
@@ -278,10 +282,16 @@ svg { display: block; }
 .space .planet { right: -30px; top: 45%; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle at 32% 30%, #a98bff, #5638b4 42%, #1b1145 74%, #0a0722); box-shadow: 0 0 46px rgba(120, 90, 255, .35); opacity: .55; }
 .space .meteor { left: 78%; top: 9%; width: 120px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(140, 200, 255, .5) 30%, transparent); opacity: 0; animation: meteor 11s ease-in 3s infinite; }
 @keyframes meteor { 0% { opacity: 0; transform: rotate(-32deg) translateX(0); } 1.5% { opacity: 1; } 8% { opacity: 0; transform: rotate(-32deg) translateX(-560px); } 100% { opacity: 0; transform: rotate(-32deg) translateX(-560px); } }
-#up.black > .space { background: #000; } #up.black .neb, #up.black .planet { display: none; }
-#up .slot, #up .chip, #up .gear { background: rgba(24, 24, 52, .72); box-shadow: inset 0 0 0 1px rgba(140, 160, 255, .2); } #up .chip.on { background: linear-gradient(180deg, #fff, #d5dcff); box-shadow: 0 0 16px rgba(130, 150, 255, .5); }
-#up .slots::after { background-color: #14143a; border-color: #8a96ff; }
+#up:not(.cosmos) > .space, #up:not(.waves) > .sea { display: none; }
+#up.cosmos .slot, #up.cosmos .chip, #up.cosmos .gear { background: rgba(24, 24, 52, .72); box-shadow: inset 0 0 0 1px rgba(140, 160, 255, .2); } #up.cosmos .chip.on { background: linear-gradient(180deg, #fff, #d5dcff); box-shadow: 0 0 16px rgba(130, 150, 255, .5); }
+#up.cosmos .slots::after { background-color: #14143a; border-color: #8a96ff; }
 /* The sine: the same chance and roll in a coordinate system */
+#up > .sea { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #000; } .sea i { position: absolute; pointer-events: none; }
+.sea .glow { inset: 0; background: radial-gradient(ellipse 34% 24% at 50% 38%, rgba(76, 208, 125, .26), transparent 72%), radial-gradient(ellipse 34% 30% at 0 40%, rgba(255, 90, 100, .2), transparent 72%), radial-gradient(ellipse 34% 30% at 100% 40%, rgba(255, 90, 100, .2), transparent 72%), radial-gradient(ellipse 80% 26% at 50% 104%, rgba(60, 90, 220, .24), transparent 72%); animation: breathe 5s ease-in-out infinite alternate; }
+.sea .w1, .sea .w2 { top: calc(39% - 150px); height: 300px; background-repeat: repeat-x; opacity: .5; } .sea .w1 { left: 0; right: -520px; animation: drift 26s linear infinite; --go: -520px; } .sea .w2 { left: -760px; right: 0; animation: drift 44s linear infinite; --go: 760px; }
+@keyframes breathe { from { opacity: .65; } to { opacity: 1; } }
+#up.waves .chip:not(.on), #up.waves .gear { background: #1c1d21; }
+@media (min-width: 820px) { .sea .glow { background: radial-gradient(ellipse 22% 34% at 30% 58%, rgba(76, 208, 125, .24), transparent 72%), radial-gradient(ellipse 20% 40% at 3% 58%, rgba(255, 90, 100, .2), transparent 72%), radial-gradient(ellipse 60% 26% at 50% 104%, rgba(60, 90, 220, .24), transparent 72%); } .sea .w1, .sea .w2 { top: calc(58% - 150px); } }
 .wheel.graph { width: min(345px, 100%, 47.8vh); aspect-ratio: 10 / 9; border-radius: 16px; }
 .graph .mid { inset: 0 0 auto; height: 36%; }
 .graph .grid { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 1; }
@@ -343,9 +353,10 @@ input[type=range]:disabled { opacity: .4; }
 
 /* The upgrader */
 #up { position: relative; }
+#up.classic::before { content: ""; position: absolute; inset: -20px -16px auto; height: 400px; background: radial-gradient(ellipse 62% 52% at 50% 42%, #3b1b29, #141216 62%, transparent); pointer-events: none; }
 #up > * { position: relative; }
 #up > .spd { position: absolute; left: -4px; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 60px; height: 56px; font-size: 12px; font-weight: 600; color: var(--hint); }
-#up > .spd.look { left: auto; right: -4px; grid-column: 1 / 2; }
+#up > .spd.look { left: auto; right: -4px; grid-column: 1 / 2; } #up > .spd.low { top: 54px; }
 .reel { position: relative; }
 .spd svg { width: 24px; height: 24px; }
 #up > .spd.on { color: var(--ribbon); --fill: var(--ribbon); }
@@ -712,7 +723,7 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
   #screen, #sheet { scrollbar-width: thin; scrollbar-color: #3a3d45 transparent; }
 }
 @media (min-width: 560px) {
-  #frame { max-width: 720px; }
+  #frame { max-width: 720px; } #up.classic::before { background: radial-gradient(closest-side, #3b1b29, #141216 62%, transparent); }
   .boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .odds { grid-template-columns: repeat(4, minmax(0, 1fr)); } .inv { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #sheet { max-width: 520px; margin: 0 auto; } #mb-wrap > button { display: block; max-width: 488px; margin: 0 auto; }
@@ -731,7 +742,7 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
   .seg.fl { max-width: 460px; }
   .stage { width: 100%; height: min(360px, 46vh); min-height: 270px; margin: 0; border-radius: 22px; }
   #screen[data-v="upgrade"] > #up { max-width: 960px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); column-gap: 40px; align-items: center; min-height: 100%; padding-bottom: 12px; }
-  #up > .wheel { width: min(380px, 100%, calc(100dvh - 250px)); min-width: 236px; } #up > .wheel.graph { width: min(440px, 100%, calc((100dvh - 250px) * 1.11)); } #up > .wheel.circ { width: min(400px, 100%, calc((100dvh - 250px) * .87)); } #up > .spd { left: 0; top: 4px; } #up > .spd.look { left: auto; right: 0; }
+  #up > .wheel { width: min(380px, 100%, calc(100dvh - 250px)); min-width: 236px; } #up > .wheel.graph { width: min(440px, 100%, calc((100dvh - 250px) * 1.11)); } #up > .wheel.circ { width: min(400px, 100%, calc((100dvh - 250px) * .87)); } #up > .spd { left: 0; top: 4px; } #up > .spd.look { left: auto; right: 0; } #up > .spd.low { top: 62px; } #up.classic::before { inset: 0 500px 0 -20px; height: auto; }
   #up > .side .slots { margin-top: 0; }
 }
 /* A computer: the page takes the whole window, its parts grow with it (--k is set by fitScreen) */
@@ -748,7 +759,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 .pc .skb .pill { display: flex; max-width: 580px; margin-left: auto; margin-right: auto; }
 .pc .fbar { grid-template-columns: 340px 1fr; }
 .pc #screen[data-v="upgrade"] > #up { max-width: 1120px; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); column-gap: 56px; }
-.pc #up > .wheel { width: min(450px, 100%, calc(var(--vh) - 220px)); } .pc #up > .wheel.graph { width: min(520px, 100%, calc((var(--vh) - 220px) * 1.11)); } .pc #up > .wheel.circ { width: min(460px, 100%, calc((var(--vh) - 220px) * .87)); }
+.pc #up > .wheel { width: min(450px, 100%, calc(var(--vh) - 220px)); } .pc #up > .wheel.graph { width: min(520px, 100%, calc((var(--vh) - 220px) * 1.11)); } .pc #up > .wheel.circ { width: min(460px, 100%, calc((var(--vh) - 220px) * .87)); } .pc #up.classic::before { inset: 0 560px 0 -20px; }
 .pc #up .chip { height: 56px; font-size: 17px; } .pc #up .slot { padding: 14px; }
 .pc #screen[data-v="profile"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; gap: 16px; align-items: start; --side: max(28px, calc((100% - 1040px) / 2)); }
 .pc #screen[data-v="profile"] > * { max-width: none; width: 100%; margin: 0; } .pc #screen[data-v="profile"] > :is(.foot, .age, .daily) { grid-column: 1 / -1; }
@@ -765,7 +776,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 /* A phone on its side */
 @media (min-width: 560px) and (max-width: 940px) and (max-height: 480px) {
   #bar { min-height: calc(var(--safe-t) + 48px); padding-top: calc(var(--safe-t) + 2px); padding-bottom: 2px; } #tabs button { height: 46px; } #tabs svg { width: 21px; height: 21px; }
-  #screen[data-v="upgrade"] > #up { max-width: 100%; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 20px; align-items: start; } #up > .wheel { width: min(236px, 100%); min-width: 0; } #up > .wheel.graph { width: min(262px, 100%); } #up > .wheel.circ { width: min(230px, 100%); } #up > .side .slots { margin-top: 0; }
+  #screen[data-v="upgrade"] > #up { max-width: 100%; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 20px; align-items: start; } #up > .wheel { width: min(236px, 100%); min-width: 0; } #up > .wheel.graph { width: min(262px, 100%); } #up > .wheel.circ { width: min(230px, 100%); } #up.classic::before { inset: -10px 54% auto -16px; height: 270px; } #up > .side .slots { margin-top: 0; }
   .stage { height: 220px; } #sheet { max-height: 94%; }
 }
 
@@ -804,7 +815,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=9779762392"></script>
+<script src="scripts/game.js?v=1880ac9887"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>
