@@ -1802,6 +1802,35 @@ window.LOOTUP_RUN = () => {
         const end = () => { dash.remove(); if (old) old.remove(); runs.forEach(r => r.cancel()); };
         runs[runs.length - 1].onfinish = end;
     }
+    // The window opens to the whole screen: the camera flies forward, what was near rushes past. Back to the small window: it flies back
+    const RAYS = (() => {
+        let k = 53; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+        return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-500 -500 1000 1000'>${Array.from({ length: 110 }, () => { const a = r() * 2 * Math.PI, from = 90 + r() * 330, to = from + from * (.12 + r() * .3), p = q => `${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; return `<path d='M${p(from)}L${p(to)}' stroke='${r() < .7 ? '#dfe9ff' : '#d9b8ff'}' stroke-width='${(.5 + from / 420).toFixed(2)}' stroke-linecap='round' opacity='${(.3 + r() * .6).toFixed(2)}'/>`; }).join('')}</svg>`).replace(/'/g, '%27')}")`;
+    })();
+    let diveAt = -9999;
+    function diveSpace(into) {
+        const scr = $('#screen'), sky = $('#screen .space:not(.gone)'); if (calm || !scr.animate || performance.now() - diveAt < 1000) return;
+        diveAt = performance.now();
+        const time = { duration: 1000, easing: 'cubic-bezier(.4, 0, .15, 1)', fill: 'both' };
+        if (sky) {
+            const old = leaveSpace(), sea = $('#up.waves > .sea'), runs = [], ZOOM = { neb: 1.4, far: 1.7, near: 2.6, planet: 4.5, sea: 2 };
+            document.querySelectorAll('.space.gone, .space .dash').forEach(el => el.remove());
+            // Forward, the old sky grows out of the picture over the new one. Back, the new one shrinks into its place. Nothing gets smaller than the screen, so no edge shows
+            for (const [c, z] of Object.entries(ZOOM)) {
+                const el = c === 'sea' ? sea : sky.querySelector('.' + c), was = old.querySelector('.' + c);
+                if (el) { const o = getComputedStyle(el).opacity; runs.push(el.animate([{ scale: into ? c === 'planet' ? .2 : 1 : z, opacity: 0 }, { opacity: o, offset: .75 }, { scale: 1, opacity: o }], time)); }
+                if (was && into) runs.push(was.animate([{ scale: 1 }, { scale: z }], time));
+            }
+            sky.after(old); runs.push(old.animate([{ opacity: 1 }, { opacity: 1, offset: .2 }, { opacity: 0, offset: .75 }, { opacity: 0 }], time));
+            const dash = document.createElement('i'), way = into ? [.35, 1.5] : [1.5, .35];
+            dash.className = 'dash'; dash.style.cssText = 'width:142vmax;height:142vmax;margin:-71vmax 0 0 -71vmax'; dash.style.backgroundImage = RAYS; dash.style.backgroundSize = '100% 100%'; sky.append(dash);
+            runs.push(dash.animate([{ scale: way[0], opacity: 0 }, { opacity: .95, offset: .3 }, { opacity: 0, offset: .8 }, { scale: way[1], opacity: 0 }], time));
+            runs[runs.length - 1].onfinish = () => { dash.remove(); old.remove(); runs.forEach(r => r.cancel()); };
+        }
+        if (busy) return;                                          // a running game is never hidden
+        const parts = [...(sky ? sky.parentNode : scr).children].filter(el => !el.matches('.space, .sea')), button = $('#mb-wrap.at');
+        (button ? [...parts, button] : parts).forEach((el, i) => el.animate([{ scale: into ? .8 : 1.18, opacity: 0 }, { scale: 1 }], { duration: 640, delay: 60 + Math.min(i, 7) * 24, easing: 'cubic-bezier(.16, .8, .24, 1)', fill: 'backwards' }));
+    }
     const unitGrid = Array.from({ length: 13 }, (_, i) => { const d = (i - 6) * CR / 5; return `M${(CX + d).toFixed(1)} ${CY - CR * 1.2}v${CR * 2.4}M${CX - CR * 1.2} ${(CY + d).toFixed(1)}h${CR * 2.4}`; }).join('');
     const unitSvg = () => `
           <defs>
@@ -2800,7 +2829,17 @@ window.LOOTUP_RUN = () => {
         box.style.cssText = `left:${x}px;width:${el.offsetWidth}px;top:${Math.min(low, y + el.offsetHeight + (v === 'topup' ? 18 : -62) - $('#screen').scrollTop)}px`;
     }
     fitScreen();
-    addEventListener('resize', () => { fitScreen(); fitStage(); placeMain(); });
+    // One jump to a much larger or smaller window is a switch to the full screen or back. Dragging the edge goes in small steps, the keyboard changes only the height, a turned tablet swaps the sides
+    let sizeWas = [innerWidth, innerHeight], fullWas = !!(inTG && tg.isFullscreen), sizeT = 0;
+    // The width and the height may come one after the other, so the new size counts only a moment later
+    const sizeNow = () => {
+        sizeT = 0; const [w, h] = sizeWas, W = innerWidth, H = innerHeight, more = W * H / (w * h); sizeWas = [W, H];
+        if (Math.abs(W / w - 1) > .15 && (more > 1.3 || more < .77)) diveSpace(more > 1);
+    };
+    addEventListener('resize', () => { fitScreen(); fitStage(); placeMain(); if (!sizeT) sizeT = setTimeout(sizeNow, 40); });
+    const fullTurn = on => { if (on !== fullWas) { fullWas = on; diveSpace(on); } };
+    document.addEventListener('fullscreenchange', () => fullTurn(!!document.fullscreenElement));
+    if (inTG && tg.onEvent) tg.onEvent('fullscreenChanged', () => fullTurn(!!tg.isFullscreen));
     async function boot(restarted) {
         for (const g of S.gifts) if (!Array.isArray(g.lk) || !BACKDROPS[g.lk[1]]) g.lk = look(g.id, String(g.uid));
         dropSheet(); busy = false; stack = [{ s: 'boot' }]; render();
