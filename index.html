@@ -258,9 +258,10 @@ svg { display: block; }
 .wheel.lost .needle { opacity: .45; }
 /* The sine: the same chance and roll in a coordinate system */
 .wheel.graph { border-radius: 16px; }
+#up.black::before { background: #000; }
 .graph .mid { inset: 0 0 auto; height: 38%; }
-.graph .win-z { fill: rgba(76, 208, 125, .13); } .graph .lose-z { fill: rgba(255, 90, 100, .1); }
-.graph .win-a { fill: rgba(76, 208, 125, .3); } .graph .lose-a { fill: rgba(255, 90, 100, .2); }
+.graph .win-z { fill: rgba(76, 208, 125, .13); }
+.graph .win-a { fill: rgba(76, 208, 125, .3); }
 .graph .grid { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 1; }
 .graph .axis { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .graph .win-l, .graph .lose-l { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .graph .win-l { stroke: #4cd07d; } .graph .lose-l { stroke: #ff5a64; }
@@ -788,7 +789,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=1e4cc2cb02"></script>
+<script src="scripts/game.js?v=a2ef6dba93"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>

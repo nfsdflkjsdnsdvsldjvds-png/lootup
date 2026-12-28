@@ -936,7 +936,7 @@ window.LOOTUP_RUN = () => {
         },
 
         upgrade: () => `
-    <div id="up">
+    <div id="up" class="${S.sine ? 'black' : ''}">
       ${speedHtml()}${sineHtml()}
       <button class="wheel ${S.sine ? 'graph' : ''}" data-a="wheel" aria-label="${t('myChance')}">
         <svg viewBox="0 0 300 300" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
@@ -1683,18 +1683,18 @@ window.LOOTUP_RUN = () => {
     const targetsFor = v => AIMS.filter(a => a.v > v);
     let needleAt = 0, ballAt = 0;      // where the needle of the wheel (degrees) and the ball on the sine (0 to 100) stand. Both show the same roll
 
-    // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, so the green part is exactly as wide as the chance.
+    // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, written as -50 to 50 with the zero in the middle, so the green part is exactly as wide as the chance.
     // It is only a picture: the roll and the chance are the same as on the wheel
-    const GX = x => 30 + x * 2.6, GY = x => 193 - Math.sin(x / 100 * 4 * Math.PI) * 56;
+    const GX = x => 20 + x * 2.6, GY = x => 193 - Math.sin(x / 100 * 4 * Math.PI) * 56;
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
-          <rect class="win-z" id="winZ" x="30" y="124" height="138"/><rect class="lose-z" id="loseZ" y="124" height="138"/>
-          <path class="grid" d="${[25, 50, 75, 100].map(x => `M${GX(x)} 124V262`).join('')}M30 137H290M30 249H290"/>
-          <path class="win-a" id="winA"/><path class="lose-a" id="loseA"/>
-          <path class="axis" d="M30 266V118M26 123l4-6 4 6M26 193H296M291 189l6 4-6 4"/>
+          <rect class="win-z" id="winZ" x="20" y="124" height="138"/>
+          <path class="grid" d="${[0, 25, 75, 100].map(x => `M${GX(x)} 124V262`).join('')}M20 137H280M20 249H280"/>
+          <path class="win-a" id="winA"/>
+          <path class="axis" d="M150 266V118M146 123l4-6 4 6M12 193H290M285 189l6 4-6 4"/>
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
-          ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="281">${x}</text>`).join('')}<text x="17" y="141">1</text><text x="17" y="197">0</text><text x="15" y="253">−1</text>`}
+          ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="281">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="139" y="141">1</text><text x="163" y="253">−1</text>`}
           <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : `
           <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
           <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
@@ -1709,8 +1709,8 @@ window.LOOTUP_RUN = () => {
     };
     function drawSine(ch) {
         const x = GX(ch), area = (a, b) => b > a ? `${sinePath(a, b)}L${GX(b)} 193L${GX(a)} 193Z` : '';
-        $('#winZ').setAttribute('width', x - 30); $('#loseZ').setAttribute('x', x); $('#loseZ').setAttribute('width', 290 - x);
-        $('#winA').setAttribute('d', area(0, ch)); $('#loseA').setAttribute('d', area(ch, 100));
+        $('#winZ').setAttribute('width', x - GX(0));
+        $('#winA').setAttribute('d', area(0, ch));
         $('#winL').setAttribute('d', ch ? sinePath(0, ch) : ''); $('#loseL').setAttribute('d', sinePath(ch, 100));
         $('#edge').setAttribute('d', ch ? `M${x} 120V266` : ''); putBall();
     }
@@ -2152,7 +2152,7 @@ window.LOOTUP_RUN = () => {
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => {
             if (busy || cur().s !== 'upgrade') return;
-            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('#wheelS').innerHTML = wheelSvg();
+            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('#up').classList.toggle('black', S.sine); $('#wheelS').innerHTML = wheelSvg();
             drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
         },
         mult: m => { nextTry(); const e = cur(); e.ch = +m; e.lock = null; e.mul = 0; syncUpgrade(); syncMain(); },
