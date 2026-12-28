@@ -302,7 +302,8 @@ svg { display: block; }
 @keyframes meteor { 0% { opacity: 0; transform: rotate(-32deg) translateX(0); } 1.5% { opacity: 1; } 8% { opacity: 0; transform: rotate(-32deg) translateX(-560px); } 100% { opacity: 0; transform: rotate(-32deg) translateX(-560px); } }
 #up:not(.waves) > .sea { display: none; }
 /* The turn of the camera between two pages, see turnSpace */
-#screen .space.gone { background: none; } .space .sea { position: absolute; inset: 0; } .space .dash { left: 50%; top: 50%; width: 260vmax; height: 200vmax; margin: -100vmax 0 0 -130vmax; opacity: 0; }
+#screen .space.gone { background: none; } .space .sea { position: absolute; inset: 0; } .space .dash { left: 50%; top: 50%; opacity: 0; }
+@media (min-width: 740px) { .space .dash { background-size: 960px 672px; } .space .planet, #screen .space .planet { width: 136px; height: 136px; right: -42px; } #up.waves .space .planet { width: 116px; height: 116px; } }
 /* Profile and top-up lie in space too, with cards of dark glass. The colours are fixed, because space is dark in every theme */
 #screen:is([data-v="profile"], [data-v="topup"]) { --bg: #04050d; --card: rgba(24, 24, 52, .76); --text: #f5f6f8; --hint: #a9b1c9; --line: rgba(140, 160, 255, .2); --soft: rgba(140, 160, 255, .14); color: var(--text); }
 #screen:is([data-v="profile"], [data-v="topup"]) > :not(.space) { position: relative; z-index: 1; }
@@ -841,7 +842,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=f16aa1932b"></script>
+<script src="scripts/game.js?v=67afc06b13"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>

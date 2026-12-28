@@ -856,9 +856,9 @@ window.LOOTUP_RUN = () => {
         scr.scrollTop = e.scroll || 0;
         renderBar(); renderTabs(); syncBack(); chrome();
         if (READY[e.s]) READY[e.s](e);
-        if (fly) { const [a, b] = [from, e.s].map(s => VIEWPOINT[s]); turnSpace(old, ...(a && b ? [Math.sign(b[0] - a[0]), b[1] - a[1]] : [0, -.6])); }
         fillGoals();
         Main.set(sheet ? sheet.main : MAIN[e.s](e)); placeMain();
+        if (fly) { const [a, b] = [from, e.s].map(s => VIEWPOINT[s]); turnSpace(old, ...(a && b ? [Math.sign(b[0] - a[0]), b[1] - a[1]] : [0, -.6])); }
         if (!S.adult && !sheet && !['boot', 'dead', 'minor', 'doc', 'support'].includes(e.s)) ageSheet();
     }
     function ageSheet() {
@@ -1782,7 +1782,9 @@ window.LOOTUP_RUN = () => {
     function turnSpace(old, dx, dy, what) {
         const sky = $('#screen .space'); if (!sky || !sky.animate || calm) return;
         document.querySelectorAll('.space.gone, .space .dash').forEach(el => el.remove());
-        const time = { duration: 800, easing: 'cubic-bezier(.55, 0, .12, 1)', fill: 'both' }, away = (c, k) => `${(dx * DEPTH[c] * k * 100).toFixed(1)}vw ${(dy * DEPTH[c] * k * 100).toFixed(1)}vh`;
+        // Measured on the sky itself: on a computer the page is zoomed, and vw would be too long there. A large screen gets a longer way and a little more time
+        const W = sky.offsetWidth, H = sky.offsetHeight, wide = W >= 740, far = 40 + W * .06;
+        const time = { duration: wide ? 950 : 800, easing: 'cubic-bezier(.55, 0, .12, 1)', fill: 'both' }, away = (c, k) => `${(dx * DEPTH[c] * k * W).toFixed(1)}px ${(dy * DEPTH[c] * k * H).toFixed(1)}px`;
         const layers = (box, c) => c === 'sea' ? [box === sky ? $('#up.waves > .sea') : box.querySelector('.sea')] : [box.querySelector('.' + c)];
         const runs = [], big = c => c === 'neb' ? 1.5 : 1;             // the nebula is larger while it moves, so that its edge never shows
         for (const c of Object.keys(DEPTH)) {
@@ -1790,12 +1792,13 @@ window.LOOTUP_RUN = () => {
             if (old) for (const el of layers(old, c)) if (el) runs.push(el.animate([{ translate: '0 0', scale: 1 }, { translate: away(c, -1), scale: big(c) }], time));
         }
         if (old) { sky.after(old); runs.push(old.animate([{ opacity: 1 }, { opacity: 1, offset: .25 }, { opacity: 0, offset: .8 }, { opacity: 0 }], time)); }
-        const dash = document.createElement('i'), a = Math.atan2(dy * innerHeight, dx * innerWidth);
-        dash.className = 'dash'; dash.style.backgroundImage = STREAKS; sky.append(dash);
-        runs.push(dash.animate([{ transform: `rotate(${a}rad) translateX(300px)`, opacity: 0 }, { opacity: .85, offset: .35 }, { opacity: 0, offset: .75 }, { transform: `rotate(${a}rad) translateX(-300px)`, opacity: 0 }], time));
-        // The page itself comes along with the camera
-        const parts = what || [...sky.parentNode.children].filter(el => !el.matches('.space, .sea'));
-        parts.forEach((el, i) => el.animate([{ translate: `${dx * 64}px ${dy * 64}px`, opacity: 0 }, { translate: '0 0' }], { duration: 460, delay: 40 + Math.min(i, 7) * 24, easing: 'cubic-bezier(.16, .8, .24, 1)', fill: 'backwards' }));
+        const dash = document.createElement('i'), a = Math.atan2(dy * H, dx * W), way = Math.max(300, W * .35), long = Math.hypot(W, H);
+        dash.className = 'dash'; dash.style.cssText = `width:${long + way * 2}px;height:${long}px;margin:${-long / 2}px 0 0 ${-long / 2 - way}px`; dash.style.backgroundImage = STREAKS; sky.append(dash);
+        runs.push(dash.animate([{ transform: `rotate(${a}rad) translateX(${way}px)`, opacity: 0 }, { opacity: .85, offset: .35 }, { opacity: 0, offset: .75 }, { transform: `rotate(${a}rad) translateX(${-way}px)`, opacity: 0 }], time));
+        // The page itself comes along with the camera. Side by side with the buttons, the wheel is nearer and moves further. The main button stands in the column of the buttons then and goes with it
+        const parts = what || [...sky.parentNode.children].filter(el => !el.matches('.space, .sea')), button = !what && $('#mb-wrap.at');
+        const come = el => far * (wide && el.matches('.wheel, .spd') ? 1.6 : 1);
+        (button ? [...parts, button] : parts).forEach((el, i) => el.animate([{ translate: `${(dx * come(el)).toFixed(1)}px ${(dy * come(el)).toFixed(1)}px`, opacity: 0 }, { translate: '0 0' }], { duration: wide ? 620 : 460, delay: 40 + Math.min(i, 7) * 24, easing: 'cubic-bezier(.16, .8, .24, 1)', fill: 'backwards' }));
         const end = () => { dash.remove(); if (old) old.remove(); runs.forEach(r => r.cancel()); };
         runs[runs.length - 1].onfinish = end;
     }
