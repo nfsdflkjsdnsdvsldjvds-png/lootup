@@ -477,7 +477,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '0971de6ca1';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'db0be62720';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -1859,13 +1859,8 @@ window.LOOTUP_RUN = () => {
         if (list.length) { u.top = cents(odds(list[0])); u.low = cents(odds(list[list.length - 1])); }
         if (e.mul) { const goal = Math.log(e.mul * stake), a = list.reduce((x, y) => !x || Math.abs(Math.log(y.v) - goal) < Math.abs(Math.log(x.v) - goal) ? y : x, null); u.target = a && a.key; e.lock = null; }
         else if (!lv) {
-            // The percentage stays exactly as the player set it, and the prize is the best NFT it can pay for
-            u.target = null;
-            if (list.length) {
-                u.chance = clamp(e.ch, u.low, u.top);
-                for (const a of list) if (odds(a) >= u.chance - .005) u.target = a.key;
-                return u;
-            }
+            // There is hardly ever an NFT with exactly the chance the player set, so the prize is the one that comes closest, and the chance shown and played is the real one of that NFT
+            const off = a => Math.abs(cents(odds(a)) - e.ch), a = list.reduce((x, y) => !x || off(y) <= off(x) ? y : x, null); u.target = a && a.key;
         }
         if (u.target) u.chance = cents(odds(aimOf(u.target)));
         return u;
@@ -1923,8 +1918,9 @@ window.LOOTUP_RUN = () => {
         }
         $('#stakeV').innerHTML = u.stake ? `<small class="lk">${t(e.stars && u.g || u.gs.length > 1 ? 'total' : 'price')}: <b>${sum(u.stake)}</b></small>` : '';
         $('#prizeV').innerHTML = !d ? '' : `<small class="lk">${t('price')}: <b>${sum(d.v)}</b></small>`;
+        const NEAR = 5;      // a button works when some NFT comes this close to its chance, in points of a percent
         const chip = (a, v, label, on, ok) => `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-a="${a}" data-v="${v}" ${ok ? '' : 'disabled'}>${label}</button>`;
-        $('#chips').innerHTML = S.q.slice(0, 3).map(p => chip('mult', p, S.hide.num ? meter(p) : pcx(p), !e.lock && !e.mul && u.chance === p, u.stake && p <= u.top && p >= u.low)).join('')
+        $('#chips').innerHTML = S.q.slice(0, 3).map(p => chip('mult', p, S.hide.num ? meter(p) : pcx(p), !e.lock && !e.mul && e.ch === p && !!u.target, u.stake && u.top && p <= u.top + NEAR && p >= u.low - NEAR)).join('')
             + S.q.slice(3).map((m, i) => chip('times', m, S.hide.num ? `<span class="stars">${STAR.repeat(i + 1)}</span>` : 'x' + plain(m), e.mul === m, u.stake && u.top && m * u.stake < AIMS[AIMS.length - 1].v * 1.4)).join('');
         const r = $('#stars');
         r.max = u.maxStars || 1; r.value = e.stars; r.disabled = !u.maxStars;
@@ -2004,7 +2000,7 @@ window.LOOTUP_RUN = () => {
     function nextTry() {
         const e = cur(), res = e.result; if (!res) return;
         spot = { x: 0, y: 0 }; trail = []; ballAt = MIDDLE; $('#upS').innerHTML = '';
-        Object.assign(e, upEntry(res.uid), { failed: false, ch: res.ch, result: null });
+        Object.assign(e, upEntry(res.uid), { failed: false, ch: e.lock || e.mul ? res.ch : e.ch, result: null });      // the chance the player wanted stays, not the real one of the last prize
         $('.wheel').classList.remove('win', 'lost'); $('#slots').className = 'slots'; $('#ch').className = 'dsp'; $('#ch').removeAttribute('role');
         syncUpgrade(); syncMain();
     }

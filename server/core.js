@@ -484,13 +484,8 @@ function calc(e) {
     if (list.length) { u.top = cents(odds(list[0])); u.low = cents(odds(list[list.length - 1])); }
     if (e.mul) { const goal = Math.log(e.mul * stake), a = list.reduce((x, y) => !x || Math.abs(Math.log(y.v) - goal) < Math.abs(Math.log(x.v) - goal) ? y : x, null); u.target = a && a.key; e.lock = null; }
     else if (!lv) {
-        // The percentage stays exactly as the player set it, and the prize is the best NFT it can pay for
-        u.target = null;
-        if (list.length) {
-            u.chance = clamp(e.ch, u.low, u.top);
-            for (const a of list) if (odds(a) >= u.chance - .005) u.target = a.key;
-            return u;
-        }
+        // There is hardly ever an NFT with exactly the chance the player set, so the prize is the one that comes closest, and the chance shown and played is the real one of that NFT
+        const off = a => Math.abs(cents(odds(a)) - e.ch), a = list.reduce((x, y) => !x || off(y) <= off(x) ? y : x, null); u.target = a && a.key;
     }
     if (u.target) u.chance = cents(odds(aimOf(u.target)));
     return u;
