@@ -397,11 +397,11 @@
           "The result comes first",
           "It is decided and saved before the animation starts. Skipping it or changing the speed doesn’t change the result."
         ],
-        ["The wheel shows a calculated chance", "It is calculated from the value of your stake and of the prize. It is a guide, not a guarantee: under clause 6.4 of the Terms the actual probability may differ from it in either direction and change from spin to spin."],
+        ["The circle shows a calculated chance", "It is calculated from the value of your stake and of the prize. It is a guide, not a guarantee: under clause 6.4 of the Terms the actual probability may differ from it in either direction and change from spin to spin."],
         ["You know the prize", "If you win, your items get the NFT with the model shown before the upgrade. The backdrop is known in advance only if it is Black or Onyx Black, the symbol is not known in advance."],
         [
           "How to check a game",
-          "Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize. The check confirms that the number was not replaced after your stake. It does not mean that the probability equals the chance on the screen (clause 6.9 of the Terms)."
+          "Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the angle of the point X: 0 to 100 is 0 to 2π, and below your chance is a win. For a case it picks the prize. The check confirms that the number was not replaced after your stake. It does not mean that the probability equals the chance on the screen (clause 6.9 of the Terms)."
         ],
         [
           "Who decides the result",
@@ -762,11 +762,11 @@
       ],
       "fair": [
         ["Сначала результат", "Он определяется и сохраняется до начала анимации. Пропуск и скорость на него не влияют."],
-        ["Колесо показывает расчётный шанс", "Он рассчитан из стоимости ставки и приза. Это ориентир, а не гарантия: по пункту 6.4 Условий фактическая вероятность может отличаться от него в любую сторону и меняться от вращения к вращению."],
+        ["Круг показывает расчётный шанс", "Он рассчитан из стоимости ставки и приза. Это ориентир, а не гарантия: по пункту 6.4 Условий фактическая вероятность может отличаться от него в любую сторону и меняться от вращения к вращению."],
         ["Приз известен заранее", "При удаче в ваши предметы попадёт NFT с той моделью, которая показана перед апгрейдом. Фон известен заранее, только если это Black или Onyx Black, символ заранее не известен."],
         [
           "Как проверить игру",
-          "До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз. Проверка подтверждает, что число не подменили после ставки. Она не означает, что вероятность равна шансу на экране (пункт 6.9 Условий)."
+          "До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это угол точки X: от 0 до 100 это от 0 до 2π, и если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз. Проверка подтверждает, что число не подменили после ставки. Она не означает, что вероятность равна шансу на экране (пункт 6.9 Условий)."
         ],
         [
           "Кто определяет результат",

@@ -938,7 +938,7 @@ window.LOOTUP_RUN = () => {
         upgrade: () => `
     <div id="up" class="${S.sine ? 'black' : ''}">
       ${speedHtml()}${sineHtml()}
-      <button class="wheel ${S.sine ? 'graph' : ''}" data-a="wheel" aria-label="${t('myChance')}">
+      <button class="wheel ${S.sine ? 'graph' : 'circ'}" data-a="wheel" aria-label="${t('myChance')}">
         <svg viewBox="${wheelBox()}" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
         <span class="mid"><span class="dsp" id="ch"></span><small id="chs"></small></span>
       </button>
@@ -1682,14 +1682,56 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     const targetsFor = v => AIMS.filter(a => a.v > v);
     const MIDDLE = 50;                 // the ball starts at the zero of both axes
-    let needleAt = 0, ballAt = MIDDLE; // where the needle of the wheel (degrees) and the ball on the sine (0 is the left end, 100 the right end) stand. Both show the same roll
+    let spot = { x: 0, y: 0 }, trail = [], ballAt = MIDDLE; // where the point X in the circle (its coordinates, 1 is the radius) and the ball on the sine (0 is the left end, 100 the right end) stand. Both show the same roll
+
+    // The usual look of the upgrade: a circle in a coordinate system. The roll is the angle, counted from 0 to 2π against the clock like in geometry, so a chance of 30% is the sector from 0 to 0.6π,
+    // from the origin to the edge. The point X flies about inside the circle and stops at the angle of the roll. How far from the origin it stops means nothing
+    const CX = 175, CY = 176, CR = 118, at2 = (a, r) => [CX + Math.cos(a) * CR * r, CY - Math.sin(a) * CR * r];
+    const xy = (a, r) => at2(a, r).map(n => n.toFixed(2)).join(' ');
+    // The angles in twelfths of π
+    const RADIANS = [[0, '0, 2π'], [2, 'π/6'], [3, 'π/4'], [4, 'π/3'], [6, 'π/2'], [8, '2π/3'], [9, '3π/4'], [10, '5π/6'], [12, 'π'], [14, '7π/6'], [15, '5π/4'], [16, '4π/3'], [18, '3π/2'], [20, '5π/3'], [21, '7π/4'], [22, '11π/6']];
+    const unitGrid = Array.from({ length: 13 }, (_, i) => { const d = (i - 6) * CR / 5; return `M${(CX + d).toFixed(1)} ${CY - CR * 1.2}v${CR * 2.4}M${CX - CR * 1.2} ${(CY + d).toFixed(1)}h${CR * 2.4}`; }).join('');
+    const unitSvg = () => `
+          <path class="grid" d="${unitGrid}"/>
+          <circle class="disc" cx="${CX}" cy="${CY}" r="${CR}"/>
+          <path class="sector" id="zone"/>
+          <path class="axis" d="M${CX - 158} ${CY}H${CX + 162}M${CX + 156} ${CY - 4}l6 4-6 4M${CX} ${CY + 158}V${CY - 162}M${CX - 4} ${CY - 156}l4-6 4 6"/>
+          <circle class="rim" cx="${CX}" cy="${CY}" r="${CR}"/>
+          <path class="marks" d="${RADIANS.map(([k]) => `M${xy(k * Math.PI / 12, .965)}L${xy(k * Math.PI / 12, 1.035)}`).join('')}"/>
+          ${S.hide.lab ? '' : `${RADIANS.map(([k, label]) => { const [x, y] = at2(k * Math.PI / 12, 1.17), side = k % 12 === 0, up = k % 12 === 6; return `<text x="${(x + (up ? 19 : side && k ? 2 : side ? 6 : 0)).toFixed(1)}" y="${(y + (side ? -5 : 4)).toFixed(1)}">${label}</text>`; }).join('')}<text class="ax" x="${CX + 158}" y="${CY + 16}">x</text><text class="ax" x="${CX - 12}" y="${CY - 153}">y</text>`}
+          <path class="tail" id="tail"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="11"/><path class="cross" id="cross"/>`;
+    const putSpot = () => {
+        const x = CX + spot.x * CR, y = CY - spot.y * CR;
+        for (const id of ['#ball', '#halo']) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', y); }
+        $('#cross').setAttribute('d', `M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8`);
+        $('#tail').setAttribute('d', trail.length > 1 ? 'M' + trail.map(p => `${(CX + p.x * CR).toFixed(1)} ${(CY - p.y * CR).toFixed(1)}`).join('L') : '');
+    };
+    function drawUnit(ch) {
+        const part = ch ? Math.max(ch, .4) : 0, a = part / 100 * 2 * Math.PI;
+        $('#zone').setAttribute('d', !part ? '' : part >= 99.99 ? `M${CX - CR} ${CY}a${CR} ${CR} 0 1 0 ${CR * 2} 0a${CR} ${CR} 0 1 0 ${-CR * 2} 0` : `M${CX} ${CY}L${xy(0, 1)}A${CR} ${CR} 0 ${a > Math.PI ? 1 : 0} 0 ${xy(a, 1)}Z`);
+        putSpot();
+    }
+    // A smooth way through random places inside the circle, from where the point is to where it has to stop: a function of 0 to 1
+    function flight(stop, legs) {
+        const way = [spot];
+        for (let i = 1; i < legs; i++) {
+            let p; do { const a = rnd() * 2 * Math.PI, r = .35 + rnd() * .55; p = { x: Math.cos(a) * r, y: Math.sin(a) * r }; } while (Math.hypot(p.x - way[i - 1].x, p.y - way[i - 1].y) < .7);
+            way.push(p);
+        }
+        way.push(stop); const get = i => way[clamp(i, 0, way.length - 1)];
+        return p => {
+            const n = p * (way.length - 1), i = Math.min(way.length - 2, Math.floor(n)), f = n - i, [a, b, c, d] = [get(i - 1), get(i), get(i + 1), get(i + 2)];
+            const mid = k => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f);
+            const x = mid('x'), y = mid('y'), far = Math.max(1, Math.hypot(x, y) / .9); return { x: x / far, y: y / far };      // never over the edge
+        };
+    }
 
     // The other look of the upgrade: a sine in a coordinate system. The x axis goes from -50 to 50. A roll of 0 is in the middle and a roll of 100 at either end, so the green part lies around the zero and is exactly as wide as the chance: 30% is -15 to 15.
-    // It is only a picture: the roll and the chance are the same as on the wheel
+    // It is only a picture: the roll and the chance are the same as in the circle
     const GX = x => 18 + x * 3.14, GY = x => 211 - Math.sin(x / 100 * 4 * Math.PI) * 60;
     // The small squares behind it: 24 across and 10 down, with the axes and the numbers on their lines
     const CELL = 314 / 24, gridPath = Array.from({ length: 25 }, (_, i) => `M${(18 + i * CELL).toFixed(2)} ${(211 - 5 * CELL).toFixed(2)}v${(10 * CELL).toFixed(2)}`).join('') + Array.from({ length: 11 }, (_, i) => `M18 ${(211 + (i - 5) * CELL).toFixed(2)}h314`).join('');
-    const wheelBox = () => S.sine ? '0 0 350 315' : '0 0 300 300';
+    const wheelBox = () => S.sine ? '0 0 350 315' : '0 0 350 350';
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
@@ -1697,11 +1739,7 @@ window.LOOTUP_RUN = () => {
           <path class="axis" d="M175 288V132M171 137l4-6 4 6M171 151h8M171 271h8M10 211H342M337 207l6 4-6 4"/>
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
           ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="303">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="164" y="155">1</text><text x="188" y="275">−1</text>`}
-          <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : `
-          <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
-          <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
-          ${S.hide.lab ? '' : '<text x="150" y="21">100%</text><text x="150" y="294">1%</text>'}
-          <path class="needle" id="needle" d="M150 53l-11 20h22z" fill="#fff"/>`;
+          <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : unitSvg();
     // The point with its glow, a line down to the x axis, and behind it a tail over the way it has just come: from is where it was a moment ago
     const putBall = (from = ballAt) => {
         const x = GX(ballAt), y = GY(ballAt), tail = clamp(from, 0, 100);
@@ -1811,14 +1849,7 @@ window.LOOTUP_RUN = () => {
         $('#note').textContent = want > u.maxStars ? t(u.maxStars < S.balance ? 'starsCap' : S.hide.bal ? 'starsAll' : 'starsBal', { n: nf(u.maxStars) }) : u.stake && !u.target ? t('topGift') : u.stake && u.chance < MIN_CHANCE ? t('lowB') : !u.maxStars ? (S.balance ? t('capped') : t('noStars')) : '';
     }
     const fitStars = () => { const n = $('#starsN'); if (n) n.style.width = Math.max(1, n.value.length) + .3 + 'ch'; };
-    // The lit part starts at the bottom and climbs both sides, reaching the top at 100%
-    function drawWheel(ch) {
-        if (S.sine) return drawSine(ch);
-        const part = ch ? Math.max(ch, .4) : 0, z = $('#zone');
-        z.setAttribute('stroke-dasharray', `${part} 100`);
-        z.setAttribute('transform', `rotate(${90 - part * 1.8} 150 150)`);
-        $('#needle').style.transform = `rotate(${needleAt}deg)`;
-    }
+    const drawWheel = ch => S.sine ? drawSine(ch) : drawUnit(ch);
 
     async function spinUpgrade() {
         const e = cur(), u = calc(e), wheel = $('.wheel');
@@ -1834,7 +1865,7 @@ window.LOOTUP_RUN = () => {
             e.failed = true;
             Haptic.note('error'); showErr(t('errUp')); syncMain(); return;
         }
-        // The roll is the needle position: 0 at the bottom, 100 at the top, and a win is below the chance
+        // The roll is the place of the point: from 0 to 100, and a win is below the chance
         const proof = told ? null : S.next === 'rnd' ? draw()[0] : 0;
         let roll = told ? told.roll : proof ? proof.x * 100 : 0;
         if (!told && (S.next === 'win' || S.next === 'top')) roll = u.chance * (.1 + rnd() * .8);
@@ -1851,11 +1882,13 @@ window.LOOTUP_RUN = () => {
         save(); syncBalance();
 
         const shown = Math.min(100, won ? roll : Math.max(roll, u.chance + .6, 1)), side = rnd() < .5 ? 1 : -1;
-        const begin = needleAt % 360, end = 360 * (S.fast ? 3 : 8) + 180 + side * shown * 1.8, needle = $('#needle');
+        // In the circle a roll close to a border of the sector stops a little beside the line, so that everyone sees on which side it is
+        const gap = Math.min(2.4, (won ? u.chance : 100 - u.chance) / 2), turn = won ? clamp(roll, gap, u.chance - gap) : clamp(roll, u.chance + gap, 100 - gap), angle = turn / 100 * 2 * Math.PI;
+        const nearLine = Math.min(turn, Math.abs(turn - u.chance), 100 - turn) < 6, out = nearLine ? .76 + rnd() * .12 : .4 + rnd() * .46, fly = flight({ x: Math.cos(angle) * out, y: Math.sin(angle) * out }, S.fast ? 5 : 13);
         // The ball on the sine runs from edge to edge and back, and stops at the same roll, left or right of the zero
         const from = ballAt, stop = MIDDLE + side * shown / 2, to100 = 200 * (S.fast ? 2 : 4) + (rnd() < .5 ? 1 : -1) * stop, fold = x => { const m = (x % 200 + 200) % 200; return m > 100 ? 200 - m : m; };
-        // At most six or seven ticks a second, evenly spaced, then slower together with the needle
-        let last = S.sine ? from : begin, lastT = 0;
+        // At most six or seven ticks a second, evenly spaced, then slower together with the point
+        let last = S.sine ? from : 0, lastT = 0;
         await animate(Math.max(700, total() - spent()), p => {
             if (S.sine) {
                 const x = from + (to100 - from) * p, now = performance.now(); ballAt = fold(x);
@@ -1863,12 +1896,11 @@ window.LOOTUP_RUN = () => {
                 if (x - last >= 12 && now - lastT >= 150) { last = x; lastT = now; Haptic.tick(); Sound.tap(); }
                 return;
             }
-            needleAt = begin + (end - begin) * p;
-            needle.style.transform = `rotate(${needleAt}deg)`;
-            const now = performance.now();
-            if (needleAt - last >= 24 && now - lastT >= 150) { last = needleAt; lastT = now; Haptic.tick(); Sound.tap(); }
+            const was = spot, now = performance.now(); spot = fly(p); trail.push(spot); if (trail.length > 9) trail.shift(); putSpot();
+            last += Math.hypot(spot.x - was.x, spot.y - was.y);
+            if (last >= .28 && now - lastT >= 150) { last = 0; lastT = now; Haptic.tick(); Sound.tap(); }
         }, spinEase());
-        needleAt = end % 360; ballAt = stop;
+        ballAt = stop; if (!S.sine) { spot = fly(1); trail = []; putSpot(); } else spot = { x: Math.cos(angle) * out, y: Math.sin(angle) * out };
         Haptic.note(won ? 'success' : 'error'); Sound[won ? 'upWin' : 'upLose']();
         setBusy(false);
         $('#up').classList.remove('locked');
@@ -1883,7 +1915,7 @@ window.LOOTUP_RUN = () => {
     }
     function nextTry() {
         const e = cur(), res = e.result; if (!res) return;
-        needleAt = 0; ballAt = MIDDLE; $('#upS').innerHTML = '';
+        spot = { x: 0, y: 0 }; trail = []; ballAt = MIDDLE; $('#upS').innerHTML = '';
         Object.assign(e, upEntry(res.uid), { failed: false, ch: res.ch, result: null });
         $('.wheel').classList.remove('win', 'lost'); $('#slots').className = 'slots'; $('#ch').className = 'dsp'; $('#ch').removeAttribute('role');
         syncUpgrade(); syncMain();
@@ -2153,14 +2185,14 @@ window.LOOTUP_RUN = () => {
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => {
             if (busy || cur().s !== 'upgrade') return;
-            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('#up').classList.toggle('black', S.sine); $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
+            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('.wheel').classList.toggle('circ', !S.sine); $('#up').classList.toggle('black', S.sine); $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
             drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
         },
         mult: m => { nextTry(); const e = cur(); e.ch = +m; e.lock = null; e.mul = 0; syncUpgrade(); syncMain(); },
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); shownBalance = S.balance; needleAt = 0; ballAt = MIDDLE; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());
