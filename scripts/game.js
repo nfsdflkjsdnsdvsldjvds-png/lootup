@@ -2089,7 +2089,7 @@ window.LOOTUP_RUN = () => {
     function drawGain(p, more) {
         const el = $('#rkP'); if (!el) return; el.hidden = !p; if (!p) { el.dataset.key = ''; return; }
         const key = p.id + p.lk[0] + p.v;
-        if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = `${tile(p.id, '', '', p.lk)}<span class="more" id="rkM"></span>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); art(); }
+        if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = `${tile(p.id, '', '', p.lk)}<span class="more" id="rkM"></span>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
         $('#rkM').innerHTML = `+${nf(more)} ${STAR}`;
     }
     const nftLine = (p, more) => `<small class="lk">${GIFTS[p.id].en}, <b>+${nf(more)} ${STAR}</b></small>`;
@@ -2196,51 +2196,54 @@ window.LOOTUP_RUN = () => {
     <div id="up" class="cosmos fly">
       ${spaceHtml()}
       <div class="wheel graph rock cow" id="rkBox">
-        <svg viewBox="0 0 350 315" aria-hidden="true">
-          <g id="cwT"></g>
-          <path class="axis" d="M${RX} ${RY + 6}V${RY - RH - 26}M${RX - 4} ${RY - RH - 20}l4-6 4 6M${RX - 6} ${RY}H${RX + RW + 8}M${RX + RW + 2} ${RY - 4}l6 4-6 4"/>
-          ${S.hide.lab ? '' : `<text class="ax" x="${RX + RW + 4}" y="${RY + 17}">n</text><text class="law" id="cwL" x="${RX}" y="${RY + 35}"></text>`}
-          <path class="path" id="cwP"/><path class="path done" id="cwD"/><g id="cwS"></g>
-          <g id="cwC"><g class="moo">
+        <div class="nline" aria-hidden="true"><i class="ray"></i><div class="track" id="cwLine"></div>
+          <svg class="moo" id="cwC" viewBox="-26 -34 58 36">
             <path d="M-13-8V0M-7-7V0M7-7V0M13-8V0" stroke="#e9edf7" stroke-width="3.600" stroke-linecap="round"/><path d="M-13-1.200V0M-7-1.200V0M7-1.200V0M13-1.200V0" stroke="#2a2c38" stroke-width="3.800" stroke-linecap="round"/>
             <path d="M-17-17q-6 3-4.500 11" fill="none" stroke="#e9edf7" stroke-width="1.800" stroke-linecap="round"/><circle cx="-21.300" cy="-5" r="2" fill="#2a2c38"/>
             <rect x="-18" y="-21" width="34" height="15" rx="7" fill="#fff"/><path d="M-12-21q8-1 8 5t-7 5q-5-3-1-10zM5-10q1-6 7-4 4 4-1 8-6 1-6-4z" fill="#2a2c38"/><ellipse cx="3" cy="-6.500" rx="3.600" ry="2.200" fill="#ff9db8"/>
             <path d="M15-28l-2-4M24-28l2.500-4" stroke="#e8c98a" stroke-width="2.200" stroke-linecap="round"/><path d="M13-25l-6-1.500 5 5zM26-25l5-1.500-4 5z" fill="#2a2c38"/>
             <rect x="12.500" y="-29" width="14" height="15" rx="6" fill="#fff"/><path d="M12.500-23q0-6 6-6 1 6-2 9-4 1-4-3z" fill="#2a2c38"/><rect x="14.500" y="-19.500" width="13.500" height="7.500" rx="3.700" fill="#ff9db8"/><circle cx="19" cy="-16" r="1" fill="#a8405f"/><circle cx="24" cy="-16" r="1" fill="#a8405f"/><circle cx="17" cy="-23.500" r="1.300" fill="#fff"/><circle cx="23.300" cy="-23.500" r="1.400" fill="#16171f"/>
-          </g></g>
-        </svg>
-        <span class="gain" id="rkP" hidden></span>
+          </svg></div>
+        ${S.hide.lab ? '' : '<span class="law" id="cwL"></span>'}
         <span class="mid"><span class="dsp" id="rkX"></span><small id="rkS"></small></span>
       </div>
       ${stakeSide()}
     </div>`;
-    // at: the place of the cow. hop: how high it is over the line, fall: 0 to 1 when it goes down
-    function drawCow(at, hop = 0, fall = 0) {
-        const el = $('#cwC'); if (!el) return;
-        const q = S.cow ? S.cow.q : moo.res ? moo.res.q : moo.q, f = s => Math.pow(q, s), X = Math.max(4.6, at + 1.7), Y = (f(at + 1.12) - 1) * 1.1, px = s => RX + s / X * RW, py = y => RY - (y - 1) / Y * RH;
-        const line = (a, b) => Array.from({ length: 25 }, (_, i) => { const s = a + (b - a) * i / 24; return `${i ? 'L' : 'M'}${px(s).toFixed(1)} ${py(f(s)).toFixed(1)}`; }).join('');
-        const top = Math.min(X * .985, at + 1.12), done = Math.floor(at + 1e-6);
-        $('#cwP').setAttribute('d', line(at, top)); $('#cwD').setAttribute('d', at ? line(0, at) : '');
-        const all = Array.from({ length: Math.floor(top + 1e-6) + 1 }, (_, n) => n), sy = nice(Y / 3.5), up = []; for (let v = sy * (Math.floor(1 / sy + 1e-6) + 1) - 1; v < Y * 1.02; v += sy) if (v > Y * .08) up.push(v);
-        $('#cwS').innerHTML = all.map(n => `<circle class="${n <= done ? 'on' : ''}" cx="${px(n).toFixed(1)}" cy="${py(f(n)).toFixed(1)}" r="${n <= done ? 5 : 6}"/>${n > done && !S.hide.lab ? `<text x="${px(n).toFixed(1)}" y="${(py(f(n)) - 13).toFixed(1)}">${times2(term(q, n))}</text>` : ''}`).join('');
-        $('#cwT').innerHTML = `<path class="grid" d="${Array.from({ length: Math.floor(X) }, (_, i) => `M${px(i + 1).toFixed(1)} ${RY}V${RY - RH - 8}`).join('')}${up.map(v => `M${RX} ${py(1 + v).toFixed(1)}H${RX + RW}`).join('')}"/>` + (S.hide.lab ? '' : Array.from({ length: Math.floor(X * .97) }, (_, i) => `<text x="${px(i + 1).toFixed(1)}" y="${RY + 17}">${i + 1}</text>`).join('') + up.map(v => `<text class="r" x="${RX - 7}" y="${(py(1 + v) + 4).toFixed(1)}">${+(1 + v).toFixed(2)}</text>`).join('') + `<text class="r" x="${RX - 7}" y="${RY + 4}">1</text>`);
-        if ($('#cwL')) $('#cwL').textContent = `bₙ = qⁿ, q = ${plain(q)}`;
-        const y0 = py(f(at)) - 5, y = y0 - hop * 26 + fall * fall * (RY - y0);
-        el.setAttribute('transform', `translate(${(px(at) + (at ? 0 : 14)).toFixed(2)} ${y.toFixed(2)}) rotate(${(fall * 160).toFixed(1)} 0 -12)`); el.style.opacity = 1 - Math.max(0, fall - .75) * 2.4;
+    // The number line, as in the method of intervals: every step is a hollow point with what it pays inside, the cow jumps over the arcs between them. + is behind it, − is where it fell through
+    const GAP = 28;      // from one point to the next, in % of the picture
+    function drawLine() {
+        const c = S.cow, r = moo.res; if (c) moo.line = { bet: c.bet, q: c.q, prizes: c.prizes }; else if (!r && !busy || !moo.line) moo.line = { bet: fly.bet, q: moo.q, prizes: stepPrizes(fly.bet, moo.q) };
+        const l = moo.line, all = !!(c || r || busy), key = [l.bet, l.q, all, l.prizes.map(p => p && p.id + p.lk[0] + p.v)].join(), el = $('#cwLine'); if (el.dataset.key === key) return;
+        el.dataset.key = key;
+        el.innerHTML = '<span class="pt zero" style="left:12%"></span>' + l.prizes.slice(1, all ? undefined : 5).map((p, i) => { const n = i + 1, has = paysOut(l.bet, term(l.q, n)); return `<span class="arc" style="left:${12 + i * GAP}%"><b></b></span><span class="pt" style="left:${12 + n * GAP}%">${p ? tile(p.id, '', '', p.lk) : `<em>${nf(has)}</em>`}<small><b>${times2(term(l.q, n))}</b>${p ? `+${nf(has - p.v)} ${STAR}` : 'BRPT'}</small></span>`; }).join('');
     }
+    // at: the place of the cow. hop: how high it is over the point, fall: 0 to 1 when it goes down through the point
+    function drawCow(at, hop = 0, fall = 0) {
+        const el = $('#cwC'); if (!el) return; drawLine();
+        const cam = Math.max(0, at - 1), done = Math.floor(at + 1e-6), hole = $('#rkBox').classList.contains('lost') ? done : -1;
+        $('#cwLine').style.transform = `translateX(${(-cam * GAP).toFixed(2)}%)`; $('.ray').style.setProperty('--x', Math.min(100, 12 + (at - cam) * GAP).toFixed(2) + '%');
+        document.querySelectorAll('#cwLine .pt').forEach((p, n) => { p.classList.toggle('on', n <= done && n !== hole); p.classList.toggle('now', n === done && !hop && n !== hole); p.classList.toggle('bad', n === hole); });
+        document.querySelectorAll('#cwLine .arc').forEach((a, i) => { const n = i + 1, m = n === hole ? '−' : n <= done ? '+' : n === done + 1 && hole < 0 ? '?' : ''; a.className = 'arc' + (m === '+' ? ' on' : m === '−' ? ' bad' : ''); if (a.firstChild.textContent !== m) a.firstChild.textContent = m; });
+        if ($('#cwL')) $('#cwL').textContent = `bₙ = qⁿ, q = ${plain(moo.line.q)}`;
+        const up = at < 1 ? clamp(at, 0, 1) : 1;      // the start is a small point, the others are bigger
+        el.style.left = 12 + (at - cam) * GAP + '%'; el.style.bottom = `calc(var(--ln) + ${(2 + up * 7.500 + hop * 10 - fall * fall * 34).toFixed(2)}%)`;
+        el.style.transform = `translateX(-46%) rotate(${(fall * 150).toFixed(1)}deg) scale(${(1 - fall * .45).toFixed(2)})`; el.style.opacity = clamp((1 - fall) * 2.5, 0, 1);
+    }
+    const poseCow = () => moo.res && !moo.res.won ? drawCow(moo.res.s + 1, 0, 1) : drawCow(moo.at);
     const glideTo = (ms, step) => new Promise(done => { if (calm) { step(1); return done(); } const start = performance.now(), run = now => { const p = clamp((now - start) / ms, 0, 1); step(p); p < 1 ? requestAnimationFrame(run) : done(); }; requestAnimationFrame(run); });
     function syncCow(typing) {
         if (!$('#cwC')) return;
-        const c = S.cow, r = c ? null : moo.res; if (!c && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], Math.max(ROCKET.bets[0], maxBet()));
+        const c = S.cow, r = c ? null : moo.res; if (!c && !r) moo.at = 0; if (!c && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], Math.max(ROCKET.bets[0], maxBet()));
         const q = c ? c.q : r ? r.q : moo.q, n = c ? c.n : 0, y = c ? term(q, n) : r && r.won ? r.y : 1, all = c ? paysOut(c.bet, y) : 0;
         syncStake(typing, c ? c.bet : r ? r.b : fly.bet, COW.ratios.map((x, i) => chipOf('cwQ', x, `<small>${t(['cwEasy', 'cwMid', 'cwHard'][i])}</small>q = ${plain(x)}`, q === x)).join(''));
         $('#up').classList.toggle('locked', !!c);
         $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'cow').slice(0, 12).map(h => lastOf(h.won ? h.y : 1).replace(times2(h.won ? h.y : 1), h.won ? times2(h.y) : 'x0')).join('');
-        const got = c ? c.prizes[n] : r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null, more = got ? c ? all - got.v : r.b + r.n : 0; drawGain(got, more);
+        const got = c ? c.prizes[n] : r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null, more = got ? c ? all - got.v : r.b + r.n : 0;
         $('#rkGt').textContent = c ? t('rkNow') : r ? t(r.won ? 'rkGot' : 'cwFell') : t('cwStep1');
         $('#rkG').innerHTML = got ? esc(got.lk[0]) : c ? val(all) : r ? r.won ? val(r.b + r.n) : t('cwOn', { n: r.s + 1 }) : times2(term(q, 1));
         $('#rkGn').innerHTML = got ? nftLine(got, more) : `<small class="lk">${c ? t('cwDone', { n }) : r ? r.won ? t('cwDone', { n: r.s }) : t('rkLoss', { n: nf(r.b) }) : t('cwChance', { p: pcx(Math.round(COW.return / q * 1000) / 10) })}</small>`;
         $('#rkX').textContent = r && !r.won ? 'x0' : times2(y); $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'cwLost') : c ? t('cwNext', { p: pcx(Math.round(1000 / q) / 10) }) : t('cwIdle');
+        if (!busy) poseCow();
     }
     function cowMain() {
         const c = S.cow; if (busy) return Main.cfg;
@@ -2250,7 +2253,7 @@ window.LOOTUP_RUN = () => {
     }
     function cowReady() {
         if (S.cow) { moo.id = S.cow.at; moo.at = S.cow.n; moo.res = null; } else if (!moo.res) moo.at = 0;
-        syncCow(); drawCow(moo.res && !moo.res.won ? moo.res.s : moo.at); if (moo.res) $('#rkBox').classList.add(moo.res.won ? 'win' : 'lost');
+        if (moo.res) $('#rkBox').classList.add(moo.res.won ? 'win' : 'lost'); syncCow();
     }
     // One tap: the start with the first step, a step, or taking the money. The server has decided before anything moves
     async function cowDo(what) {
@@ -2523,7 +2526,7 @@ window.LOOTUP_RUN = () => {
         pickStars: () => setStake([]),
         setTarget: id => { cur().lock = id; cur().mul = 0; dropSheet(); syncUpgrade(); syncMain(); syncBack(); },
         times: m => { nextTry(); const e = cur(); e.mul = +m; e.lock = null; syncUpgrade(); syncMain(); },
-        cwQ: q => { if (busy || S.cow) return; moo.q = +q; moo.res = null; moo.at = 0; $('#rkBox').classList.remove('win', 'lost'); Haptic.tick(); syncCow(); drawCow(0); syncMain(); },
+        cwQ: q => { if (busy || S.cow) return; moo.q = +q; moo.res = null; moo.at = 0; $('#rkBox').classList.remove('win', 'lost'); Haptic.tick(); syncCow(); syncMain(); },
         rkBet: n => { setBet(+n); }, rkAuto: y => { fly.auto = fly.auto === +y ? 0 : +y; Haptic.tick(); syncRocket(); },
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => setLook(true), unit: () => setLook(false),
