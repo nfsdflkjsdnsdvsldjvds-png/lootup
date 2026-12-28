@@ -939,7 +939,7 @@ window.LOOTUP_RUN = () => {
     <div id="up" class="${S.sine ? 'black' : ''}">
       ${speedHtml()}${sineHtml()}
       <button class="wheel ${S.sine ? 'graph' : ''}" data-a="wheel" aria-label="${t('myChance')}">
-        <svg viewBox="0 0 300 300" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
+        <svg viewBox="${wheelBox()}" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
         <span class="mid"><span class="dsp" id="ch"></span><small id="chs"></small></span>
       </button>
       <div class="side"><div id="err"></div>
@@ -1686,16 +1686,17 @@ window.LOOTUP_RUN = () => {
 
     // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, written as -50 to 50 with the zero in the middle, so the green part is exactly as wide as the chance.
     // It is only a picture: the roll and the chance are the same as on the wheel
-    const GX = x => 20 + x * 2.6, GY = x => 193 - Math.sin(x / 100 * 4 * Math.PI) * 56;
+    const GX = x => 18 + x * 3.14, GY = x => 211 - Math.sin(x / 100 * 4 * Math.PI) * 60;
+    const wheelBox = () => S.sine ? '0 0 350 315' : '0 0 300 300';
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
-          <rect class="win-z" id="winZ" x="20" y="124" height="138"/>
-          <path class="grid" d="${[0, 25, 75, 100].map(x => `M${GX(x)} 124V262`).join('')}M20 137H280M20 249H280"/>
+          <rect class="win-z" id="winZ" x="18" y="138" height="146"/>
+          <path class="grid" d="${[0, 25, 75, 100].map(x => `M${GX(x)} 138V284`).join('')}M18 151H332M18 271H332"/>
           <path class="win-a" id="winA"/>
-          <path class="axis" d="M150 266V118M146 123l4-6 4 6M12 193H290M285 189l6 4-6 4"/>
+          <path class="axis" d="M175 288V132M171 137l4-6 4 6M10 211H342M337 207l6 4-6 4"/>
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
-          ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="281">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="139" y="141">1</text><text x="163" y="253">−1</text>`}
+          ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="303">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="164" y="155">1</text><text x="188" y="275">−1</text>`}
           <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : `
           <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
           <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
@@ -1705,15 +1706,15 @@ window.LOOTUP_RUN = () => {
     const putBall = (from = ballAt) => {
         const x = GX(ballAt), y = GY(ballAt), tail = clamp(from, 0, 100);
         for (const id of ['#ball', '#halo']) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', y); }
-        $('#drop').setAttribute('d', `M${x} ${y}V262M${x - 6} 270l6-8 6 8z`);
+        $('#drop').setAttribute('d', `M${x} ${y}V284M${x - 6} 292l6-8 6 8z`);
         $('#tail').setAttribute('d', Math.abs(tail - ballAt) > .3 ? sinePath(Math.min(tail, ballAt), Math.max(tail, ballAt)) : '');
     };
     function drawSine(ch) {
-        const x = GX(ch), area = (a, b) => b > a ? `${sinePath(a, b)}L${GX(b)} 193L${GX(a)} 193Z` : '';
+        const x = GX(ch), area = (a, b) => b > a ? `${sinePath(a, b)}L${GX(b)} 211L${GX(a)} 211Z` : '';
         $('#winZ').setAttribute('width', x - GX(0));
         $('#winA').setAttribute('d', area(0, ch));
         $('#winL').setAttribute('d', ch ? sinePath(0, ch) : ''); $('#loseL').setAttribute('d', sinePath(ch, 100));
-        $('#edge').setAttribute('d', ch ? `M${x} 120V266` : ''); putBall();
+        $('#edge').setAttribute('d', ch ? `M${x} 134V288` : ''); putBall();
     }
 
     // The slider is cubic: small chances get as much room as big ones
@@ -2153,7 +2154,7 @@ window.LOOTUP_RUN = () => {
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => {
             if (busy || cur().s !== 'upgrade') return;
-            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('#up').classList.toggle('black', S.sine); $('#wheelS').innerHTML = wheelSvg();
+            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('#up').classList.toggle('black', S.sine); $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
             drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
         },
         mult: m => { nextTry(); const e = cur(); e.ch = +m; e.lock = null; e.mul = 0; syncUpgrade(); syncMain(); },
