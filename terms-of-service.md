@@ -154,7 +154,7 @@
 
 **7.5.** Not every item can be withdrawn. If an item cannot be withdrawn, this is shown in the inventory; such an item can be sold for BRPT.
 
-**7.6.** An item's picture may not match the instance delivered on withdrawal: for NFT gifts the model, backdrop, symbol and number may differ (clause 9.9).
+**7.6.** An item's picture may not match the instance delivered on withdrawal: for NFT gifts the backdrop, symbol and number may differ. The model, and a Black or Onyx Black backdrop if one is stated, do not change (clause 9.9).
 
 **7.7.** Purchases made with BRPT inside games, such as skins, are final: the BRPT is not refunded, and what was bought cannot be sold or withdrawn unless expressly stated otherwise.
 
@@ -202,7 +202,7 @@
 
 **9.8.** **Gifts for BRPT.** The gift's price in BRPT is shown before confirmation and is debited when the request is created. If by the time of sending the gift has become more expensive in Telegram, has run out or is unavailable, the Service sends nothing automatically: the request goes to manual review and your BRPT stays reserved for the request. If the same gift is no longer available in Telegram, the Service may send another gift of the same value or return the BRPT.
 
-**9.9.** **NFT gifts.** The Service delivers an instance from the same collection — from its own stock or bought on the market. The model, backdrop, symbol and number of the instance may differ from the picture. The valuation in BRPT and the purchase price of the instance may differ; you do not need to pay anything extra. If the collection price has risen since the request or there is no suitable instance, the Service may wait, confirm the purchase at the new price, offer an equivalent replacement or return the item to the inventory. If the market price changed between the request and sending, the difference is neither paid to you nor charged to you.
+**9.9.** **NFT gifts.** The Service delivers an instance of the same collection and the same model — from its own stock or bought on the market. The model cannot differ. If a Black or Onyx Black backdrop is stated for the item, it is kept too. Any other backdrop, the symbol and the number of the instance may differ. The valuation in BRPT and the purchase price of the instance may differ; you do not need to pay anything extra. If the collection price has risen since the request or there is no suitable instance, the Service may wait, confirm the purchase at the new price, send an equivalent replacement with your consent or return the item to the inventory. If the market price changed between the request and sending, the difference is neither paid to you nor charged to you.
 
 **9.10.** **GRAM (TON).** The rate and the amount to be received are fixed in the request for a limited time and shown before confirmation. Network and payment service fees, if any, are shown before confirmation. If the rate source fails, GRAM top-ups and withdrawals are temporarily suspended.
 
