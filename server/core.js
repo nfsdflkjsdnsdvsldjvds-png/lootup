@@ -140,7 +140,9 @@ function cheapPrizes(c) {
 // Upgrades also offer rare models at their real prices, so there is a fitting prize for every stake and no holes between two NFTs
 const RARE = D.gifts.rareModels;
 let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare model, its name and price multiple
-const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
+// Players see the model and the collection, and a backdrop only when it is Black or Onyx Black. So a prize that is dear because of another backdrop or a symbol isn't offered
+const shownLook = m => traitOf(m) === 'm' || BACKDROPS.findIndex(b => b[0] === bare(m)) >= ORDINARY;
+const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none && shownLook(a.m))).sort((a, b) => a.v - b.v); };
 const aimOf = key => AIMS.find(a => a.key === key);
 // The exact model and backdrop a win pays out
 const aimLook = a => {
@@ -454,7 +456,7 @@ function calc(e) {
 const log = (k, x) => { S.hist.unshift(Object.assign({ k, t: Date.now() }, x)); S.hist.length = Math.min(S.hist.length, 100); };
 const hash = x => { let h = 2166136261; for (const ch of x) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; };
 const look = (id, salt) => { const m = LOOKS[id]; return [m[hash(id + salt) % m.length], hash(salt + id + 'b') % ORDINARY]; };
-const offer = id => look(id, today() + '#' + S.stats.ups);
+const offer = id => [whose(id), look(id, today() + '#' + S.stats.ups)[1]];   // the model the price is for, see whose()
 const best = (id, v = GIFTS[id].v) => { if (!GIFTS[S.stats.best] || v > (S.stats.bestV || GIFTS[S.stats.best].v)) { S.stats.best = id; S.stats.bestV = v; } };
 const caseBy = id => CASES.find(c => c.id === id) || PLAYER.get(id);
 const giftBy = uid => S.gifts.find(g => g.uid === uid);
@@ -465,7 +467,7 @@ const newGift = (id, lk, k) => { const g = { uid: S.uid++, id, lk: lk || look(id
 const left = () => Math.max(0, S.dailyAt + FREE_TIME - Date.now() - SKEW);
 const freeOk = () => S.dep >= FREE_DEP || S.sent.length > 0;   // S.sent: the NFTs this player topped up with
 const step = () => LEVELS.filter(([, v]) => S.dep >= v).length - 1, level = () => LEVELS[step()][0];
-const onSale = id => look(id, MARKET.date + '#shop' + S.uid);
+const onSale = id => [whose(id), look(id, MARKET.date + '#shop' + S.uid)[1]];
 const jackpots = c => { const many = c.cheap ? c.prizes.filter(x => x.id && x.v >= c.price * TOP_X) : []; return many.length ? many : [c.prizes.reduce((a, x) => x.v > a.v ? x : a)]; };
 const worthOf = priceOf;   // the shown price and the selling price are the same
 const cents = x => Math.floor(x * 100 + 1e-7) / 100;

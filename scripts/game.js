@@ -141,7 +141,9 @@ window.LOOTUP_RUN = () => {
     // Upgrades also offer rare models at their real prices, so there is a fitting prize for every stake and no holes between two NFTs
     const RARE = D.gifts.rareModels;
     let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare model, its name and price multiple
-    const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none)).sort((a, b) => a.v - b.v); };
+    // Players see the model and the collection, and a backdrop only when it is Black or Onyx Black. So a prize that is dear because of another backdrop or a symbol isn't offered
+    const shownLook = m => traitOf(m) === 'm' || BACKDROPS.findIndex(b => b[0] === bare(m)) >= ORDINARY;
+    const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none && shownLook(a.m))).sort((a, b) => a.v - b.v); };
     const aimOf = key => AIMS.find(a => a.key === key);
     // The exact model and backdrop a win pays out
     const aimLook = a => {
@@ -433,7 +435,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '0b7726f5f4';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '63314c4528';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -579,15 +581,15 @@ window.LOOTUP_RUN = () => {
     const hash = x => { let h = 2166136261; for (const ch of x) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; };
     const look = (id, salt) => { const m = LOOKS[id]; return [m[hash(id + salt) % m.length], hash(salt + id + 'b') % ORDINARY]; };
     // Today's offer for an upgrade: new every day and after every try, and exactly what a win pays out
-    const offer = id => look(id, today() + '#' + S.stats.ups);
+    const offer = id => [whose(id), look(id, today() + '#' + S.stats.ups)[1]];   // the model the price is for, see whose()
     // Cases show a backdrop only when it is Black or Onyx Black. For all others the prize has just its model and collection
-    const anyBack = lk => !lk || lk[1] < ORDINARY;   // such a prize stands on neutral grey with question marks
-    const caseLook = lk => lk && lk[1] < ORDINARY ? [lk[0], -1, ...lk.slice(2)] : lk;
-    const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small>${BACKDROPS[lk[1]] ? `<small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>` : ''}${lk[2] ? `<small class="lk">${t('symbol')}: <b>${esc(lk[2])}</b></small>` : ''}`;
-    const symbolPic = (id, lk) => lk && lk[2] ? `<em class="sym" style="--sy:url(${ART}symbol/${encodeURIComponent(GIFTS[id].en).replace(/'/g, '%27')}/${encodeURIComponent(lk[2]).replace(/['()]/g, x => '%' + x.charCodeAt(0).toString(16))}.png?size=64)"></em>` : '';
+    // What players see of an NFT: the model and the collection. The backdrop only when it is Black or Onyx Black, all others stand on neutral grey with question marks
+    const anyBack = lk => !lk || lk[1] < ORDINARY;
+    const glowOf = lk => anyBack(lk) ? '' : ` style="--pg:${BACKDROPS[lk[1]][1]}"`;
+    const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small>${anyBack(lk) ? '' : `<small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>`}`;
     const tile = (id, extra = '', cls = '', lk = null, lazy = false) => {
-        const src = pics(id, lk)[0], bd = lk && BACKDROPS[lk[1]];
-        return `<span class="g ${cls} ${src ? '' : 'no'}" style="--h:${hue(id)}${bd ? `;background:radial-gradient(circle at 50% 42%,${bd[1]},${bd[2]} 85%)` : ''}"><i>${GIFTS[id].en}</i>${src ? `<img src="${src}" data-id="${id}" ${lk ? `data-lk="${esc(lk[0])}"` : ''} alt="" draggable="false" referrerpolicy="no-referrer" decoding="async" ${lazy ? 'loading="lazy"' : ''}>` : ''}${symbolPic(id, lk)}${extra}</span>`;
+        const src = pics(id, lk)[0], bd = !anyBack(lk) && BACKDROPS[lk[1]];
+        return `<span class="g ${cls} ${bd ? '' : 'any'} ${src ? '' : 'no'}" style="--h:${hue(id)}${bd ? `;background:radial-gradient(circle at 50% 42%,${bd[1]},${bd[2]} 85%)` : ''}"><i>${GIFTS[id].en}</i>${src ? `<img src="${src}" data-id="${id}" ${lk ? `data-lk="${esc(lk[0])}"` : ''} alt="" draggable="false" referrerpolicy="no-referrer" decoding="async" ${lazy ? 'loading="lazy"' : ''}>` : ''}${extra}</span>`;
     };
     document.addEventListener('load', ev => { const el = ev.target; if (el.tagName === 'IMG' && el.dataset.id) el.classList.add('ok'); }, true);
     document.addEventListener('error', ev => {
@@ -1083,8 +1085,8 @@ window.LOOTUP_RUN = () => {
     };
 
     const rank = (x, i, tops = 1) => !x.id ? '' : i < tops ? 'r1' : i < tops + 4 ? 'r2' : '';   // tops: how many top drops the case has, they get the gold frame
-    // Every NFT in a case: its model, its collection, and the backdrop when it is Black or Onyx Black, or the symbol the case is about
-    const special = x => x.lk[1] >= ORDINARY ? BACKDROPS[x.lk[1]][0] : x.lk[2] ? esc(x.lk[2]) : '';
+    // Every NFT in a case: its model, its collection, and the backdrop when it is Black or Onyx Black
+    const special = x => anyBack(x.lk) ? '' : BACKDROPS[x.lk[1]][0];
     const cell = tops => (x, i) => `<div>${ptile(x, '', rank(x, i, tops))}<b>${x.id ? esc(x.lk[0]) : t('onlyS')}</b>${x.id ? `<small>${GIFTS[x.id].en}</small>${special(x) ? `<small class="dark">${special(x)}</small>` : ''}` : ''}<small>${val(x.v)}${SHOW_ODDS ? `<span>${odd(x.p)}</span>` : ''}</small></div>`;
     const esc = x => x.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
     const match = (id, q) => !q || GIFTS[id].en.toLowerCase().replace(/’/g, "'").includes(q.trim().toLowerCase().replace(/’/g, "'"));
@@ -1128,8 +1130,8 @@ window.LOOTUP_RUN = () => {
     <span class="hs-n">${h.n ? own(`<b class="v">${h.n > 0 ? '+' : '−'}${nf(Math.abs(h.n))} ${STAR}</b>`) : ''}<small>${at}</small></span></${game ? 'button' : 'div'}>`;
     }
     // The model on sale changes after every purchase, so the buyer sees exactly what they get
-    const onSale = id => look(id, MARKET.date + '#shop' + S.uid);
-    const shopHtml = q => { const ids = ORDER.filter(id => match(id, q)); return ids.length ? ids.map(id => `<button class="opt" data-a="buy" data-v="${id}">${tile(id, '', '', onSale(id), true)}<b>${GIFTS[id].en}</b><small>${val(GIFTS[id].full)}</small></button>`).join('') : `<p class="none" style="grid-column:1/-1">${t('noFind')}</p>`; };
+    const onSale = id => [whose(id), look(id, MARKET.date + '#shop' + S.uid)[1]];
+    const shopHtml = q => { const ids = ORDER.filter(id => match(id, q)); return ids.length ? ids.map(id => `<button class="opt" data-a="buy" data-v="${id}">${tile(id, '', '', onSale(id), true)}<b>${GIFTS[id].en}</b><small class="lk">${esc(onSale(id)[0])}</small><small>${val(GIFTS[id].full)}</small></button>`).join('') : `<p class="none" style="grid-column:1/-1">${t('noFind')}</p>`; };
     // The server sells. The button is locked meanwhile, so one tap is one sale
     async function sellNow(uids, all) {
         if (busy || !uids.length) return;
@@ -1141,7 +1143,7 @@ window.LOOTUP_RUN = () => {
     }
     function buySheet(id) {
         const d = GIFTS[id], lk = onSale(id), cost = d.full, short = cost - S.balance;
-        openSheet(`<div class="prize" style="--pg:${BACKDROPS[lk[1]][1]}">${tile(id, '', '', lk)}<h2>${d.en}</h2>${lookHtml(lk)}<p>${t('shopP')}: ${val(cost)}</p><p>${t('backP', { n: val(d.v) })}</p></div>`,
+        openSheet(`<div class="prize"${glowOf(lk)}>${tile(id, '', '', lk)}<h2>${d.en}</h2>${lookHtml(lk)}<p>${t('shopP')}: ${val(cost)}</p><p>${t('backP', { n: val(d.v) })}</p></div>`,
             short > 0 ? { text: S.hide.bal ? t('topup') : t('need', { n: nf(short) }), on: () => topupSheet(short) } : {
                 text: t('buyFor', { n: nf(cost) }), on: async () => {
                     setBusy(true); Main.set({ text: t('buyFor', { n: nf(cost) }), busy: true });
@@ -1215,7 +1217,7 @@ window.LOOTUP_RUN = () => {
         support: () => ({ text: t('supBtn'), on: openSupport })
     };
     const topOf = c => c.prizes.reduce((n, x) => Math.max(n, x.v), 0);
-    const ptile = (x, extra = '', cls = '', lk = null) => x.id ? tile(x.id, extra, `${cls} ${anyBack(lk || x.lk) ? 'any' : ''}`, caseLook(lk || x.lk || null)) : `<span class="g coin ${cls}">${STAR}${extra}</span>`;
+    const ptile = (x, extra = '', cls = '', lk = null) => x.id ? tile(x.id, extra, cls, lk || x.lk || null) : `<span class="g coin ${cls}">${STAR}${extra}</span>`;
     const showErr = msg => { const el = $('#err'); if (el) el.innerHTML = msg ? `<div class="err" role="alert">${ico('i-err')}<span>${msg}</span></div>` : ''; };
 
     // Only the dearest prize is a top drop: it gets its own reel ending
@@ -1372,7 +1374,7 @@ window.LOOTUP_RUN = () => {
         if (got) story = { id: x.id, lk: got.lk, v: x.v, line: t('stCase', { c: name(c) }) };
         const again = c.price && S.balance >= c.price ? `<button class="pill q" data-a="again">${t('againFor', { n: nf(c.price) })}</button>` : '', keep = { text: t('keep'), on: closeSheet };
         if (!got) return openSheet(`<div class="prize" style="--pg:#c99a2e">${ptile(x)}<h2>${val(x.v)}</h2><p>${t('toBal')}</p></div>`, again ? { text: t('againFor', { n: nf(c.price) }), on: DO.again } : keep);
-        openSheet(`<div class="prize"${got.lk[1] < ORDINARY ? '' : ` style="--pg:${BACKDROPS[got.lk[1]][1]}"`}>${ptile(x, '', '', got.lk)}<h2>${GIFTS[x.id].en}</h2>${lookHtml(caseLook(got.lk))}<p>${t('worth', { n: val(x.v) })}</p></div>
+        openSheet(`<div class="prize"${glowOf(got.lk)}>${ptile(x, '', '', got.lk)}<h2>${GIFTS[x.id].en}</h2>${lookHtml(got.lk)}<p>${t('worth', { n: val(x.v) })}</p></div>
     <div class="two"><button class="pill q" data-a="up1" data-v="${got.uid}">${t('upgrade')}</button>${again}</div>
     <p class="kept">${t('demoTag')} ${t('kept')}</p>${x.v > c.price ? `<button class="share" data-a="story">${t('toStory')}</button>` : ''}`, { ...keep, side: { text: t('sellTg', { n: nf(worthOf(got)) }), on: () => DO.sell(got.uid) } });
     }
@@ -1381,7 +1383,7 @@ window.LOOTUP_RUN = () => {
     function giftSheet(uid) {
         const g = giftBy(uid); if (!g) return;
         const d = GIFTS[g.id];
-        openSheet(`<div class="prize" style="--pg:${BACKDROPS[g.lk[1]][1]}">${tile(g.id, '', '', g.lk)}<h2>${name(d)}</h2>${lookHtml(g.lk)}<p>${t('valued', { n: val(worthOf(g)) })}</p></div>
+        openSheet(`<div class="prize"${glowOf(g.lk)}>${tile(g.id, '', '', g.lk)}<h2>${name(d)}</h2>${lookHtml(g.lk)}<p>${t('valued', { n: val(worthOf(g)) })}</p></div>
     <div class="two"><button class="pill q" data-a="outOne" data-v="${uid}">${ico('i-out')}${t('outGo')}</button><button class="pill q" data-a="sell" data-v="${uid}">${t('sell', { n: val(worthOf(g)) })}</button></div>
     ${outTime()}<div class="shr"><button class="share" data-a="giftStory" data-v="${uid}">${t('toStory')}</button><button class="share" data-a="share" data-v="${uid}">${t('share')}</button></div>`,
             { text: t('upThis'), on: () => go(upEntry(uid), true), shine: true });
@@ -1873,13 +1875,13 @@ window.LOOTUP_RUN = () => {
     }
     function targetsHtml(q) {
         const e = cur(), u = calc(e), all = targetsFor(u.stake), list = all.filter(a => match(a.id, q) || a.m && a.m.toLowerCase().includes(q.trim().toLowerCase()));
-        return list.length ? list.map(a => { const lk = aimLook(a); return `<button class="opt ${a.key === u.target ? 'on' : ''}" data-a="setTarget" data-v="${a.key}">${tile(a.id, '', '', lk, true)}<b>${name(GIFTS[a.id])}</b><small class="lk">${esc(lk[0])}, ${BACKDROPS[lk[1]][0]}${lk[2] ? `, ${esc(lk[2])}` : ''}</small><small>${sum(a.v)}${u.stake && !S.hide.num ? `<span>${pcx(cents(chanceOf(u.power, a.v)))}</span>` : ''}</small></button>`; }).join('') : `<p class="none" style="grid-column:1/-1">${all.length ? t('noFind') : t('topGift')}</p>`;
+        return list.length ? list.map(a => { const lk = aimLook(a); return `<button class="opt ${a.key === u.target ? 'on' : ''}" data-a="setTarget" data-v="${a.key}">${tile(a.id, '', '', lk, true)}<b>${name(GIFTS[a.id])}</b><small class="lk">${esc(lk[0])}${anyBack(lk) ? '' : `, ${BACKDROPS[lk[1]][0]}`}</small><small>${sum(a.v)}${u.stake && !S.hide.num ? `<span>${pcx(cents(chanceOf(u.power, a.v)))}</span>` : ''}</small></button>`; }).join('') : `<p class="none" style="grid-column:1/-1">${all.length ? t('noFind') : t('topGift')}</p>`;
     }
 
     /* =====================================================================
        Players' cases
        ===================================================================== */
-    const mkGoods = q => { const e = cur(), ids = ORDER.filter(id => match(id, q)); return ids.length ? ids.map(id => { const on = (e.ids || []).includes(id); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mkPick" data-v="${id}">${tile(id, '', '', null, true)}<b>${GIFTS[id].en}</b><small>${val(GIFTS[id].v)}</small></button>`; }).join('') : `<p class="none" style="grid-column:1/-1">${t('noFind')}</p>`; };
+    const mkGoods = q => { const e = cur(), ids = ORDER.filter(id => match(id, q)); return ids.length ? ids.map(id => { const on = (e.ids || []).includes(id); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mkPick" data-v="${id}">${tile(id, '', '', [whose(id), 0], true)}<b>${GIFTS[id].en}</b><small class="lk">${esc(whose(id))}</small><small>${val(GIFTS[id].v)}</small></button>`; }).join('') : `<p class="none" style="grid-column:1/-1">${t('noFind')}</p>`; };
     function syncMake() {
         const e = cur(); e.odds = e.ids.length >= MINE[0] ? mineOdds(e.ids) : null;
         const top = e.ids.slice().sort((a, b) => GIFTS[b].v - GIFTS[a].v)[0];
@@ -1952,7 +1954,7 @@ window.LOOTUP_RUN = () => {
     const loadPic = src => new Promise((ok, no) => { const im = new Image(), id = setTimeout(no, 6000); im.crossOrigin = 'anonymous'; im.onload = () => { clearTimeout(id); ok(im); }; im.onerror = () => { clearTimeout(id); no(); }; im.src = src; });
     const svgPic = (id, color) => { const s = document.getElementById(id); return loadPic('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="${s.getAttribute('viewBox')}" color="${color}">${s.innerHTML}</svg>`)); };
     async function drawStory(o) {
-        const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1920, bd = BACKDROPS[o.lk[1]];
+        const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1920, bd = anyBack(o.lk) ? ['', '#8b909a', '#50545d'] : BACKDROPS[o.lk[1]];
         const sans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', disp = 'Dela, ' + sans;
         try { await document.fonts.load('400 80px Dela', 'LootUp Лутап 0123'); } catch (e) { }
         const text = (s, y, size, font, color, max = 940, weight = 400) => { x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = `${weight} ${size}px ${font}`; size -= 2; } while (x.measureText(s).width > max && size > 20); x.fillText(s, W / 2, y); return x.measureText(s).width; };
