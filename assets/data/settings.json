@@ -2,6 +2,7 @@
   "prices": {"starUsd": 0.013, "markup": 0.1111111111, "sellRate": 0.9},
   "topUp": {"brptPerStar": 1, "limits": {"stars": [5, 100000]}, "promoBonus": 5, "gram": {"starUsd": 0.015, "stars": 47.85}},
   "cases": {
+    "on": false,
     "topPrize": 4,
     "topChance": 0.2,
     "winShare": 40,
@@ -21,6 +22,14 @@
     "nftChance": 3,
     "brpt": [[50, 2], [40, 3], [30, 5], [25, 6], [20, 8], [15, 11], [10, 15], [5, 18], [3, 14], [1, 15]],
     "everyDays": 7
+  },
+  "rocket": {
+    "return": 0.95,
+    "curve": 16,
+    "maxX": 100,
+    "bets": [10, 1000],
+    "quickBets": [50, 100, 500],
+    "autos": [1.5, 2, 5]
   },
   "upgrade": {
     "rate": 0.95,

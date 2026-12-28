@@ -118,7 +118,7 @@
 
 **6.5.** In "Boxes" the prize is determined by a random number and a prize distribution set by the Service. Expensive prizes are less likely than cheap ones. Pictures and animation only display the server's result.
 
-**6.6.** In "Rocket" the win goes to those who cash out before the rocket flies away. The moment the flight ends is determined by the server. Connection delays and a frozen device or app are your risk: the moment the server received the request applies. Auto cash-out works only if the rocket flew beyond the multiplier you set: if the flight ended exactly on it, the stake is lost. The maximum multiplier of a round is limited.
+**6.6.** In "Rocket" the win goes to those who cash out before the rocket flies away. The moment the flight ends is determined by the server. Connection delays and a frozen device or app are your risk: the moment the server received the request applies. Auto cash-out works if the rocket reached the multiplier you set: if the flight ended before it, the stake is lost. Each launch is your own: the rocket's height grows as y = 1 + x²/16, where x is the time in seconds. The maximum multiplier of a round is limited.
 
 **6.8.** In "Comets" the opponents are controlled by the Service. Their difficulty is set by the Service; it may differ from flight to flight and depend on the stake. The flight result is verified on the server; until verification is finished the flight has the status "under review", and the win is credited only after confirmation.
 
@@ -138,7 +138,7 @@
 
 **6.16.** In games that show opponents, tables or participant lists, some participants may be demonstration participants (bots) of the Service without a special label.
 
-**6.17.** **Backdrop and symbol of an NFT.** Cases and upgrades show the collection and the model of an NFT. The backdrop is stated only if it is Black or Onyx Black. In all other cases the backdrop and the symbol are not known in advance: a player cannot find out which backdrop and symbol the NFT will come with. If a Black or Onyx Black backdrop is stated, only the symbol is not known in advance.
+**6.17.** **Backdrop and symbol of an NFT.** Upgrades show the collection and the model of an NFT. The backdrop is stated only if it is Black or Onyx Black. In all other cases the backdrop and the symbol are not known in advance: a player cannot find out which backdrop and symbol the NFT will come with. If a Black or Onyx Black backdrop is stated, only the symbol is not known in advance.
 
 ---
 

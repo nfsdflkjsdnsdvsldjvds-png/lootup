@@ -35,7 +35,7 @@ SAVE = BOT['saveAfterSeconds']['game']                    # seconds between a ch
 PRICES = BOT['saveAfterSeconds']['prices']                # the same for new prices while nobody plays
 PER_MINUTE = BOT['players']['actionsPerMinute']             # actions of one player
 RATE = SETTINGS['links']['coinPrice']      # the price of TON
-PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'unout', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram'}
+PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'unout', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram', 'rocket', 'land', 'flight'}
 PRICED = {'open', 'upgrade', 'sell', 'buy', 'out', 'make'}      # these need the prices the player has seen
 CASE = re.compile(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', re.ASCII)
 READS = ('state', '!about', '!quote')      # these change nothing
@@ -103,6 +103,7 @@ class Game:
         self.loaded, self.trouble, self.dirty, self.saver, self.loading = False, '', False, None, asyncio.Lock()
         self.looked, self.asking, self.saving = -1e9, None, asyncio.Lock()
         self.put_at = time.monotonic()                    # when the database was written last
+        self.flying = {}                                  # players whose page waits for the end of a flight
         self.locks, self.done, self.count = defaultdict(asyncio.Lock), OrderedDict(), defaultdict(deque)
         self.batch, self.owed, self.wrote = None, set(), {}      # the players an action changes; those still to be written; when each was last written
         self.turn, self.paying, self.jobs = asyncio.Lock(), asyncio.Lock(), set()      # one action at a time, one payment at a time
@@ -334,14 +335,14 @@ class Game:
         return json.loads(self.js.call('wanted'))
 
     # ------------------------------------------------------------ players
-    async def run(self, uid, act, args, day='', rid='', pay=None):
+    async def run(self, uid, act, args, day='', rid='', pay=None, now=None):
         """One action and all it gives to others, as one transaction, with the payment it belongs to. Nothing else runs meanwhile, so two actions never mix"""
         async with self.turn:
             if not self.loaded or uid not in self.players:
                 raise Wait
             self.batch = {}
             try:
-                d = self.step(uid, act, args, day, rid)
+                d = self.step(uid, act, args, day, rid, now)
             except Exception as e:
                 if self.batch:                            # it stopped in the middle
                     self.drop()
@@ -360,15 +361,15 @@ class Game:
                 self.backup()
             return d
 
-    def step(self, uid, act, args, day, rid):
+    def step(self, uid, act, args, day, rid, now=None):
         p = self.players[uid]
-        d = json.loads(self.js.call('play', json.dumps(p['s']) if p['s'] else '', act, json.dumps(args), secrets.token_hex(1024), uid, day))
+        d = json.loads(self.js.call('play', json.dumps(p['s']) if p['s'] else '', act, json.dumps(args), secrets.token_hex(1024), uid, day, int((now or time.time()) * 1000)))
         if 'error' in d:
             if d['error'] == 'broken':
                 log.error('%s: %s', act, d.get('why'))
                 raise No('server problem')
             raise No(d['error'])
-        if act not in READS or not p.get('saved') or act == 'state' and time.time() - self.wrote.get(uid, 0) > 600:      # looking around is noted every ten minutes
+        if act not in READS or d.get('moved') or not p.get('saved') or act == 'state' and time.time() - self.wrote.get(uid, 0) > 600:      # looking around is noted every ten minutes
             self.batch.setdefault(uid, (act, rid))
             p['saved'] = 1
         if rid:
@@ -422,6 +423,7 @@ class Game:
 
     async def play(self, user, body):
         """One action from the page"""
+        arrived = time.time()                             # for the rocket the moment counts when the request got here, whatever it has to wait for
         act, rid = body.get('do'), str(body.get('rid') or '')[:40]
         if act not in PLAYS or not rid:
             raise No('bad')
@@ -432,10 +434,12 @@ class Game:
         self.claim(user)
         if p.get('b'):
             raise No('blocked')
-        if self.fast(uid):
+        if act != 'flight' and self.fast(uid):
             raise No('too many')
         if body.get('b') != self.build:
             raise No('build')
+        if act == 'flight':
+            await self.flight(uid)
         async with self.locks[uid]:
             await self.ready()                            # the action before this one may have lost the database
             uid, p = self.meet(user, start)
@@ -450,19 +454,36 @@ class Game:
             if act in PRICED and body.get('v') != self.version:
                 return self.answer({'error': 'prices'}, body)
             try:
-                out = self.answer(await self.act(uid, p, act, body, day, user), body)
+                out = self.answer(await self.act(uid, p, act, body, day, user, arrived), body)
             except No as e:
-                if str(e) in ('gone', 'sending', 'stars', 'sent', 'waiting', 'later', 'changed', 'used code'):      # the page shows something old: it gets fresh data with the refusal
+                if str(e) in ('gone', 'flying', 'sending', 'stars', 'sent', 'waiting', 'later', 'changed', 'used code'):      # the page shows something old: it gets fresh data with the refusal
                     d = await self.run(uid, 'state', {})
                     return self.answer({'error': str(e), 'view': d['view'], 'hist': d['hist']}, body)
                 raise
-            if act not in ('state', 'check', 'quote', 'arrived', 'rate'):
+            if act not in ('state', 'check', 'quote', 'arrived', 'rate', 'flight'):
                 self.done[uid, rid] = out
                 while len(self.done) > 500:
                     self.done.popitem(last=False)
             return out
 
-    async def act(self, uid, p, act, body, day, user):
+    async def flight(self, uid):
+        """Waits until the player's rocket is gone or the money is taken, so that the page hears of it at once. Outside of all locks, because the player lands meanwhile"""
+        self.flying[uid] = self.flying.get(uid, 0) + 1
+        try:
+            until = time.time() + 45
+            while self.flying[uid] <= 3 and time.time() < until:
+                f = (self.players.get(uid, {}).get('s') or {}).get('rk')
+                if not f or time.time() * 1000 >= f['end']:
+                    return
+                await asyncio.sleep(max(.01, min(.15, f['end'] / 1000 - time.time())))
+        finally:
+            self.flying[uid] -= 1
+            if not self.flying[uid]:
+                del self.flying[uid]
+
+    async def act(self, uid, p, act, body, day, user, arrived=None):
+        if act == 'flight':
+            return await self.run(uid, 'state', {})
         rid = '' if act == 'state' else str(body['rid'])[:40]
         g = lambda *keys: {k: body[k] for k in keys if body.get(k) is not None}
         if act == 'open' and body.get('code'):
@@ -474,6 +495,10 @@ class Game:
             return await self.run(uid, 'open', g('id', 'n'), day, rid)
         if act == 'upgrade':
             return await self.run(uid, 'upgrade', g('uids', 'stars', 'ch', 'mul', 'lock', 'target', 'chance'), day, rid)
+        if act == 'rocket':
+            return await self.run(uid, 'rocket', g('bet', 'auto'), day, rid)
+        if act == 'land':
+            return await self.run(uid, 'land', {}, '', rid, now=arrived)
         if act == 'invoice':
             return await self.invoice(uid, p, body)
         if act in ('quote', 'gift', 'arrived', 'rate', 'gram'):      # an NFT gift or Gram for a top-up
@@ -741,7 +766,7 @@ class Game:
         if uid not in self.players:
             return t['nobody']
         p, a = self.players[uid], (await self.run(uid, '!about', {}))['res']
-        out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'free', 'marked', 'items', 'worth', 'cases', 'ups', 'wins', 'out', 'wait')})
+        out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'free', 'marked', 'items', 'worth', 'cases', 'rides', 'ups', 'wins', 'out', 'wait')})
         return (t['isblocked'] + '\n' if p.get('b') else '') + out + ('\n\n' + t['best'] + '\n' + '\n'.join(a['best']) if a['best'] else '')
 
     async def do_give(self, user, rest, t, here, mine, cmd):
@@ -816,7 +841,7 @@ class Game:
 
     async def sums(self):
         a = [(await self.run(k, '!about', {}))['res'] for k, p in list(self.players.items()) if p['s']]
-        return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'ups', 'wins', 'wait', 'out')}
+        return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'rides', 'ups', 'wins', 'wait', 'out')}
 
     async def do_deposits(self, user, rest, t, here, mine, cmd):
         return await self.deposits.command(rest, 'ru' if t is TEXT['ru'] else 'en')
@@ -834,7 +859,7 @@ class Game:
 
     async def do_stats(self, user, rest, t, here, mine, cmd):
         s = await self.sums()
-        return t['stats'].format(all=len(self.players), day=len([1 for p in self.players.values() if time.time() - p.get('t', 0) < 86400]), tops=(await self.use(self.db.received))[0], **{k: stars(s[k]) for k in ('cases', 'ups', 'wins', 'out', 'wait')})
+        return t['stats'].format(all=len(self.players), day=len([1 for p in self.players.values() if time.time() - p.get('t', 0) < 86400]), tops=(await self.use(self.db.received))[0], **{k: stars(s[k]) for k in ('cases', 'rides', 'ups', 'wins', 'out', 'wait')})
 
     async def do_money(self, user, rest, t, here, mine, cmd):
         s, b = await self.sums(), self.bank

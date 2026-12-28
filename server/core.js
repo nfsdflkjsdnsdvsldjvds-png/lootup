@@ -18,6 +18,9 @@ const D = window.LOOTUP_DATA;
     const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
     S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
     { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
+    if (typeof at(s, 'cases.on') !== 'boolean') bad('settings.json', 'cases.on must be true or false');
+    S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
+    { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
     S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
     for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
     S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
@@ -306,6 +309,27 @@ const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE
 const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
 const MAX_CHANCE = D.settings.upgrade.maxChance;
 const MIN_CHANCE = D.settings.upgrade.minChance;
+const CASES_ON = D.settings.cases.on;             // the cases are switched off: nobody sees or opens one. true brings them back
+/* The rocket. The stake goes up with it, and the player has to take the money before it is gone.
+   - Its height is a quadratic function of the time: y = 1 + x² / 16, x in seconds. y is the multiplier: 2 after 4 seconds, 10 after 12.
+   - Where it is gone is decided before the start by the same kind of number as everywhere else: 0.95 / (1 - number), down to two digits. So it gets to y or higher in 95% / y of all flights,
+     and on average 95% of the stakes come back, whatever multiplier a player waits for.
+   - The server counts the time. What counts is the moment when it gets the request. */
+const ROCKET = D.settings.rocket;
+const heightAt = ms => 1 + Math.pow(Math.max(0, ms) / 1000, 2) / ROCKET.curve;
+const timeOf = y => Math.sqrt(Math.max(0, y - 1) * ROCKET.curve) * 1000;
+const goneAt = x => { const y = Math.floor(ROCKET.return / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
+const digits = y => Math.floor(y * 100 + 1e-6) / 100;
+const goalOf = f => Math.min(f.auto || ROCKET.maxX, ROCKET.maxX);   // here the money is taken by itself
+// How a flight has ended by now, null while it goes on. out: the player takes the money at this moment
+function flightNow(f, now, out) {
+    const y = digits(heightAt(now - f.at)), goal = goalOf(f);
+    if (goal <= f.gone && y >= goal) return { won: true, y: goal };
+    if (y > f.gone) return { won: false, y: 0 };
+    return out ? { won: true, y } : null;
+}
+const flightEnd = f => f.at + (goalOf(f) <= f.gone ? timeOf(goalOf(f)) : timeOf(f.gone + .01)) + 5;
+const paysOut = (bet, y) => Math.floor(bet * y + 1e-6);
 // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
 const LOOK = 'black';
 const DAY = 864e5;
@@ -477,7 +501,7 @@ class Stop extends Error {}
 const need = (ok, code) => { if (!ok) throw new Stop(code); };
 const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const HIST = D.settings.history, OUT_MAX = D.settings.withdrawals.maxNfts, OUT_WAIT = D.settings.withdrawals.maxWaiting;       // operations kept per player, NFTs in one withdrawal, withdrawals waiting at a time
-const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', stats: { cases: 0, ups: 0, wins: 0, best: null } });
+const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', rk: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, best: null } });
 let fx = [];                                       // what an action does outside of this player's data
 const items = uids => {
   need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
@@ -487,10 +511,25 @@ const items = uids => {
 // and sold it is free BRPT again. spend() takes n from the balance and says how much of it was free
 const spend = n => { const free = Math.max(0, n - (S.balance - S.free)); S.balance -= n; S.free -= free; return free; };
 const earn = (n, free) => { S.balance += n; S.free += free; };
+// The flight of the rocket, S.rk, ends by itself: play() looks before every action whether it has. NOW: the time of the request in milliseconds, given by game.py
+let NOW = 0;
+const land = out => {
+  const f = S.rk, r = f && flightNow(f, NOW, out); if (!r) return null;
+  const n = r.won ? paysOut(f.bet, r.y) : 0; S.rk = null; earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); S.stats.rides = (S.stats.rides || 0) + 1;
+  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f }); return r;
+};
 const ACT = {
   state() {},
+  // auto: the multiplier at which the money is taken by itself, 0 is off
+  rocket({ bet, auto = 0 }) {
+    need(!S.rk, 'flying'); need(int(bet, ...ROCKET.bets), 'bad'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad'); need(S.balance >= bet, 'stars');
+    const free = spend(bet), proof = draw()[0]; S.rk = { bet, auto, free, at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
+  },
+  // The player takes the money
+  land() { need(S.rk, 'gone'); need(NOW - S.rk.at >= timeOf(1.01), 'early'); land(true); },
   // n cases at once. A player's case comes as the code of its link, game.py has already checked that it is approved
   open({ id, code, n = 1 }) {
+    need(CASES_ON, 'gone');
     let c;
     if (code) { const o = readCase(code); need(o, 'gone'); need(o.ids.every(x => !GIFTS[x].none), 'gone'); guest = o; loadMine(); c = PLAYER.get(o.id); } else c = CASES.find(x => x.id === id);
     need(c && !c.off, 'gone'); need(int(n, 1, 10) && (c.price || n === 1), 'bad');
@@ -548,6 +587,7 @@ const ACT = {
   // The player takes a request back until an admin starts sending. Whoever comes first counts
   unout({ id }) { need(int(id, 1, 1e9), 'bad'); need(!S.outs.some(o => o.id === id && o.st === 'wait' && o.on), 'sending'); return SELF.settle({ id, ok: false }); },
   make({ name: nm, box, ids }) {
+    need(CASES_ON, 'gone');
     need(level() >= CASE_LEVEL, 'level'); need(S.mine.length < MINE_MAX, 'full'); need(Object.hasOwn(TINT, box), 'bad');
     need(Array.isArray(ids) && ids.length >= MINE[0] && ids.length <= MINE[1] && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && Object.hasOwn(GIFTS, id) && !GIFTS[id].none) && mineOdds(ids), 'bad');
     const o = { id: 'my' + S.uid++, name: clean(nm), box, ids, by: S.me, opens: 0, got: 0, t: Date.now() }; S.mine.unshift(o); return { id: o.id };
@@ -606,23 +646,24 @@ const SELF = {
   // For the admins
   about() {
     return { balance: S.balance, free: S.free, marked: S.gifts.filter(g => g.f).length, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
-      cases: S.stats.cases, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
+      cases: S.stats.cases, rides: S.stats.rides || 0, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
   }
 };
 let pool = '', KEYS = {};
 crypto.getRandomValues = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); if (pool.length < b.length * 2) throw new Error('no randomness left'); for (let i = 0; i < b.length; i++) b[i] = parseInt(pool.substr(i * 2, 2), 16); pool = pool.slice(b.length * 2); return a; };
 // One action. Everything happens on a copy: after an error the player's data stay as they were
-globalThis.play = (state, act, args, random, me, day) => {
-  pool = random; fx = []; guest = null; DAYKEY = day || '';
+globalThis.play = (state, act, args, random, me, day, now) => {
+  pool = random; fx = []; guest = null; DAYKEY = day || ''; NOW = now || Date.now();
   try {
     S = Object.assign(NEW(), state ? JSON.parse(state) : {}); S.me = me; if (!S.fair) S.fair = freshSeed();
     const first = S.hist[0], a = JSON.parse(args), list = act[0] === '!' ? SELF : ACT, name = act.replace('!', '');
     if (!Object.hasOwn(list, name)) throw new Stop('bad');
+    const moved = name !== 'land' && !!land(false);
     const res = list[name](a) || {}, i = first ? S.hist.indexOf(first) : S.hist.length, fresh = S.hist.slice(0, i < 0 ? S.hist.length : i);
     S.hist.length = Math.min(S.hist.length, HIST);
     if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
-    const { hist, shared, fair, outs, ...open } = S;
-    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, hist: name === 'state' ? hist : undefined, view: { ...open, outs, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+    const { hist, shared, fair, outs, rk, ...open } = S;      // where the rocket will be gone never leaves the server before the end
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: name === 'state' || name === 'land' ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };
@@ -630,16 +671,16 @@ globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(jso
 globalThis.wanted = () => {
   const out = {}, add = (id, m) => { const o = out[id] = out[id] || { m: [], b: [], s: [] }; if (m && !o[traitOf(m)].includes(bare(m))) o[traitOf(m)].push(bare(m)); };
   for (const id in GIFTS) add(id);
-  for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
-  for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
+  if (CASES_ON) for (const c of CASES) { for (const x of c.mono || []) add(c.face, x[0]); if (c.top) add(c.face, c.top[0]); }
+  if (CASES_ON) for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(x[0], x[1]);
   for (const x of RARE) add(x[0], x[1]);
   return JSON.stringify(out);
 };
 // The looks whose market price is more than three times the number in the data files: { collection: [look] }. looks.py asks for a second offer
 globalThis.doubts = ks => {
   const now = JSON.parse(ks), out = {}, add = (id, m, k) => { if (m && (((now[id] || {})[traitOf(m)] || {})[bare(m)] || 0) > k * 3 && !(out[id] = out[id] || []).includes(m)) out[id].push(m); };
-  for (const c of CASES) { for (const x of c.mono || []) add(c.face, ...x); if (c.top) add(c.face, ...c.top); }
-  for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(...x);
+  if (CASES_ON) for (const c of CASES) { for (const x of c.mono || []) add(c.face, ...x); if (c.top) add(c.face, ...c.top); }
+  if (CASES_ON) for (const id in THEMES) for (const x of THEMES[id].list) if (x[0]) add(...x);
   for (const x of RARE) add(...x);
   return JSON.stringify(out);
 };

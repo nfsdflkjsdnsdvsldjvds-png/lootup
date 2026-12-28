@@ -31,6 +31,12 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `topUp.limits` | smallest and largest top-up, in Stars |
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
 | `topUp.gram` | Gram (formerly TON) at the top-up. The bot reads the rate on Fragment. `starUsd`: the price of a Star in dollars there, for when Fragment does not answer. `stars`: Stars for 1 Gram in the browser demo |
+| `cases.on` | `false`: there are no cases, neither on the page nor on the server. Everything about them stays in the files, `true` brings them back |
+| `rocket.return` | what the rocket gives back on average, 0.95 = 95%. The page and the documents name this number too |
+| `rocket.curve` | the height is y = 1 + x² / this number, x in seconds. Smaller is faster |
+| `rocket.maxX` | at this multiplier the money is taken by itself |
+| `rocket.bets` | smallest and largest stake in BRPT. The largest win is the largest stake times `maxX` |
+| `rocket.quickBets`, `autos` | the six buttons: three stakes and three multipliers for taking the money by itself |
 | `cases.topPrize` | the best prize is worth this many case prices |
 | `cases.topChance` | its chance in percent |
 | `cases.winShare` | percent of openings with a prize worth more than the case. A case may go down to 90% of it (36 of 40) when its prizes are very dear |

@@ -9,6 +9,8 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'server'))
 os.environ.pop('DATABASE_URL', None)
+import constants            # noqa: E402
+constants.SHARED['settings'] = constants.SHARED['settings'].replace('"on": false', '"on": true', 1)      # the cases are switched off in the game, here they are checked all the same
 from db import Db            # noqa: E402
 from game import Game, No    # noqa: E402
 

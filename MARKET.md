@@ -87,6 +87,14 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 - `npm run build` checks that all files fit together, `npm start` runs the server here with the address from `.env.local`.
 - The backup is `lootup-game.bin`, an encrypted file in the admins' Telegram group, saved a few seconds after a change. It is read only when the database has no players. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read.
 
+## The rocket
+
+Every player launches a rocket of their own. Its height is y = 1 + x²/16, x in seconds, and y is the multiplier of the stake. Where it is gone is decided before the start: 0.95 / (1 − number), with the same provably fair number as everywhere else. So on average 95% comes back, whatever a player waits for.
+
+- The page never hears where the rocket will be gone before the end. The server counts the time, and the moment counts when a request reaches it.
+- A flight is in the database from its start. It ends by itself at the multiplier the player has set, also when the page is closed or the server restarts.
+- Stakes, limits and the speed are in `rocket` in `assets/data/settings.json`. Test: `python tools/test_rocket.py`.
+
 ## Deposits in TON and NFTs
 
 In the Mini App the top-up page has two tabs, Stars and NFT gift. The second one shows the price of a pasted link, notes the deposit and opens the chat with the account in `giftLink` (`config.js`). Gifts sent without this step are credited by hand.

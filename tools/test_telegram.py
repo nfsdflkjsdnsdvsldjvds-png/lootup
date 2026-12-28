@@ -10,6 +10,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'server'))
 for k in ('DATABASE_URL', 'GETGEMS_KEY'):
     os.environ.pop(k, None)
+import constants            # noqa: E402
+constants.SHARED['settings'] = constants.SHARED['settings'].replace('"on": false', '"on": true', 1)      # the cases are switched off in the game, here they are checked all the same
 import server as S
 from telethon.tl import types as t
 from db import Db

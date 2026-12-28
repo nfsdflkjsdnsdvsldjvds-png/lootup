@@ -1,0 +1,126 @@
+"""Checks the rocket with the real rules and a database in memory:
+
+    python tools/test_rocket.py
+
+Nothing is sent anywhere."""
+import asyncio, json, os, sys, time
+from types import SimpleNamespace
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'server'))
+os.environ.pop('DATABASE_URL', None)
+from db import Db            # noqa: E402
+from game import Game, No    # noqa: E402
+
+
+async def main():
+    game = Game(SimpleNamespace(), 'x' * 16, lambda code: '', db=Db(':memory:'))
+    game.support, game.store = SimpleNamespace(on=True, group=0, token='', lang='en'), SimpleNamespace(save=None)
+    async def nothing(): return None
+    game.prices, game.claim = nothing, lambda user: None
+    await game.ready()
+    js = lambda code: json.loads(game.js.eval('JSON.stringify(' + code + ')'))
+    of = lambda i: game.players[str(i)]['s']
+    async def refused(work, why):
+        try:
+            await work
+        except No as e:
+            assert str(e) == why, (str(e), why)
+            return
+        raise AssertionError('not refused: ' + why)
+
+    # the height is a quadratic function of the time
+    assert [round(js(f'heightAt({s * 1000})'), 4) for s in (0, 4, 8, 12, 16)] == [1, 2, 5, 10, 17] and abs(js('timeOf(10)') - 12000) < 1e-6
+    # whatever a player waits for, 95% comes back on average, and every flight is decided by the number alone
+    got = js('''(() => { const N = 400000, goals = [1.01, 1.1, 1.5, 2, 5, 10, 100], sum = goals.map(() => 0); let one = 0;
+        for (let i = 0; i < N; i++) { const g = goneAt((i + .5) / N); if (g === 1) one++; goals.forEach((y, k) => { if (g >= y) sum[k] += y; }); } return { back: sum.map(x => x / N), one: one / N }; })()''')
+    assert all(abs(x - .95) < .003 for x in got['back']) and .055 < got['one'] < .064, got
+    print('the rocket gives back', [round(x, 4) for x in got['back']], 'gone at once', round(got['one'], 4))
+    # the end: before, at and after the last height, with and without a goal
+    f = lambda y, out, gone=2.5, auto=0: js(f'flightNow({{ at: 0, gone: {gone}, auto: {auto} }}, timeOf({y}) + .5, {str(out).lower()})')
+    assert f(2, False) is None and f(2, True) == {'won': True, 'y': 2} and f(2.5, True) == {'won': True, 'y': 2.5} and f(2.52, True) == {'won': False, 'y': 0}
+    assert f(9, True, auto=2) == {'won': True, 'y': 2} and f(9, True, auto=3) == {'won': False, 'y': 0} and f(1.9, True, auto=2) == {'won': True, 'y': 1.9}
+    assert f(500, False, gone=5000) == {'won': True, 'y': 100}, 'at the largest multiplier the money is taken by itself'
+
+    async def act(i, do, **more):
+        rid = f'{time.time_ns()}'
+        return await game.play({'id': i, 'first_name': f'P{i}'}, {'do': do, 'rid': rid, 'b': game.build, 'v': game.version, 'init': '', **more})
+    async def rig(i, gone, back):
+        """The rocket of this player is gone at this height, and it has started that many seconds ago"""
+        s = of(i)['rk']
+        s['gone'], s['at'] = gone, s['at'] - int(back * 1000)
+        s['end'] = js('flightEnd(' + json.dumps(s) + ')')
+
+    await act(1, 'state')
+    await game.run('1', '!paid', {'n': 1000})
+    before = (await act(1, 'state'))['view']['fair']['hash']
+    for bad in ({'bet': 5}, {'bet': 1001}, {'bet': 10.5}, {'bet': '100'}, {'bet': 100, 'auto': 1}, {'bet': 100, 'auto': 1.505}, {'bet': 100, 'auto': 101}):
+        await refused(act(1, 'rocket', **bad), 'bad')
+    d = await act(1, 'rocket', bet=100)
+    text = json.dumps(d)
+    assert d['view']['balance'] == 900 and set(d['view']['rk']) == {'bet', 'auto', 'at'} and 'gone' not in text and 'end' not in d['view']['rk'], 'the page must not know the end'
+    assert of(1)['rk']['f']['h'] == before and of(1)['rk']['f']['s'] not in text, 'the hash was shown before the flight, the seed comes after it'
+    assert (await act(1, 'rocket', bet=100))['error'] == 'flying' and of(1)['balance'] == 900
+    await rig(1, 5, 0)
+    await refused(act(1, 'land'), 'early')
+
+    # taking the money after 4 seconds: twice the stake, and the seed is open now
+    await rig(1, 5, 4.01)
+    d = await act(1, 'land')
+    h = d['hist'][0]
+    assert h['k'] == 'rk' and h['won'] and 2 <= h['y'] <= 2.1 and h['gone'] == 5 and d['view']['rk'] is None and d['view']['balance'] == 900 + int(100 * h['y'] + 1e-6) and h['n'] == int(100 * h['y'] + 1e-6) - 100, h
+    assert h['f']['h'] == before and js(f"goneAt({h['f']['x']})") >= 1 and (await act(1, 'land'))['error'] == 'gone'
+    # too late
+    have = of(1)['balance']
+    await act(1, 'rocket', bet=100); await rig(1, 1.5, 4)
+    d = await act(1, 'land')
+    assert not d['hist'][0]['won'] and d['view']['balance'] == have - 100 and d['hist'][0]['n'] == -100
+    # by itself, also when nobody looks: the next action finds it, and it counts once
+    have = of(1)['balance']
+    await act(1, 'rocket', bet=100, auto=2); await rig(1, 3, 30)
+    d = await act(1, 'state')
+    assert d['hist'][0]['won'] and d['hist'][0]['y'] == 2 and d['view']['balance'] == have + 100 == (await act(1, 'state'))['view']['balance']
+    # the page waits for the end without standing in the way
+    have = of(1)['balance']
+    await act(1, 'rocket', bet=100); await rig(1, 1.2, 1.5)
+    t = time.time()
+    d = await act(1, 'flight')
+    assert .1 < time.time() - t < 1.5 and not d['hist'][0]['won'] and d['view']['balance'] == have - 100
+    await act(1, 'rocket', bet=100); await rig(1, 50, 2)
+    wait = asyncio.create_task(act(1, 'flight'))
+    await asyncio.sleep(.2)
+    assert (await act(1, 'land'))['hist'][0]['won']
+    assert (await asyncio.wait_for(wait, 1))['hist'][0]['won'] and not game.flying
+
+    # free BRPT stay free, paid ones are spent first
+    await act(2, 'state')
+    await game.run('2', '!give', {'n': 100}); await game.run('2', '!paid', {'n': 100})
+    await act(2, 'rocket', bet=150); assert (of(2)['balance'], of(2)['free'], of(2)['rk']['free']) == (50, 50, 50)
+    await rig(2, 90, 4.001); await act(2, 'land')
+    won = of(2)['hist'][0]['n'] + 150
+    assert of(2)['balance'] == 50 + won and of(2)['free'] == 50 + -(-won * 50 // 150), of(2)
+    await act(2, 'state')
+    assert of(2)['stats']['rides'] == 1
+
+    # a restart in the middle of a flight
+    await act(1, 'rocket', bet=100); kept = dict(of(1)['rk'])
+    game.drop(); await game.ready()
+    assert of(1)['rk'] == kept, 'the flight is in the database'
+    # the ledger agrees with the balance
+    await rig(1, 1, 5); await act(1, 'state')
+    for i in (1, 2):
+        assert game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(i)).fetchone()[0] == of(i)['balance']
+    # the cases are switched off
+    assert (await act(1, 'open', id='x_pocket', n=1))['error'] == 'gone'
+    print('All rocket checks passed')
+    sys.stdout.flush()
+    os._exit(0)
+
+
+try:
+    asyncio.run(asyncio.wait_for(main(), 60))
+except BaseException:
+    import traceback
+    traceback.print_exc()
+    sys.stderr.flush()
+    os._exit(1)

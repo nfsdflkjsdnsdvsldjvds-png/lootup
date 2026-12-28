@@ -1,35 +1,20 @@
 {
   "hello": {
-    "picture": "open.jpg",
+    "picture": "upgrade.jpg",
     "en": {
-      "headline": "Open it. Upgrade it. Show it off.",
-      "frame": "125 NFT collections. Every prize and its chance is shown before you open a case.",
+      "headline": "Launch it. Upgrade it. Take it.",
+      "frame": "The rocket climbs along a parabola: take your BRPT before it is gone. Or upgrade one of 125 NFT collections.",
       "last": "The Play button at the bottom left always opens the game. Questions? Just write here, support answers in this chat.",
       "button": "Play"
     },
     "ru": {
-      "headline": "Открыл. Улучшил. Похвастался.",
-      "frame": "125 коллекций NFT. Все призы и шансы видны до открытия кейса.",
+      "headline": "Запустил. Улучшил. Забрал.",
+      "frame": "Ракетка летит по параболе: успейте забрать BRPT, пока она не улетела. Или улучшайте NFT из 125 коллекций.",
       "last": "Кнопка «Играть» слева внизу всегда открывает игру. Есть вопрос? Напишите сюда, поддержка ответит в этом чате.",
       "button": "Играть"
     }
   },
   "posts": [
-    {
-      "picture": "open.jpg",
-      "en": {
-        "headline": "What’s in the trunk?",
-        "frame": "A rare NFT, a simple one or a handful of BRPT. All prizes and chances are written on the case.",
-        "last": "One tap, and you know.",
-        "button": "Open a case"
-      },
-      "ru": {
-        "headline": "Что в сундуке?",
-        "frame": "Редкий NFT, NFT попроще или горсть BRPT. Все призы и шансы написаны на кейсе.",
-        "last": "Один тап, и узнаете.",
-        "button": "Открыть кейс"
-      }
-    },
     {
       "picture": "upgrade.jpg",
       "en": {
@@ -44,56 +29,14 @@
         "last": "Ставьте только то, с чем готовы расстаться.",
         "button": "Сделать апгрейд"
       }
-    },
-    {
-      "picture": "free.jpg",
-      "en": {
-        "headline": "Free. Every week.",
-        "frame": "Buy 300 BRPT or add any NFT once, and the Bare Minimum case opens for free every 7 days.",
-        "last": "The alarm is already set.",
-        "button": "Get the free case"
-      },
-      "ru": {
-        "headline": "Бесплатно. Каждую неделю.",
-        "frame": "Купите один раз 300 BRPT или добавьте любой NFT, и кейс «Чем богаты» открывается бесплатно раз в 7 дней.",
-        "last": "Будильник уже завели.",
-        "button": "К бесплатному кейсу"
-      }
-    },
-    {
-      "picture": "own.jpg",
-      "en": {
-        "headline": "Your case, your rules",
-        "frame": "Pick the NFTs, name the case and share the link. You get 1% of every opening by other players.",
-        "last": "Available from level 3. An admin checks every case first.",
-        "button": "Build a case"
-      },
-      "ru": {
-        "headline": "Ваш кейс, ваши правила",
-        "frame": "Выберите NFT, придумайте название и поделитесь ссылкой. Вы получаете 1% с каждого открытия другими игроками.",
-        "last": "Доступно с 3 уровня. Каждый кейс сначала проверяет админ.",
-        "button": "Собрать кейс"
-      }
-    },
-    {
-      "picture": "top.jpg",
-      "en": {
-        "headline": "The crown is still free",
-        "frame": "Every LootUp case has a top drop worth at least 4 times its price. Its chance is written right under it.",
-        "last": "Somebody has to wear it.",
-        "button": "Look at the cases"
-      },
-      "ru": {
-        "headline": "Корона пока ничья",
-        "frame": "В каждом кейсе LootUp есть топ-дроп минимум в 4 раза дороже кейса. Его шанс написан прямо под ним.",
-        "last": "Кому-то же она достанется.",
-        "button": "К кейсам"
-      }
     }
   ],
   "foot": {
     "en": "18+. For entertainment, not for earning",
     "ru": "18+. Для развлечения, не для заработка"
   },
-  "stop": {"en": "No more posts: /stop", "ru": "Не присылать такое: /stop"}
+  "stop": {
+    "en": "No more posts: /stop",
+    "ru": "Не присылать такое: /stop"
+  }
 }

@@ -19,6 +19,9 @@ window.LOOTUP_RUN = () => {
         const plus = x => typeof x === 'number' && x > 0 && isFinite(x);
         S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
         { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
+        if (typeof at(s, 'cases.on') !== 'boolean') bad('settings.json', 'cases.on must be true or false');
+        S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
+        { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
         S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
         for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
         S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
@@ -313,6 +316,27 @@ window.LOOTUP_RUN = () => {
     const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
     const MAX_CHANCE = D.settings.upgrade.maxChance;
     const MIN_CHANCE = D.settings.upgrade.minChance;
+    const CASES_ON = D.settings.cases.on;             // the cases are switched off: nobody sees or opens one. true brings them back
+    /* The rocket. The stake goes up with it, and the player has to take the money before it is gone.
+       - Its height is a quadratic function of the time: y = 1 + x² / 16, x in seconds. y is the multiplier: 2 after 4 seconds, 10 after 12.
+       - Where it is gone is decided before the start by the same kind of number as everywhere else: 0.95 / (1 - number), down to two digits. So it gets to y or higher in 95% / y of all flights,
+         and on average 95% of the stakes come back, whatever multiplier a player waits for.
+       - The server counts the time. What counts is the moment when it gets the request. */
+    const ROCKET = D.settings.rocket;
+    const heightAt = ms => 1 + Math.pow(Math.max(0, ms) / 1000, 2) / ROCKET.curve;
+    const timeOf = y => Math.sqrt(Math.max(0, y - 1) * ROCKET.curve) * 1000;
+    const goneAt = x => { const y = Math.floor(ROCKET.return / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
+    const digits = y => Math.floor(y * 100 + 1e-6) / 100;
+    const goalOf = f => Math.min(f.auto || ROCKET.maxX, ROCKET.maxX);   // here the money is taken by itself
+    // How a flight has ended by now, null while it goes on. out: the player takes the money at this moment
+    function flightNow(f, now, out) {
+        const y = digits(heightAt(now - f.at)), goal = goalOf(f);
+        if (goal <= f.gone && y >= goal) return { won: true, y: goal };
+        if (y > f.gone) return { won: false, y: 0 };
+        return out ? { won: true, y } : null;
+    }
+    const flightEnd = f => f.at + (goalOf(f) <= f.gone ? timeOf(goalOf(f)) : timeOf(f.gone + .01)) + 5;
+    const paysOut = (bet, y) => Math.floor(bet * y + 1e-6);
     // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
     const LOOK = 'black';
     const DAY = 864e5;
@@ -339,7 +363,7 @@ window.LOOTUP_RUN = () => {
     const OWNER = String(CFG.owner || '');
     const SUPPORT = SUPPORT_LINK && '@' + SUPPORT_LINK.split('?')[0].split('/').pop();
     const QUICK = D.settings.upgrade.quickButtons;   // standard quick buttons: three percentages, three multipliers
-    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
+    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, rk: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, best: null } });
 
     /* =====================================================================
        2. Copy
@@ -435,7 +459,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'dc86b90890';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '875fc09ae6';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -665,7 +689,7 @@ window.LOOTUP_RUN = () => {
     let priceV = '', alive = 0;
     const RULES = sha256(BUILD + D.raw).slice(0, 10);   // the program and the data files together: page and server must have the same ones
     class Refusal extends Error { }
-    const ownKeys = ['balance', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by'];
+    const ownKeys = ['balance', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by', 'rk'];
     async function server(act, args = {}, long = 45000) {
         const body = Object.assign(args, { init: tg.initData, do: act, rid: randHex(8), v: priceV, b: RULES, day: today() }), end = Date.now() + long;
         let d; for (; ;) { d = await ask(GIFT_API + '/play', Math.min(60000, long), body); if (!d.again || Date.now() > end) break; await wait(2000); }   // the same rid: the server never does one action twice
@@ -789,7 +813,7 @@ window.LOOTUP_RUN = () => {
         const on = stack.length === 1 && TABS.includes(cur().s);
         $('#tabs').hidden = !on;
         $('#app').classList.toggle('tabbed', on);
-        if (on) $('#tabs').innerHTML = [['home', 'i-case', 'cases'], ['upgrade', 'i-up', 'upgrade'], ['profile', 'i-me', 'profile'], ['topup', 'i-add', 'topupTab']].map(([v, i, l]) => `<button class="${cur().s === v ? 'on' : ''}" ${cur().s === v ? 'aria-current="page"' : ''} data-a="tab" data-v="${v}">${ico(i)}${t(l)}</button>`).join('');
+        if (on) $('#tabs').innerHTML = [CASES_ON ? ['home', 'i-case', 'cases'] : ['home', 'i-rocket', 'rocket'], ['upgrade', 'i-up', 'upgrade'], ['profile', 'i-me', 'profile'], ['topup', 'i-add', 'topupTab']].map(([v, i, l]) => `<button class="${cur().s === v ? 'on' : ''}" ${cur().s === v ? 'aria-current="page"' : ''} data-a="tab" data-v="${v}">${ico(i)}${t(l)}</button>`).join('');
     }
     function go(entry, reset) {
         const top = cur(); top.scroll = $('#screen').scrollTop;
@@ -901,6 +925,7 @@ window.LOOTUP_RUN = () => {
         minor: () => `<div class="full">${logo()}<h1>${t('minT')}</h1><p>${t('minB')}</p></div>`,
 
         home: () => {
+            if (!CASES_ON) return rocketView();
             const daily = CASES[0], wait24 = left();
             return `
     <div class="pg"><h1>${t('cases')}</h1></div>
@@ -970,8 +995,8 @@ window.LOOTUP_RUN = () => {
     </div>
     <div class="pm">
       ${row('page', 'friends', 'i-two', t('friends'), S.friends.length ? nf(S.friends.length) : `+${FRIEND_RATE * 100}%`)}
-      ${row('page', 'mine', 'i-case', t('mine'), level() < CASE_LEVEL ? t('levelN', { n: CASE_LEVEL }) : S.mine.length ? nf(S.mine.length) : '')}
-      ${row('page', 'drops', 'i-cup', t('drops'))}
+      ${!CASES_ON ? '' : row('page', 'mine', 'i-case', t('mine'), level() < CASE_LEVEL ? t('levelN', { n: CASE_LEVEL }) : S.mine.length ? nf(S.mine.length) : '')}
+      ${!CASES_ON ? '' : row('page', 'drops', 'i-cup', t('drops'))}
     </div>
     <div class="pm">
       ${row('langs', '', 'i-globe', t('lang'), S.lang === 'ru' ? 'Русский' : 'English')}
@@ -980,7 +1005,7 @@ window.LOOTUP_RUN = () => {
     </div>
     <div class="facts">
       <div class="wide"><small>${t('worthAll')}</small><b>${own(val(all))}</b>${S.hide.bal ? '' : ` <small style="display:inline">${usd(all * STAR_USD / MARKET.usd)}</small>`}</div>
-      <div><small>${t('stCases')}</small><b>${nf(st.cases)}</b></div><div><small>${t('stUps')}</small><b>${t('ofN', { a: nf(st.wins), b: nf(st.ups) })}</b></div>
+      <div><small>${t(CASES_ON ? 'stCases' : 'stRides')}</small><b>${nf((CASES_ON ? st.cases : st.rides) || 0)}</b></div><div><small>${t('stUps')}</small><b>${t('ofN', { a: nf(st.wins), b: nf(st.ups) })}</b></div>
       <div class="wide"><small>${t('stBest')}</small><b>${st.best && GIFTS[st.best] ? GIFTS[st.best].en : t('notYet')}</b></div></div>
     <nav class="foot">${[['agree', 'agree'], ['privacy', 'privacy'], ['docs', 'docs'], ['fair', 'fair']].map(([d, k]) => `<button data-a="doc" data-v="${d}">${t(k)}</button>`).join('')}<button data-a="page" data-v="support">${t('support')}</button></nav>
     <p class="age"><b>18+</b>${t('ageF')}</p>
@@ -1016,7 +1041,7 @@ window.LOOTUP_RUN = () => {
         level: () => `
     <div class="pg"><h1>${t('level')}</h1><p>${t('lvB')}</p></div>
     <div class="lv big">${badge()}<div><b>${t('levelN', { n: level() })}</b>${levelBar()}</div></div>
-    <div class="pm">${LEVELS.map(([n, v]) => `<div class="pm-i lvr ${S.dep >= v ? '' : 'dim'}">${badge(n)}<b>${v ? val(v) : t('lvStart')}</b>${n === CASE_LEVEL ? `<span>${t('lvCase')}</span>` : ''}</div>`).join('')}</div>`,
+    <div class="pm">${LEVELS.map(([n, v]) => `<div class="pm-i lvr ${S.dep >= v ? '' : 'dim'}">${badge(n)}<b>${v ? val(v) : t('lvStart')}</b>${CASES_ON && n === CASE_LEVEL ? `<span>${t('lvCase')}</span>` : ''}</div>`).join('')}</div>`,
 
         friends: () => {
             const got = S.friends.reduce((n, f) => n + f.got, 0);
@@ -1104,25 +1129,26 @@ window.LOOTUP_RUN = () => {
     // What an NFT in the player's items is worth: exactly what selling it pays
     const worthOf = priceOf;   // the shown price and the selling price are the same
     const allSum = () => S.gifts.reduce((n, g) => n + worthOf(g), 0);
-    const noItems = () => `<div class="empty" style="margin-top:14px">${logo()}<div><b>${t('emptyT')}</b><p>${t('emptyB')}</p></div></div><button class="pill" style="width:100%;margin-top:12px" data-a="tab" data-v="home">${t('openCase')}</button>`;
+    const noItems = () => `<div class="empty" style="margin-top:14px">${logo()}<div><b>${t('emptyT')}</b><p>${t('emptyB')}</p></div></div><button class="pill" style="width:100%;margin-top:12px" data-a="page" data-v="shop">${t('toShop')}</button>`;
     function proofSheet(h) {
-        const i = S.hist.indexOf(h), p = h.f, c = h.k === 'case' && caseBy(h.c), title = c ? esc(name(c)) : t(h.k === 'case' ? 'cases' : h.won ? 'winT' : 'loseT');
+        const i = S.hist.indexOf(h), p = h.f, c = h.k === 'case' && caseBy(h.c), title = c ? esc(name(c)) : t(h.k === 'case' ? 'cases' : h.k === 'rk' ? 'rocket' : h.won ? 'winT' : 'loseT');
         if (!p) return openSheet(`<h2>${title}</h2><p>${t(p === 0 ? 'forced' : 'oldGame')}</p>`, null);
         const ok = sha256(p.s) === p.h && fairNum(p) === p.x, row = (k, v, mono) => `<div class="${mono ? 'mono' : ''}"><small>${k}</small><b>${v}</b></div>`;
         openSheet(`<h2>${title}</h2><p class="okp ${ok ? '' : 'no'}">${t(ok ? 'proofOk' : 'proofNo')}</p>
-    <div class="proof">${row(t('pNum'), (p.x * 100).toFixed(4))}${h.ch ? row(t('pChance'), pcx(h.ch)) : row(t('pPrize'), GIFTS[h.id] ? GIFTS[h.id].en : val(h.v))}${row(t('pHash'), p.h, 1)}${row(t('pSeed'), p.s, 1)}${row(t('pClient'), esc(p.c), 1)}${row(t('pGame'), p.n)}</div>
+    <div class="proof">${row(t('pNum'), (p.x * 100).toFixed(4))}${h.k === 'rk' ? row(t('rkGone'), times2(h.gone)) + row(t('rkRule'), `${ROCKET.return} / (1 − ${p.x.toFixed(6)})`) : h.ch ? row(t('pChance'), pcx(h.ch)) : row(t('pPrize'), GIFTS[h.id] ? GIFTS[h.id].en : val(h.v))}${row(t('pHash'), p.h, 1)}${row(t('pSeed'), p.s, 1)}${row(t('pClient'), esc(p.c), 1)}${row(t('pGame'), p.n)}</div>
     <p class="kept">${t('pHow')}</p>`, { text: t('pCopy'), on: () => DO.copyProof(i) });
     }
     function histRow(h, i) {
         const nft = id => id && GIFTS[id] ? GIFTS[id].en : '', c = h.k === 'case' && caseBy(h.c), id = GIFTS[h.id] ? h.id : null;
         const [title, sub] = h.k === 'case' ? [c ? esc(name(c)) : t('cases'), id ? (h.lk ? `${nft(id)}, ${esc(h.lk[0])}` : nft(id)) : `${t('onlyS')}: ${S.hide.bal ? DOTS : nf(h.v)}`]
+            : h.k === 'rk' ? [t('rocket'), h.won ? t('rkTook', { y: times2(h.y) }) : t('rkLost', { y: times2(h.gone) })]
             : h.k === 'up' ? [t(h.won ? 'winT' : 'loseT'), h.won ? nft(h.to) : h.q > 1 ? t('lostQ', { n: h.q }) : h.from ? t('lostN', { n: nft(h.from) }) : t('onlyS')]
                 : h.k === 'sell' ? [t('hSell'), nft(id)] : h.k === 'all' ? [t('hSell'), t('hAll', { n: nf(h.q) })]
                     : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'Gram' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
                         : h.k === 'gift' ? [t('hGift'), t('support')] : [t('hOut') + (h.n0 ? ` ${t('num', { n: h.n0 })}` : ''), nft(id) + (pending24(h) ? `, ${t('outWait')}` : h.st ? `, ${t(h.st === 'ok' ? 'outYes' : 'outNo')}` : '')];
         const at = new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(h.t);
-        const game = h.k === 'case' || h.k === 'up', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
-        return `<${tag} class="hs-i ${h.k === 'up' && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}</small></div>
+        const game = h.k === 'case' || h.k === 'up' || h.k === 'rk', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
+        return `<${tag} class="hs-i ${(h.k === 'up' || h.k === 'rk') && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}</small></div>
     <span class="hs-n">${h.n ? own(`<b class="v">${h.n > 0 ? '+' : '−'}${nf(Math.abs(h.n))} ${STAR}</b>`) : ''}<small>${at}</small></span></${game ? 'button' : 'div'}>`;
     }
     // The model on sale changes after every purchase, so the buyer sees exactly what they get
@@ -1175,12 +1201,12 @@ window.LOOTUP_RUN = () => {
         if (!SUPPORT_LINK) return toast(t('supDemo'));
         if (inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(SUPPORT_LINK)) tg.openTelegramLink(SUPPORT_LINK); else window.open(SUPPORT_LINK, '_blank', 'noopener');
     }
-    const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { } };
+    const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { if (!CASES_ON) rocketReady(); } };
 
     const MAIN = {
         boot: () => null,
         dead: () => deadWhy === 'blocked' ? { text: t('supBtn'), on: openSupport } : deadWhy === 'open it in Telegram' ? { text: t('close'), on: () => tg.close() } : { text: t('retry'), on: deadWhy === 'build' ? () => location.replace(location.pathname + '?r=' + Date.now() + location.hash) : boot },
-        home: () => null,
+        home: () => CASES_ON ? null : rocketMain(),
         profile: () => null,
         topup: () => topMain(),
         case: e => {
@@ -1975,7 +2001,7 @@ window.LOOTUP_RUN = () => {
         openSheet(`<h2>${t('pickT')}</h2><p>${t(list.length ? 'pickMany' : 'pickEmpty', { n: MAX_STAKE })}</p>
     <div class="grid3">${list.map(g => { const on = picked.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="pickOne" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${sum(priceOf(g))}</small></button>`; }).join('')}</div>
     ${S.balance ? `<button class="pill q" style="width:100%;margin-top:18px" data-a="pickStars">${t('onlyStars')}</button>` : ''}`,
-            list.length ? pickMain() : { text: t('openCase'), on: () => go({ s: 'home' }, true) });
+            list.length ? pickMain() : { text: t('toShop'), on: () => go({ s: 'shop' }) });
     }
     function targetSheet() {
         openSheet(`<h2>${t('targetT')}</h2><input class="find" id="pickFind" type="search" placeholder="${t('find')}" aria-label="${t('find')}" autocomplete="off"><div class="grid3" id="targets">${targetsHtml('')}</div>`, null);
@@ -1984,6 +2010,147 @@ window.LOOTUP_RUN = () => {
     function targetsHtml(q) {
         const e = cur(), u = calc(e), all = targetsFor(u.stake), list = all.filter(a => match(a.id, q) || a.m && a.m.toLowerCase().includes(q.trim().toLowerCase()));
         return list.length ? list.map(a => { const lk = aimLook(a); return `<button class="opt ${a.key === u.target ? 'on' : ''}" data-a="setTarget" data-v="${a.key}">${tile(a.id, '', '', lk, true)}<b>${name(GIFTS[a.id])}</b><small class="lk">${esc(lk[0])}${anyBack(lk) ? '' : `, ${BACKDROPS[lk[1]][0]}`}</small><small>${sum(a.v)}${u.stake && !S.hide.num ? `<span>${pcx(cents(chanceOf(u.power, a.v)))}</span>` : ''}</small></button>`; }).join('') : `<p class="none" style="grid-column:1/-1">${all.length ? t('noFind') : t('topGift')}</p>`;
+    }
+
+    /* =====================================================================
+       The rocket. It flies along the parabola y = 1 + x² / 16: x is the time in seconds, y the multiplier
+       ===================================================================== */
+    // bet, auto: what the player has set. on: it flies. id: S.rk.at of this flight. t0: its start on this device's clock. res: how the last one ended, from the history
+    const fly = { bet: Math.max(ROCKET.bets[0], ROCKET.quickBets[1]), auto: 0, on: false, id: 0, t0: 0, res: null, landing: false, said: 0, beat: 0 };
+    const times2 = y => 'x' + y.toFixed(2);
+    const maxBet = () => Math.min(ROCKET.bets[1], S.balance);
+    const RX = 40, RY = 284, RW = 292, RH = 172;      // the origin and the size of the graph
+    const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; };
+    const rocketView = () => `
+    <div id="up" class="cosmos fly">
+      ${spaceHtml()}
+      <div class="wheel graph rock" id="rkBox">
+        <svg viewBox="0 0 350 315" aria-hidden="true">
+          <defs>
+            <linearGradient id="gFly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="f0"/><stop offset="1" class="f1"/></linearGradient>
+            <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb4dc"/></linearGradient>
+            <linearGradient id="gFire" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff6c8"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3f7f" stop-opacity="0"/></linearGradient>
+          </defs>
+          <g id="rkT"></g>
+          <path class="axis" d="M${RX} ${RY + 6}V${RY - RH - 26}M${RX - 4} ${RY - RH - 20}l4-6 4 6M${RX - 6} ${RY}H${RX + RW + 8}M${RX + RW + 2} ${RY - 4}l6 4-6 4"/>
+          <path class="under" id="rkA"/><path class="way" id="rkC"/>
+          ${S.hide.lab ? '' : `<text class="ax" x="${RX + RW + 4}" y="${RY + 17}">x</text><text class="ax" x="${RX - 12}" y="${RY - RH - 20}">y</text><text class="law" x="${RX + 12}" y="${RY - RH + 12}">y = 1 + x²/${ROCKET.curve}</text>`}
+          <circle class="nova" id="rkN2" r="13"/>
+          <g id="rkR"><g class="ship"><path class="fire" d="M-11 0C-18-5-26-4-36 0C-26 4-18 5-11 0Z" fill="url(#gFire)"/><path d="M-8-6L-17-13L-13-2ZM-8 6L-17 13L-13 2Z" fill="#ff3f7f"/><path d="M20 0C13-8 2-9-11-6.500V6.500C2 9 13 8 20 0Z" fill="url(#gBody)"/><path d="M20 0C17-3.600 13.500-5.700 10-6.900C11.500-2.500 11.500 2.500 10 6.900C13.500 5.700 17 3.600 20 0Z" fill="#ff5f97"/><circle cx="3" cy="0" r="3.300" fill="#1b2a5c" stroke="#4cc3ff" stroke-width="1.600"/></g></g>
+        </svg>
+        <span class="mid"><span class="dsp" id="rkX" aria-live="off"></span><small id="rkS"></small></span>
+      </div>
+      <div class="side"><div id="err"></div>
+      <div class="last" id="rkLast" aria-label="${t('rkLast')}"></div>
+      <div class="slots two-s"><div class="slot"><div><small>${t('rkBet')}</small><b id="rkB"></b><span id="rkBal"></span></div></div><div class="slot"><div><small id="rkGt"></small><b id="rkG"></b><span id="rkGn"></span></div></div></div>
+      <div class="picks"><div class="chips" id="rkChips"></div></div>
+      <div class="add">
+        <div class="ln"><label for="rkBet">${t('rkBet')}</label><label class="sv" id="rkBetV">${STAR}<input id="rkBetN" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="6" aria-label="${t('rkBet')}"></label></div>
+        <input type="range" id="rkBet" step="1" aria-label="${t('rkBet')}">
+        <p id="rkNote"></p>
+      </div>
+      </div>
+    </div>`;
+    // sec: seconds since the start. The curve is one quadratic Bézier line, and that is exactly a parabola
+    function drawRocket(sec) {
+        const box = $('#rkC'); if (!box) return;
+        const h = sec * sec / ROCKET.curve, X = Math.max(4.8, sec * 1.16), Y = Math.max(1.25, h * 1.22), px = x => RX + x / X * RW, py = y => RY - y / Y * RH, x = px(sec), y = py(h);
+        const d = `M${RX} ${RY}Q${px(sec / 2).toFixed(2)} ${RY} ${x.toFixed(2)} ${y.toFixed(2)}`;
+        box.setAttribute('d', d); $('#rkA').setAttribute('d', `${d}V${RY}Z`);
+        const turn = Math.atan2(2 * sec / ROCKET.curve / Y * RH, RW / X) * 180 / Math.PI;
+        $('#rkR').setAttribute('transform', `translate(${(x + (sec ? 0 : 20)).toFixed(2)} ${(y - (sec ? 0 : 7)).toFixed(2)}) rotate(${(-turn).toFixed(2)})`);
+        $('#rkN2').setAttribute('cx', x); $('#rkN2').setAttribute('cy', y);
+        const sx = nice(X / 4), sy = nice(Y / 3.5), up = [], over = [];
+        for (let v = sx; v < X * .97; v += sx) over.push(v); for (let v = sy; v < Y * 1.02; v += sy) up.push(v);
+        const label = v => +v.toFixed(2);
+        $('#rkT').innerHTML = `<path class="grid" d="${over.map(v => `M${px(v).toFixed(1)} ${RY}V${RY - RH - 8}`).join('')}${up.map(v => `M${RX} ${py(v).toFixed(1)}H${RX + RW}`).join('')}"/>` + (S.hide.lab ? '' : over.map(v => `<text x="${px(v).toFixed(1)}" y="${RY + 17}">${label(v)}</text>`).join('') + up.map(v => `<text class="r" x="${RX - 7}" y="${(py(v) + 4).toFixed(1)}">${label(1 + v)}</text>`).join('') + `<text class="r" x="${RX - 7}" y="${RY + 4}">1</text>`);
+    }
+    function setBet(n, typed, field) {
+        if (fly.on || busy) return;
+        fly.bet = clamp(Math.round(n) || 0, 0, ROCKET.bets[1]); fly.res = null; $('#rkBox').classList.remove('win', 'lost'); if (!typed) Haptic.tick(); syncRocket(field); syncMain();
+    }
+    function syncRocket(typing) {
+        if (!$('#rkBox')) return;
+        const top = Math.max(ROCKET.bets[0], maxBet()), f = S.rk, r = fly.res, goal = fly.auto || ROCKET.maxX;
+        if (!fly.on && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], top);
+        const bet = f ? f.bet : r ? r.b : fly.bet, chip = (a, v, label, on, ok = true) => `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-a="${a}" data-v="${v}" ${ok ? '' : 'disabled'}>${label}</button>`;
+        $('#rkB').innerHTML = val(bet); $('#rkBal').innerHTML = `<small class="lk">${t('balance')}: <b>${own(nf(S.balance))}</b></small>`;
+        $('#rkChips').innerHTML = ROCKET.quickBets.map(n => chip('rkBet', n, nf(n), fly.bet === n, n <= maxBet())).join('') + ROCKET.autos.map(y => chip('rkAuto', y, `<small>${t('rkAuto')}</small>x${plain(y)}`, fly.auto === y)).join('');
+        const el = $('#rkBet'), n = $('#rkBetN'), can = maxBet() >= ROCKET.bets[0];
+        el.min = ROCKET.bets[0]; el.max = top; el.value = fly.bet; el.disabled = !can; el.style.setProperty('--f', (top > ROCKET.bets[0] ? clamp((fly.bet - ROCKET.bets[0]) / (top - ROCKET.bets[0]) * 100, 0, 100) : 0) + '%');
+        n.disabled = !can; $('#rkBetV').classList.toggle('off', !can); if (!typing) { n.value = fly.bet; n.style.width = String(fly.bet).length + .3 + 'ch'; }
+        $('#rkNote').textContent = can ? t('rkLimits', { a: nf(ROCKET.bets[0]), b: nf(ROCKET.bets[1]) }) : t('rkPoor', { a: nf(ROCKET.bets[0]) });
+        $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'rk').slice(0, 12).map(h => `<i class="${h.gone < 2 ? 'lo' : h.gone < 10 ? 'mi' : 'hi'}">${times2(h.gone)}</i>`).join('');
+        if (fly.on) return;
+        // Between two flights: how the last one ended, or what this stake can bring
+        $('#rkGt').textContent = r ? t(r.won ? 'rkGot' : 'rkGoneT') : t('rkAuto');
+        $('#rkG').innerHTML = r ? r.won ? val(r.b + r.n) : times2(r.gone) : fly.auto ? 'x' + plain(fly.auto) : t('rkSelf');
+        $('#rkGn').innerHTML = `<small class="lk">${r ? r.won ? t('rkFar', { y: times2(r.gone) }) : t('rkLoss', { n: nf(r.b) }) : `${t('rkBrings')}: <b>${fly.auto ? nf(paysOut(fly.bet, goal)) : t('to', { n: 'x' + goal })}</b>`}</small>`;
+        $('#rkX').textContent = r ? times2(r.won ? r.y : r.gone) : 'x1.00'; $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'rkOver') : t('rkIdle');
+        drawRocket(r ? timeOf(r.won ? r.y : r.gone) / 1000 : 0);
+    }
+    function rocketMain() {
+        if (fly.on || busy) return Main.cfg;
+        if (S.balance < ROCKET.bets[0]) return { text: t('topup'), on: () => openTab('topup') };
+        const ok = fly.bet >= ROCKET.bets[0] && fly.bet <= maxBet();
+        return { text: t(fly.res ? 'rkAgain' : 'rkGo', { n: nf(fly.bet) }), off: !ok, on: launch, shine: true };
+    }
+    // The page opens, also in the middle of a flight
+    function rocketReady() { syncRocket(); if (S.rk && !fly.on) rise(); }
+    async function launch() {
+        if (busy || S.rk) return;
+        if (document.activeElement) document.activeElement.blur();
+        const { bet, auto } = fly; if (bet < ROCKET.bets[0] || bet > maxBet()) return;
+        fly.res = null; showErr(''); setBusy(true); $('#rkBox').classList.remove('win', 'lost'); $('#up').classList.add('locked');
+        $('#screen').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); syncRocket(); Main.set({ text: t('rkGo', { n: nf(bet) }), busy: true });
+        try { if (LIVE) await server('rocket', { bet, auto }); else await request(200); } catch (e) { $('#up').classList.remove('locked'); setBusy(false); if (LIVE && !(e instanceof Refusal && e.message === 'flying')) { syncRocket(); return refused(e); } if (!LIVE) { Haptic.note('error'); showErr(t('rkErr')); syncMain(); return; } }
+        if (!LIVE) {
+            const proof = draw()[0], gone = S.next === 'rnd' ? goneAt(proof.x) : S.next === 'lose' ? 1 + Math.floor(rnd() * 40) / 100 : S.next === 'top' ? 60 : 6 + Math.floor(rnd() * 400) / 100;
+            S.balance -= bet; S.rk = { bet, auto, at: Date.now(), gone, f: S.next === 'rnd' ? proof : 0 }; save();
+        }
+        if (!S.rk) { $('#up').classList.remove('locked'); setBusy(false); syncRocket(); syncMain(); return; }
+        syncBalance(); rise();
+    }
+    function rise() {
+        const f = S.rk; Object.assign(fly, { on: true, id: f.at, res: null, landing: false, said: 0, beat: 2, t0: performance.now() - Math.max(0, Date.now() + (LIVE ? SKEW : 0) - f.at) });
+        setBusy(true); $('#up').classList.add('locked'); $('#rkBox').classList.remove('win', 'lost'); $('#rkBox').classList.add('go');
+        syncRocket(); $('#rkS').textContent = t('rkFlies'); $('#rkGt').textContent = t('rkNow'); Haptic.tap('medium'); Sound.soft();
+        if (LIVE) watchFlight(f.at); requestAnimationFrame(frame);
+    }
+    // The server answers when the flight is over. The answer may get lost, so it is asked again
+    async function watchFlight(id) {
+        while (fly.on && fly.id === id) { try { await server('flight', {}, 60000); } catch (e) { await wait(900); } settle(); }
+    }
+    function frame() {
+        if (!fly.on) return;
+        const f = S.rk, ms = performance.now() - fly.t0; if (!f) return settle();
+        if (!LIVE) { const r = flightNow(f, f.at + ms, false); if (r) return demoEnd(r); }
+        const y = Math.min(digits(heightAt(ms)), goalOf(f)), sec = Math.min(ms, timeOf(goalOf(f))) / 1000;
+        if ($('#rkX')) {
+            drawRocket(sec); $('#rkX').textContent = times2(y); $('#rkG').innerHTML = val(paysOut(f.bet, y)); $('#rkGn').innerHTML = `<small class="lk">${f.auto ? `${t('rkAuto')}: <b>x${plain(f.auto)}</b>` : t('rkSelf')}</small>`;
+        }
+        if (y >= fly.beat) { fly.beat = Math.floor(y) + 1; Haptic.tick(); Sound.tap(); }
+        if (!fly.landing && performance.now() - fly.said > (inTG ? 220 : 90)) { fly.said = performance.now(); Main.set({ text: t('rkTake', { n: nf(paysOut(f.bet, y)) }), off: y < 1.01, on: takeIt }); }
+        requestAnimationFrame(frame);
+    }
+    async function takeIt() {
+        if (!fly.on || fly.landing) return; const id = fly.id;
+        if (!LIVE) { const r = flightNow(S.rk, S.rk.at + performance.now() - fly.t0, true); return demoEnd(r); }
+        fly.landing = true; Main.set({ text: Main.cfg.text, busy: true });
+        try { await server('land', {}, 20000); } catch (e) { if (fly.id === id && e instanceof Refusal && e.message === 'early') fly.landing = false; }      // gone already or no answer: watchFlight() brings the end
+        settle(); if (fly.on && fly.id === id) fly.landing = false;
+    }
+    function demoEnd(r) {
+        const f = S.rk, n = r.won ? paysOut(f.bet, r.y) : 0; S.rk = null; S.balance += n; S.stats.rides = (S.stats.rides || 0) + 1;
+        log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f }); save(); settle();
+    }
+    // The end of the flight as the history has it
+    function settle() {
+        const h = fly.on && S.hist.find(x => x.k === 'rk' && x.r === fly.id); if (!h) return;
+        fly.on = false; fly.res = h; setBusy(false); syncBalance();
+        Haptic.note(h.won ? 'success' : 'error'); Sound[h.won ? 'upWin' : 'upLose']();
+        if ($('#rkBox')) { $('#up').classList.remove('locked'); $('#rkBox').classList.remove('go'); $('#rkBox').classList.add(h.won ? 'win' : 'lost'); syncRocket(); }
+        syncMain();
     }
 
     /* =====================================================================
@@ -2220,13 +2387,14 @@ window.LOOTUP_RUN = () => {
         pickStars: () => setStake([]),
         setTarget: id => { cur().lock = id; cur().mul = 0; dropSheet(); syncUpgrade(); syncMain(); syncBack(); },
         times: m => { nextTry(); const e = cur(); e.mul = +m; e.lock = null; syncUpgrade(); syncMain(); },
+        rkBet: n => { setBet(+n); }, rkAuto: y => { fly.auto = fly.auto === +y ? 0 : +y; Haptic.tick(); syncRocket(); },
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => setLook(true), unit: () => setLook(false),
         mult: m => { nextTry(); const e = cur(); e.ch = +m; e.lock = null; e.mul = 0; syncUpgrade(); syncMain(); },
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); fly.res = null; shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());
@@ -2252,6 +2420,8 @@ window.LOOTUP_RUN = () => {
     window.addEventListener('focus', () => { if ($('#giftPaste')) clipLook(); });
     document.addEventListener('input', ev => {
         if (ev.target.id === 'find') { homeQ = ev.target.value; $('#caseList').innerHTML = caseList(); art(); return; }
+        if (ev.target.id === 'rkBet') { setBet(+ev.target.value, true); return; }
+        if (ev.target.id === 'rkBetN') { const el = ev.target, clean = el.value.replace(/\D/g, ''); setBet(+clean || 0, true, true); if (clean !== el.value) el.value = clean; el.style.width = Math.max(1, el.value.length) + .3 + 'ch'; return; }
         if (ev.target.id === 'amt') {
             if (busy) return;
             const el = ev.target, clean = el.value.replace(/\D/g, '');
@@ -2308,6 +2478,7 @@ window.LOOTUP_RUN = () => {
   ${sym('i-x', `<path d="M6 6l12 12M18 6L6 18" ${li}/>`, '0 0 24 24')}
   ${sym('i-back', `<path d="M15 5l-7 7 7 7" ${li}/>`, '0 0 24 24')}
   ${sym('i-case', `<path d="M4 10l1.5-4h13L20 10M4 10h16v9H4zM10 10v3.500h4V10" ${li}/>`, '0 0 24 24')}
+  ${sym('i-rocket', `<path d="M13.500 4.200c3-1.500 5.300-1.400 6.300-1.200.2 1 .3 3.300-1.200 6.300-1.200 2.300-3.600 4.700-6.600 6.700l-4-4c2-3 3.200-6.600 5.500-7.800zM8 12l-3.500.6 2.300-4.100 3-.3M12 16l-.6 3.500 4.100-2.300.3-3M6.500 15.500c-1.700.6-2.300 2.700-2.500 4.500 1.800-.2 3.900-.8 4.500-2.500M15.200 8.800h.01" ${li}/>`, '0 0 24 24')}
   ${sym('i-up', `<path d="M20.5 12a8.5 8.5 0 1 1-5-7.700M12 16V8.500M8.8 11.500L12 8.300l3.2 3.2" ${li}/>`, '0 0 24 24')}
   ${sym('i-me', `<circle cx="12" cy="8" r="4" ${li}/><path d="M4.5 20c.8-3.8 3.8-5.5 7.5-5.500s6.7 1.7 7.5 5.5" ${li}/>`, '0 0 24 24')}
   ${sym('i-add', `<path d="M20 11.500V7.500a2 2 0 0 0-2-2H5.500a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H12M3.5 10H20M18 14.500v6M15 17.500h6" ${li}/>`, '0 0 24 24')}
@@ -2382,7 +2553,7 @@ window.LOOTUP_RUN = () => {
     function openLink() {
         const p = String(inTG && tg.initDataUnsafe && tg.initDataUnsafe.start_param || new URLSearchParams(location.search).get('startapp') || '').slice(0, 512);
         if (/^r_\w{1,20}$/.test(p)) { if (LIVE) return null; if (!S.by && p.slice(2) !== meId()) { S.by = p.slice(2); save(); } return null; }
-        if (!/^c_|^k_[\w-]{16}_/.test(p)) return null;
+        if (!CASES_ON || !/^c_|^k_[\w-]{16}_/.test(p)) return null;
         const ok = p[0] === 'k' ? p.slice(2, 18) : '', code = ok ? 'c_' + p.slice(19) : p, o = readCase(code); if (!o) return null;
         let to = S.mine.find(x => codeOf(x) === code) || S.shared.find(x => x.id === o.id);
         if (!to) to = guest = o;
@@ -2404,7 +2575,7 @@ window.LOOTUP_RUN = () => {
     // On a computer the main button stands under the things it belongs to, not across the whole window
     let placeOn = null; const placeEye = window.ResizeObserver ? new ResizeObserver(() => placeMain()) : null;
     function placeMain() {
-        const box = $('#mb-wrap'), v = cur().s, el = root.classList.contains('pc') && !sheet && !box.classList.contains('duo') && $(v === 'upgrade' ? '#up > .side' : v === 'topup' ? '#screen > :last-child' : '#none');
+        const box = $('#mb-wrap'), v = cur().s, el = root.classList.contains('pc') && !sheet && !box.classList.contains('duo') && $(v === 'upgrade' || v === 'home' && !CASES_ON ? '#up > .side' : v === 'topup' ? '#screen > :last-child' : '#none');
         if (placeEye && placeOn !== el) { placeEye.disconnect(); placeOn = el; if (el) placeEye.observe(el); }
         box.classList.toggle('at', !!el); if (!el) { box.style.cssText = ''; return; }
         let x = 0, y = 0; for (let n = el; n && n.id !== 'frame'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
@@ -2428,7 +2599,7 @@ window.LOOTUP_RUN = () => {
             usePrices();
         }
         S.mine.forEach(o => checkCase(o));
-        lastUp = null; stack = restarted === true ? [upEntry(null)] : openLink() || [upEntry(null)]; render(true); syncMain();
+        lastUp = null; stack = restarted === true ? [upEntry(null)] : openLink() || [S.rk ? { s: 'home' } : upEntry(null)]; render(true); syncMain();
         if (restarted === true) toast(t('resetDone'));
     }
 

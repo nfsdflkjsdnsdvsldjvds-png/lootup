@@ -96,12 +96,15 @@ def main():
     low, top = files['settings']['cases']['winShare'] * .9 - .1, files['settings']['cases']['maxReturn'] * 100 + .1
     wrong = [c['id'] for c in shown if not low <= c['win'] <= files['settings']['cases']['winShare'] + .1 or c['back'] > top]
     print(f"\ncases: {len(cases)}, hidden {len(cases) - len(shown)}, chance to win the price back {min(c['win'] for c in shown):.1f} to {max(c['win'] for c in shown):.1f}%, return {min(c['back'] for c in shown):.1f} to {max(c['back'] for c in shown):.1f}%")
-    if wrong:
+    on = files['settings']['cases']['on']
+    if not on:
+        print('the cases are switched off (cases.on in settings.json), so nothing about them has to be changed')
+    if wrong and on:
         bad.append('chances or return out of the limits: ' + ', '.join(wrong))
     for c in cases:
-        if c['off']:
+        if c['off'] and on:
             print(f"  hidden: {c['id']} ({c['name']}), price {c['price']}, win {c['win']:.1f}%, return {c['back']:.1f}%, prizes " + ', '.join(f"{(x[2] or x[1] or x[0] or 'BRPT')} {x[3]}" for x in c['pr']))
-    if len(cases) - len(shown) > 45:
+    if on and len(cases) - len(shown) > 45:
         bad.append('many cases are hidden')
     print('\nLOOK HERE: ' + '; '.join(bad) if bad else '\nOK')
 
