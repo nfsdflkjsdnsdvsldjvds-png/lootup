@@ -38,6 +38,9 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `rocket.holdSeconds` | the winnings are paid as an NFT and BRPT on top. After so many seconds a dearer NFT comes up |
 | `rocket.bets` | smallest and largest stake in BRPT. The largest win is the largest stake times `maxX` |
 | `rocket.quickBets`, `autos` | the six buttons: three stakes and three multipliers for taking the money by itself |
+| `cow.return` | what the cow gives back on average, 0.95 = 95% |
+| `cow.ratios` | the three ratios q a player can choose: after n steps the multiplier is qⁿ, and every step after the first comes off with the chance 1 / q |
+| `cow.maxX` | the last step is the last one whose qⁿ is not above this; there the money is taken by itself. Stakes are those of the rocket |
 | `cases.topPrize` | the best prize is worth this many case prices |
 | `cases.topChance` | its chance in percent |
 | `cases.winShare` | percent of openings with a prize worth more than the case. A case may go down to 90% of it (36 of 40) when its prizes are very dear |

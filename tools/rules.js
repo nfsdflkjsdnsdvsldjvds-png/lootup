@@ -4,7 +4,7 @@ class Stop extends Error {}
 const need = (ok, code) => { if (!ok) throw new Stop(code); };
 const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const HIST = D.settings.history, OUT_MAX = D.settings.withdrawals.maxNfts, OUT_WAIT = D.settings.withdrawals.maxWaiting;       // operations kept per player, NFTs in one withdrawal, withdrawals waiting at a time
-const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', rk: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, best: null } });
+const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', rk: null, cow: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, walks: 0, best: null } });
 let fx = [];                                       // what an action does outside of this player's data
 const items = uids => {
   need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
@@ -23,8 +23,24 @@ const land = out => {
   S.stats.rides = (S.stats.rides || 0) + 1;
   log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
+// The end of the cow's walk
+const walked = won => {
+  const c = S.cow, y = won ? term(c.q, c.n) : 0, all = won ? paysOut(c.bet, y) : 0, p = won && c.prizes[c.n], n = p ? all - p.v : all; S.cow = null;
+  earn(n, c.free ? Math.min(n, Math.ceil(n * c.free / c.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (c.free) g.f = 1; best(p.id, p.v); }
+  S.stats.walks = (S.stats.walks || 0) + 1;
+  log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - c.bet, r: c.at, f: c.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
+};
+const goOn = () => { const c = S.cow; if (c.n + 1 > c.far) return walked(false); c.n++; if (c.n >= lastStep(c.q)) walked(true); };
 const ACT = {
   state() {},
+  // The stake and the first step
+  cow({ bet, q }) {
+    need(!S.cow, 'flying'); need(int(bet, ...ROCKET.bets) && COW.ratios.includes(q), 'bad'); need(S.balance >= bet, 'stars');
+    const free = spend(bet), proof = draw()[0]; S.cow = { bet, q, free, n: 0, prizes: stepPrizes(bet, q), at: NOW, far: safeSteps(q, proof.x), f: proof }; goOn(); return { at: NOW };
+  },
+  // n: the steps the page has seen. A request that comes twice doesn't make two steps
+  step({ n }) { need(S.cow && S.cow.n === n, 'gone'); goOn(); },
+  take({ n }) { need(S.cow && S.cow.n === n && n > 0, 'gone'); walked(true); },
   // auto: the multiplier at which the money is taken by itself, 0 is off
   rocket({ bet, auto = 0 }) {
     need(!S.rk, 'flying'); need(int(bet, ...ROCKET.bets), 'bad'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad'); need(S.balance >= bet, 'stars');
@@ -151,7 +167,7 @@ const SELF = {
   // For the admins
   about() {
     return { balance: S.balance, free: S.free, marked: S.gifts.filter(g => g.f).length, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
-      cases: S.stats.cases, rides: S.stats.rides || 0, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
+      cases: S.stats.cases, rides: S.stats.rides || 0, walks: S.stats.walks || 0, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
   }
 };
 let pool = '', KEYS = {};
@@ -167,8 +183,8 @@ globalThis.play = (state, act, args, random, me, day, now) => {
     const res = list[name](a) || {}, i = first ? S.hist.indexOf(first) : S.hist.length, fresh = S.hist.slice(0, i < 0 ? S.hist.length : i);
     S.hist.length = Math.min(S.hist.length, HIST);
     if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
-    const { hist, shared, fair, outs, rk, ...open } = S;      // where the rocket will be gone never leaves the server before the end
-    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: name === 'state' || name === 'land' ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+    const { hist, shared, fair, outs, rk, cow, ...open } = S;      // where the rocket will be gone and how far the cow gets never leaves the server before the end
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: ['state', 'land', 'cow', 'step', 'take'].includes(name) ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes }, cow: cow && { bet: cow.bet, q: cow.q, n: cow.n, at: cow.at, prizes: cow.prizes }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };

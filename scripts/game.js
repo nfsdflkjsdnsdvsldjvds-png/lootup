@@ -20,6 +20,7 @@ window.LOOTUP_RUN = () => {
         S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
         { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
         if (typeof at(s, 'cases.on') !== 'boolean') bad('settings.json', 'cases.on must be true or false');
+        S('cow.return', .5, .99); S('cow.maxX', 2, 1e4); list(s, 'settings.json', 'cow.ratios', x => plus(x) && x >= 1.05 && x <= 10, 'three ratios from 1.05 to 10'); if (s.cow.ratios.length !== 3) bad('settings.json', 'cow.ratios needs three values');
         S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); S('rocket.holdSeconds', .5, 60); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
         { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
         S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
@@ -340,11 +341,18 @@ window.LOOTUP_RUN = () => {
     // What a stake has grown to is paid as an NFT and the rest in BRPT. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the BRPT on top grow.
     // All of them are chosen at the start, so the page shows exactly what the server pays, whatever prices do in between. null: not enough for any NFT yet
     const HOLD = ROCKET.holdSeconds * 1000;
-    const prizesOf = (bet, auto) => Array.from({ length: Math.floor((timeOf(goalOf({ auto })) + 1) / HOLD) + 1 }, (_, i) => {
-        const has = paysOut(bet, digits(heightAt(i * HOLD))); let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break;
-        return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v };
-    });
+    const bestFor = has => { let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break; return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v }; };
+    const prizesOf = (bet, auto) => Array.from({ length: Math.floor((timeOf(goalOf({ auto })) + 1) / HOLD) + 1 }, (_, i) => bestFor(paysOut(bet, digits(heightAt(i * HOLD)))));
     const prizeAt = (f, y) => (f.prizes || [])[Math.floor((timeOf(y) + 1) / HOLD)] || null;
+    /* The cow. It goes step by step, and the multiplier is a geometric progression: q after the first step, q² after the second, qⁿ after n steps. The player chooses q.
+       - After every step the player takes the money or goes on. The same number as everywhere decides before the first step how far the cow gets: as long as qⁿ is not more than 0.95 / (1 - number).
+         So n steps come off in 95% / qⁿ of all walks, every step after the first one with the chance 1 / q, and on average 95% of the stakes come back, whenever a player stops.
+       - The winnings are an NFT and BRPT on top, like with the rocket. Stakes are the same too. */
+    const COW = D.settings.cow;
+    const term = (q, n) => digits(Math.pow(q, n));
+    const lastStep = q => { let n = 0; while (Math.pow(q, n + 1) <= COW.maxX) n++; return n; };      // here the money is taken by itself
+    const safeSteps = (q, x) => { const far = COW.return / (1 - x), top = lastStep(q); let n = 0; while (n < top && Math.pow(q, n + 1) <= far) n++; return n; };
+    const stepPrizes = (bet, q) => Array.from({ length: lastStep(q) + 1 }, (_, n) => n ? bestFor(paysOut(bet, term(q, n))) : null);
     // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
     const LOOK = 'black';
     const DAY = 864e5;
@@ -371,7 +379,7 @@ window.LOOTUP_RUN = () => {
     const OWNER = String(CFG.owner || '');
     const SUPPORT = SUPPORT_LINK && '@' + SUPPORT_LINK.split('?')[0].split('/').pop();
     const QUICK = D.settings.upgrade.quickButtons;   // standard quick buttons: three percentages, three multipliers
-    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, rk: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, best: null } });
+    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, rk: null, cow: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, walks: 0, best: null } });
 
     /* =====================================================================
        2. Copy
@@ -467,7 +475,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '8785f1fb60';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '83dfac4ba6';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -697,7 +705,7 @@ window.LOOTUP_RUN = () => {
     let priceV = '', alive = 0;
     const RULES = sha256(BUILD + D.raw).slice(0, 10);   // the program and the data files together: page and server must have the same ones
     class Refusal extends Error { }
-    const ownKeys = ['balance', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by', 'rk'];
+    const ownKeys = ['balance', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by', 'rk', 'cow'];
     async function server(act, args = {}, long = 45000) {
         const body = Object.assign(args, { init: tg.initData, do: act, rid: randHex(8), v: priceV, b: RULES, day: today() }), end = Date.now() + long;
         let d; for (; ;) { d = await ask(GIFT_API + '/play', Math.min(60000, long), body); if (!d.again || Date.now() > end) break; await wait(2000); }   // the same rid: the server never does one action twice
@@ -806,7 +814,7 @@ window.LOOTUP_RUN = () => {
        5. Navigation
        ===================================================================== */
     // The four menu tabs are roots, everything else opens on top of them
-    const TABS = ['home', 'upgrade', 'profile', 'topup'];
+    const TABS = ['home', 'cow', 'upgrade', 'profile', 'topup'];
     let lastUp = null;
     function openTab(name) {
         if (name === cur().s && stack.length === 1) { $('#screen').scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -821,7 +829,7 @@ window.LOOTUP_RUN = () => {
         const on = stack.length === 1 && TABS.includes(cur().s);
         $('#tabs').hidden = !on;
         $('#app').classList.toggle('tabbed', on);
-        if (on) $('#tabs').innerHTML = [CASES_ON ? ['home', 'i-case', 'cases'] : ['home', 'i-rocket', 'rocket'], ['upgrade', 'i-up', 'upgrade'], ['profile', 'i-me', 'profile'], ['topup', 'i-add', 'topupTab']].map(([v, i, l]) => `<button class="${cur().s === v ? 'on' : ''}" ${cur().s === v ? 'aria-current="page"' : ''} data-a="tab" data-v="${v}">${ico(i)}${t(l)}</button>`).join('');
+        if (on) $('#tabs').innerHTML = [CASES_ON ? ['home', 'i-case', 'cases'] : ['home', 'i-rocket', 'rocket'], ['cow', 'i-cow', 'cow'], ['upgrade', 'i-up', 'upgrade'], ['profile', 'i-me', 'profile'], ['topup', 'i-add', 'topupTab']].map(([v, i, l]) => `<button class="${cur().s === v ? 'on' : ''}" ${cur().s === v ? 'aria-current="page"' : ''} data-a="tab" data-v="${v}">${ico(i)}${t(l)}</button>`).join('');
     }
     function go(entry, reset) {
         const top = cur(); top.scroll = $('#screen').scrollTop;
@@ -932,6 +940,8 @@ window.LOOTUP_RUN = () => {
 
         minor: () => `<div class="full">${logo()}<h1>${t('minT')}</h1><p>${t('minB')}</p></div>`,
 
+        cow: () => cowView(),
+
         home: () => {
             if (!CASES_ON) return rocketView();
             const daily = CASES[0], wait24 = left();
@@ -1013,7 +1023,7 @@ window.LOOTUP_RUN = () => {
     </div>
     <div class="facts">
       <div class="wide"><small>${t('worthAll')}</small><b>${own(val(all))}</b>${S.hide.bal ? '' : ` <small style="display:inline">${usd(all * STAR_USD / MARKET.usd)}</small>`}</div>
-      <div><small>${t(CASES_ON ? 'stCases' : 'stRides')}</small><b>${nf((CASES_ON ? st.cases : st.rides) || 0)}</b></div><div><small>${t('stUps')}</small><b>${t('ofN', { a: nf(st.wins), b: nf(st.ups) })}</b></div>
+      <div><small>${t(CASES_ON ? 'stCases' : 'stRides')}</small><b>${nf(CASES_ON ? st.cases : (st.rides || 0) + (st.walks || 0))}</b></div><div><small>${t('stUps')}</small><b>${t('ofN', { a: nf(st.wins), b: nf(st.ups) })}</b></div>
       <div class="wide"><small>${t('stBest')}</small><b>${st.best && GIFTS[st.best] ? GIFTS[st.best].en : t('notYet')}</b></div></div>
     <nav class="foot">${[['agree', 'agree'], ['privacy', 'privacy'], ['docs', 'docs'], ['fair', 'fair']].map(([d, k]) => `<button data-a="doc" data-v="${d}">${t(k)}</button>`).join('')}<button data-a="page" data-v="support">${t('support')}</button></nav>
     <p class="age"><b>18+</b>${t('ageF')}</p>
@@ -1139,25 +1149,27 @@ window.LOOTUP_RUN = () => {
     const allSum = () => S.gifts.reduce((n, g) => n + worthOf(g), 0);
     const noItems = () => `<div class="empty" style="margin-top:14px">${logo()}<div><b>${t('emptyT')}</b><p>${t('emptyB')}</p></div></div><button class="pill" style="width:100%;margin-top:12px" data-a="page" data-v="shop">${t('toShop')}</button>`;
     function proofSheet(h) {
-        const i = S.hist.indexOf(h), p = h.f, c = h.k === 'case' && caseBy(h.c), title = c ? esc(name(c)) : t(h.k === 'case' ? 'cases' : h.k === 'rk' ? 'rocket' : h.won ? 'winT' : 'loseT');
+        const i = S.hist.indexOf(h), p = h.f, c = h.k === 'case' && caseBy(h.c), title = c ? esc(name(c)) : t(h.k === 'case' ? 'cases' : h.k === 'rk' ? 'rocket' : h.k === 'cow' ? 'cow' : h.won ? 'winT' : 'loseT');
         if (!p) return openSheet(`<h2>${title}</h2><p>${t(p === 0 ? 'forced' : 'oldGame')}</p>`, null);
         const ok = sha256(p.s) === p.h && fairNum(p) === p.x, row = (k, v, mono) => `<div class="${mono ? 'mono' : ''}"><small>${k}</small><b>${v}</b></div>`;
         openSheet(`<h2>${title}</h2><p class="okp ${ok ? '' : 'no'}">${t(ok ? 'proofOk' : 'proofNo')}</p>
-    <div class="proof">${row(t('pNum'), (p.x * 100).toFixed(4))}${h.k === 'rk' ? row(t('rkGone'), times2(h.gone)) + row(t('rkRule'), `${ROCKET.return} / (1 − ${p.x.toFixed(6)})`) : h.ch ? row(t('pChance'), pcx(h.ch)) : row(t('pPrize'), GIFTS[h.id] ? GIFTS[h.id].en : val(h.v))}${row(t('pHash'), p.h, 1)}${row(t('pSeed'), p.s, 1)}${row(t('pClient'), esc(p.c), 1)}${row(t('pGame'), p.n)}</div>
+    <div class="proof">${row(t('pNum'), (p.x * 100).toFixed(4))}${h.k === 'cow' ? row(t('cwFar'), t('cwSteps', { n: h.far })) + row(t('rkRule'), `${plain(h.q)}ⁿ ≤ ${COW.return} / (1 − ${p.x.toFixed(6)})`) : h.k === 'rk' ? row(t('rkGone'), times2(h.gone)) + row(t('rkRule'), `${ROCKET.return} / (1 − ${p.x.toFixed(6)})`) : h.ch ? row(t('pChance'), pcx(h.ch)) : row(t('pPrize'), GIFTS[h.id] ? GIFTS[h.id].en : val(h.v))}${row(t('pHash'), p.h, 1)}${row(t('pSeed'), p.s, 1)}${row(t('pClient'), esc(p.c), 1)}${row(t('pGame'), p.n)}</div>
     <p class="kept">${t('pHow')}</p>`, { text: t('pCopy'), on: () => DO.copyProof(i) });
     }
     function histRow(h, i) {
         const nft = id => id && GIFTS[id] ? GIFTS[id].en : '', c = h.k === 'case' && caseBy(h.c), id = GIFTS[h.id] ? h.id : null;
         const [title, sub] = h.k === 'case' ? [c ? esc(name(c)) : t('cases'), id ? (h.lk ? `${nft(id)}, ${esc(h.lk[0])}` : nft(id)) : `${t('onlyS')}: ${S.hide.bal ? DOTS : nf(h.v)}`]
+            : h.k === 'cow' ? [t('cow'), (h.won ? t('rkTook', { y: times2(h.y) }) : t('cwOn', { n: h.s + 1 })) + (id ? `: ${nft(id)}, ${esc(h.lk[0])}` : '')]
             : h.k === 'rk' ? [t('rocket'), h.won ? t('rkTook', { y: times2(h.y) }) + (id ? `: ${nft(id)}, ${esc(h.lk[0])}` : '') : t('rkLost', { y: times2(h.gone) })]
             : h.k === 'up' ? [t(h.won ? 'winT' : 'loseT'), h.won ? nft(h.to) : h.q > 1 ? t('lostQ', { n: h.q }) : h.from ? t('lostN', { n: nft(h.from) }) : t('onlyS')]
                 : h.k === 'sell' ? [t('hSell'), nft(id)] : h.k === 'all' ? [t('hSell'), t('hAll', { n: nf(h.q) })]
                     : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'Gram' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
                         : h.k === 'gift' ? [t('hGift'), t('support')] : [t('hOut') + (h.n0 ? ` ${t('num', { n: h.n0 })}` : ''), nft(id) + (pending24(h) ? `, ${t('outWait')}` : h.st ? `, ${t(h.st === 'ok' ? 'outYes' : 'outNo')}` : '')];
         const at = new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(h.t);
-        const game = h.k === 'case' || h.k === 'up' || h.k === 'rk', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
-        return `<${tag} class="hs-i ${(h.k === 'up' || h.k === 'rk') && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}</small></div>
-    <span class="hs-n">${h.n ? own(`<b class="v">${h.n > 0 ? '+' : '−'}${nf(Math.abs(h.n))} ${STAR}</b>`) : ''}<small>${at}</small></span></${game ? 'button' : 'div'}>`;
+        const won = h.n + ((h.k === 'rk' || h.k === 'cow') && h.v || 0);      // the NFT is a part of the winnings
+        const game = h.k === 'case' || h.k === 'up' || h.k === 'rk' || h.k === 'cow', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
+        return `<${tag} class="hs-i ${['up', 'rk', 'cow'].includes(h.k) && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}</small></div>
+    <span class="hs-n">${won ? own(`<b class="v">${won > 0 ? '+' : '−'}${nf(Math.abs(won))} ${STAR}</b>`) : ''}<small>${at}</small></span></${game ? 'button' : 'div'}>`;
     }
     // The model on sale changes after every purchase, so the buyer sees exactly what they get
     const onSale = id => [whose(id), look(id, MARKET.date + '#shop' + S.uid)[1]];
@@ -1209,12 +1221,13 @@ window.LOOTUP_RUN = () => {
         if (!SUPPORT_LINK) return toast(t('supDemo'));
         if (inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(SUPPORT_LINK)) tg.openTelegramLink(SUPPORT_LINK); else window.open(SUPPORT_LINK, '_blank', 'noopener');
     }
-    const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { if (!CASES_ON) rocketReady(); } };
+    const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { if (!CASES_ON) rocketReady(); }, cow: () => cowReady() };
 
     const MAIN = {
         boot: () => null,
         dead: () => deadWhy === 'blocked' ? { text: t('supBtn'), on: openSupport } : deadWhy === 'open it in Telegram' ? { text: t('close'), on: () => tg.close() } : { text: t('retry'), on: deadWhy === 'build' ? () => location.replace(location.pathname + '?r=' + Date.now() + location.hash) : boot },
         home: () => CASES_ON ? null : rocketMain(),
+        cow: () => cowMain(),
         profile: () => null,
         topup: () => topMain(),
         case: e => {
@@ -2029,6 +2042,17 @@ window.LOOTUP_RUN = () => {
     const maxBet = () => Math.min(ROCKET.bets[1], S.balance);
     const RX = 40, RY = 284, RW = 292, RH = 172;      // the origin and the size of the graph
     const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; };
+    // What stands next to the graph, the same for the rocket and the cow: the last results, two cards, six buttons and the stake
+    const stakeSide = () => `<div class="side"><div id="err"></div>
+      <div class="last" id="rkLast" aria-label="${t('rkLast')}"></div>
+      <div class="slots two-s"><div class="slot"><div><small>${t('rkBet')}</small><b id="rkB"></b><span id="rkBal"></span></div></div><div class="slot"><div><small id="rkGt"></small><b id="rkG"></b><span id="rkGn"></span></div></div></div>
+      <div class="picks"><div class="chips" id="rkChips"></div></div>
+      <div class="add">
+        <div class="ln"><label for="rkBet">${t('rkBet')}</label><label class="sv" id="rkBetV">${STAR}<input id="rkBetN" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="6" aria-label="${t('rkBet')}"></label></div>
+        <input type="range" id="rkBet" step="1" aria-label="${t('rkBet')}">
+        <p id="rkNote"></p>
+      </div>
+      </div>`;
     const rocketView = () => `
     <div id="up" class="cosmos fly">
       ${spaceHtml()}
@@ -2047,16 +2071,7 @@ window.LOOTUP_RUN = () => {
         <span class="gain" id="rkP" hidden></span>
         <span class="mid"><span class="dsp" id="rkX" aria-live="off"></span><small id="rkS"></small></span>
       </div>
-      <div class="side"><div id="err"></div>
-      <div class="last" id="rkLast" aria-label="${t('rkLast')}"></div>
-      <div class="slots two-s"><div class="slot"><div><small>${t('rkBet')}</small><b id="rkB"></b><span id="rkBal"></span></div></div><div class="slot"><div><small id="rkGt"></small><b id="rkG"></b><span id="rkGn"></span></div></div></div>
-      <div class="picks"><div class="chips" id="rkChips"></div></div>
-      <div class="add">
-        <div class="ln"><label for="rkBet">${t('rkBet')}</label><label class="sv" id="rkBetV">${STAR}<input id="rkBetN" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="6" aria-label="${t('rkBet')}"></label></div>
-        <input type="range" id="rkBet" step="1" aria-label="${t('rkBet')}">
-        <p id="rkNote"></p>
-      </div>
-      </div>
+      ${stakeSide()}
     </div>`;
     // sec: seconds since the start. The curve is one quadratic Bézier line, and that is exactly a parabola
     function drawRocket(sec) {
@@ -2079,21 +2094,26 @@ window.LOOTUP_RUN = () => {
     }
     const nftLine = (p, more) => `<small class="lk">${GIFTS[p.id].en}, <b>+${nf(more)} ${STAR}</b></small>`;
     function setBet(n, typed, field) {
-        if (fly.on || busy) return;
-        fly.bet = clamp(Math.round(n) || 0, 0, ROCKET.bets[1]); fly.res = null; $('#rkBox').classList.remove('win', 'lost'); if (!typed) Haptic.tick(); syncRocket(field); syncMain();
+        const cow = cur().s === 'cow'; if (fly.on || busy || cow && S.cow) return;
+        fly.bet = clamp(Math.round(n) || 0, 0, ROCKET.bets[1]); if (cow) moo.res = null; else fly.res = null; $('#rkBox').classList.remove('win', 'lost'); if (!typed) Haptic.tick(); cow ? syncCow(field) : syncRocket(field); syncMain();
+    }
+    const chipOf = (a, v, label, on, ok = true) => `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-a="${a}" data-v="${v}" ${ok ? '' : 'disabled'}>${label}</button>`;
+    const lastOf = y => `<i class="${y < 2 ? 'lo' : y < 10 ? 'mi' : 'hi'}">${times2(y)}</i>`;
+    function syncStake(typing, bet, more) {
+        const top = Math.max(ROCKET.bets[0], maxBet());
+        $('#rkB').innerHTML = val(bet); $('#rkBal').innerHTML = `<small class="lk">${t('balance')}: <b>${own(nf(S.balance))}</b></small>`;
+        $('#rkChips').innerHTML = ROCKET.quickBets.map(n => chipOf('rkBet', n, nf(n), fly.bet === n, n <= maxBet())).join('') + more;
+        const el = $('#rkBet'), n = $('#rkBetN'), can = maxBet() >= ROCKET.bets[0];
+        el.min = ROCKET.bets[0]; el.max = top; el.value = fly.bet; el.disabled = !can; el.style.setProperty('--f', (top > ROCKET.bets[0] ? clamp((fly.bet - ROCKET.bets[0]) / (top - ROCKET.bets[0]) * 100, 0, 100) : 0) + '%');
+        n.disabled = !can; $('#rkBetV').classList.toggle('off', !can); if (!typing) { n.value = fly.bet; n.style.width = String(fly.bet).length + .3 + 'ch'; }
+        $('#rkNote').textContent = can ? t('rkLimits', { a: nf(ROCKET.bets[0]), b: nf(ROCKET.bets[1]) }) : t('rkPoor', { a: nf(ROCKET.bets[0]) });
     }
     function syncRocket(typing) {
         if (!$('#rkBox')) return;
         const top = Math.max(ROCKET.bets[0], maxBet()), f = S.rk, r = fly.res, goal = fly.auto || ROCKET.maxX;
         if (!fly.on && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], top);
-        const bet = f ? f.bet : r ? r.b : fly.bet, chip = (a, v, label, on, ok = true) => `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-a="${a}" data-v="${v}" ${ok ? '' : 'disabled'}>${label}</button>`;
-        $('#rkB').innerHTML = val(bet); $('#rkBal').innerHTML = `<small class="lk">${t('balance')}: <b>${own(nf(S.balance))}</b></small>`;
-        $('#rkChips').innerHTML = ROCKET.quickBets.map(n => chip('rkBet', n, nf(n), fly.bet === n, n <= maxBet())).join('') + ROCKET.autos.map(y => chip('rkAuto', y, `<small>${t('rkAuto')}</small>x${plain(y)}`, fly.auto === y)).join('');
-        const el = $('#rkBet'), n = $('#rkBetN'), can = maxBet() >= ROCKET.bets[0];
-        el.min = ROCKET.bets[0]; el.max = top; el.value = fly.bet; el.disabled = !can; el.style.setProperty('--f', (top > ROCKET.bets[0] ? clamp((fly.bet - ROCKET.bets[0]) / (top - ROCKET.bets[0]) * 100, 0, 100) : 0) + '%');
-        n.disabled = !can; $('#rkBetV').classList.toggle('off', !can); if (!typing) { n.value = fly.bet; n.style.width = String(fly.bet).length + .3 + 'ch'; }
-        $('#rkNote').textContent = can ? t('rkLimits', { a: nf(ROCKET.bets[0]), b: nf(ROCKET.bets[1]) }) : t('rkPoor', { a: nf(ROCKET.bets[0]) });
-        $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'rk').slice(0, 12).map(h => `<i class="${h.gone < 2 ? 'lo' : h.gone < 10 ? 'mi' : 'hi'}">${times2(h.gone)}</i>`).join('');
+        syncStake(typing, f ? f.bet : r ? r.b : fly.bet, ROCKET.autos.map(y => chipOf('rkAuto', y, `<small>${t('rkAuto')}</small>x${plain(y)}`, fly.auto === y)).join(''));
+        $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'rk').slice(0, 12).map(h => lastOf(h.gone)).join('');
         if (fly.on) return;
         // Between two flights: how the last one ended, or what this stake can bring
         $('#rkGt').textContent = r ? t(r.won ? 'rkGot' : 'rkGoneT') : t('rkAuto');
@@ -2165,6 +2185,108 @@ window.LOOTUP_RUN = () => {
         Haptic.note(h.won ? 'success' : 'error'); Sound[h.won ? 'upWin' : 'upLose']();
         if ($('#rkBox')) { $('#up').classList.remove('locked'); $('#rkBox').classList.remove('go'); $('#rkBox').classList.add(h.won ? 'win' : 'lost'); syncRocket(); }
         syncMain();
+    }
+
+    /* =====================================================================
+       The cow. It walks along a geometric progression: n is the number of the step, qⁿ the multiplier
+       ===================================================================== */
+    // q: the ratio the player has set. id: S.cow.at of this walk. at: where the cow stands on the picture, 2.5 is between the second and the third step. res: how the last walk ended
+    const moo = { q: COW.ratios[1], id: 0, at: 0, res: null };
+    const cowView = () => `
+    <div id="up" class="cosmos fly">
+      ${spaceHtml()}
+      <div class="wheel graph rock cow" id="rkBox">
+        <svg viewBox="0 0 350 315" aria-hidden="true">
+          <g id="cwT"></g>
+          <path class="axis" d="M${RX} ${RY + 6}V${RY - RH - 26}M${RX - 4} ${RY - RH - 20}l4-6 4 6M${RX - 6} ${RY}H${RX + RW + 8}M${RX + RW + 2} ${RY - 4}l6 4-6 4"/>
+          ${S.hide.lab ? '' : `<text class="ax" x="${RX + RW + 4}" y="${RY + 17}">n</text><text class="law" id="cwL" x="${RX}" y="${RY + 35}"></text>`}
+          <path class="path" id="cwP"/><path class="path done" id="cwD"/><g id="cwS"></g>
+          <g id="cwC"><g class="moo">
+            <path d="M-13-8V0M-7-7V0M7-7V0M13-8V0" stroke="#e9edf7" stroke-width="3.600" stroke-linecap="round"/><path d="M-13-1.200V0M-7-1.200V0M7-1.200V0M13-1.200V0" stroke="#2a2c38" stroke-width="3.800" stroke-linecap="round"/>
+            <path d="M-17-17q-6 3-4.500 11" fill="none" stroke="#e9edf7" stroke-width="1.800" stroke-linecap="round"/><circle cx="-21.300" cy="-5" r="2" fill="#2a2c38"/>
+            <rect x="-18" y="-21" width="34" height="15" rx="7" fill="#fff"/><path d="M-12-21q8-1 8 5t-7 5q-5-3-1-10zM5-10q1-6 7-4 4 4-1 8-6 1-6-4z" fill="#2a2c38"/><ellipse cx="3" cy="-6.500" rx="3.600" ry="2.200" fill="#ff9db8"/>
+            <path d="M15-28l-2-4M24-28l2.500-4" stroke="#e8c98a" stroke-width="2.200" stroke-linecap="round"/><path d="M13-25l-6-1.500 5 5zM26-25l5-1.500-4 5z" fill="#2a2c38"/>
+            <rect x="12.500" y="-29" width="14" height="15" rx="6" fill="#fff"/><path d="M12.500-23q0-6 6-6 1 6-2 9-4 1-4-3z" fill="#2a2c38"/><rect x="14.500" y="-19.500" width="13.500" height="7.500" rx="3.700" fill="#ff9db8"/><circle cx="19" cy="-16" r="1" fill="#a8405f"/><circle cx="24" cy="-16" r="1" fill="#a8405f"/><circle cx="17" cy="-23.500" r="1.300" fill="#fff"/><circle cx="23.300" cy="-23.500" r="1.400" fill="#16171f"/>
+          </g></g>
+        </svg>
+        <span class="gain" id="rkP" hidden></span>
+        <span class="mid"><span class="dsp" id="rkX"></span><small id="rkS"></small></span>
+      </div>
+      ${stakeSide()}
+    </div>`;
+    // at: the place of the cow. hop: how high it is over the line, fall: 0 to 1 when it goes down
+    function drawCow(at, hop = 0, fall = 0) {
+        const el = $('#cwC'); if (!el) return;
+        const q = S.cow ? S.cow.q : moo.res ? moo.res.q : moo.q, f = s => Math.pow(q, s), X = Math.max(4.6, at + 1.7), Y = (f(at + 1.12) - 1) * 1.1, px = s => RX + s / X * RW, py = y => RY - (y - 1) / Y * RH;
+        const line = (a, b) => Array.from({ length: 25 }, (_, i) => { const s = a + (b - a) * i / 24; return `${i ? 'L' : 'M'}${px(s).toFixed(1)} ${py(f(s)).toFixed(1)}`; }).join('');
+        const top = Math.min(X * .985, at + 1.12), done = Math.floor(at + 1e-6);
+        $('#cwP').setAttribute('d', line(at, top)); $('#cwD').setAttribute('d', at ? line(0, at) : '');
+        const all = Array.from({ length: Math.floor(top + 1e-6) + 1 }, (_, n) => n), sy = nice(Y / 3.5), up = []; for (let v = sy * (Math.floor(1 / sy + 1e-6) + 1) - 1; v < Y * 1.02; v += sy) if (v > Y * .08) up.push(v);
+        $('#cwS').innerHTML = all.map(n => `<circle class="${n <= done ? 'on' : ''}" cx="${px(n).toFixed(1)}" cy="${py(f(n)).toFixed(1)}" r="${n <= done ? 5 : 6}"/>${n > done && !S.hide.lab ? `<text x="${px(n).toFixed(1)}" y="${(py(f(n)) - 13).toFixed(1)}">${times2(term(q, n))}</text>` : ''}`).join('');
+        $('#cwT').innerHTML = `<path class="grid" d="${Array.from({ length: Math.floor(X) }, (_, i) => `M${px(i + 1).toFixed(1)} ${RY}V${RY - RH - 8}`).join('')}${up.map(v => `M${RX} ${py(1 + v).toFixed(1)}H${RX + RW}`).join('')}"/>` + (S.hide.lab ? '' : Array.from({ length: Math.floor(X * .97) }, (_, i) => `<text x="${px(i + 1).toFixed(1)}" y="${RY + 17}">${i + 1}</text>`).join('') + up.map(v => `<text class="r" x="${RX - 7}" y="${(py(1 + v) + 4).toFixed(1)}">${+(1 + v).toFixed(2)}</text>`).join('') + `<text class="r" x="${RX - 7}" y="${RY + 4}">1</text>`);
+        if ($('#cwL')) $('#cwL').textContent = `bₙ = qⁿ, q = ${plain(q)}`;
+        const y0 = py(f(at)) - 5, y = y0 - hop * 26 + fall * fall * (RY - y0);
+        el.setAttribute('transform', `translate(${(px(at) + (at ? 0 : 14)).toFixed(2)} ${y.toFixed(2)}) rotate(${(fall * 160).toFixed(1)} 0 -12)`); el.style.opacity = 1 - Math.max(0, fall - .75) * 2.4;
+    }
+    const glideTo = (ms, step) => new Promise(done => { if (calm) { step(1); return done(); } const start = performance.now(), run = now => { const p = clamp((now - start) / ms, 0, 1); step(p); p < 1 ? requestAnimationFrame(run) : done(); }; requestAnimationFrame(run); });
+    function syncCow(typing) {
+        if (!$('#cwC')) return;
+        const c = S.cow, r = c ? null : moo.res; if (!c && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], Math.max(ROCKET.bets[0], maxBet()));
+        const q = c ? c.q : r ? r.q : moo.q, n = c ? c.n : 0, y = c ? term(q, n) : r && r.won ? r.y : 1, all = c ? paysOut(c.bet, y) : 0;
+        syncStake(typing, c ? c.bet : r ? r.b : fly.bet, COW.ratios.map((x, i) => chipOf('cwQ', x, `<small>${t(['cwEasy', 'cwMid', 'cwHard'][i])}</small>q = ${plain(x)}`, q === x)).join(''));
+        $('#up').classList.toggle('locked', !!c);
+        $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'cow').slice(0, 12).map(h => lastOf(h.won ? h.y : 1).replace(times2(h.won ? h.y : 1), h.won ? times2(h.y) : 'x0')).join('');
+        const got = c ? c.prizes[n] : r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null, more = got ? c ? all - got.v : r.b + r.n : 0; drawGain(got, more);
+        $('#rkGt').textContent = c ? t('rkNow') : r ? t(r.won ? 'rkGot' : 'cwFell') : t('cwStep1');
+        $('#rkG').innerHTML = got ? esc(got.lk[0]) : c ? val(all) : r ? r.won ? val(r.b + r.n) : t('cwOn', { n: r.s + 1 }) : times2(term(q, 1));
+        $('#rkGn').innerHTML = got ? nftLine(got, more) : `<small class="lk">${c ? t('cwDone', { n }) : r ? r.won ? t('cwDone', { n: r.s }) : t('rkLoss', { n: nf(r.b) }) : t('cwChance', { p: pcx(Math.round(COW.return / q * 1000) / 10) })}</small>`;
+        $('#rkX').textContent = r && !r.won ? 'x0' : times2(y); $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'cwLost') : c ? t('cwNext', { p: pcx(Math.round(1000 / q) / 10) }) : t('cwIdle');
+    }
+    function cowMain() {
+        const c = S.cow; if (busy) return Main.cfg;
+        if (c) { const p = c.prizes[c.n], all = paysOut(c.bet, term(c.q, c.n)); return { text: t('cwGo', { y: times2(term(c.q, c.n + 1)) }), on: () => cowDo('step'), shine: true, side: { text: t(p ? 'cwTakeN' : 'rkTake', { n: nf(p ? all - p.v : all) }), on: () => cowDo('take') } }; }
+        if (S.balance < ROCKET.bets[0]) return { text: t('topup'), on: () => openTab('topup') };
+        return { text: t(moo.res ? 'rkAgain' : 'cwStart', { n: nf(fly.bet) }), off: !(fly.bet >= ROCKET.bets[0] && fly.bet <= maxBet()), on: () => cowDo('cow'), shine: true };
+    }
+    function cowReady() {
+        if (S.cow) { moo.id = S.cow.at; moo.at = S.cow.n; moo.res = null; } else if (!moo.res) moo.at = 0;
+        syncCow(); drawCow(moo.res && !moo.res.won ? moo.res.s : moo.at); if (moo.res) $('#rkBox').classList.add(moo.res.won ? 'win' : 'lost');
+    }
+    // One tap: the start with the first step, a step, or taking the money. The server has decided before anything moves
+    async function cowDo(what) {
+        const c = S.cow; if (busy || (what === 'cow') === !!c) return;
+        if (document.activeElement) document.activeElement.blur();
+        const bet = fly.bet, q = moo.q; if (what === 'cow' && (bet < ROCKET.bets[0] || bet > maxBet())) return;
+        showErr(''); setBusy(true); Main.set({ text: Main.cfg.text, busy: true }); if (what === 'cow') { moo.res = null; moo.at = 0; $('#rkBox').classList.remove('win', 'lost'); $('#screen').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); syncCow(); drawCow(0); }
+        const from = c ? c.n : 0, seen = S.hist.find(h => h.k === 'cow');
+        try { if (LIVE) await server(what, what === 'cow' ? { bet, q } : { n: c.n }); else { await request(120); demoCow(what, bet, q); } }
+        catch (e) {
+            // The answer got lost or the page shows something old: the server says how things are, and the picture follows
+            if (LIVE && !(e instanceof Refusal)) { try { await server('state', {}, 20000); } catch (e2) { } }
+            const last = S.hist.find(h => h.k === 'cow'); if (!(S.cow && (!c || S.cow.n !== c.n)) && !(last && last !== seen && (!seen || last.r !== seen.r))) { setBusy(false); if (LIVE && e instanceof Refusal && e.message !== 'gone') { cowReady(); return refused(e); } Haptic.note('error'); showErr(t('cwErr')); cowReady(); return syncMain(); }
+        }
+        const now = S.cow, h = now ? null : S.hist.find(x => x.k === 'cow'), to = now ? now.n : h.won ? h.s : h.s + 1;
+        if (now) moo.id = now.at;
+        for (let n = from; n < to; n++) {
+            const good = now || h.won || n + 1 < to; Haptic.tap('light'); Sound.soft();
+            await glideTo(430, p => { moo.at = n + p; drawCow(n + p, Math.sin(p * Math.PI)); });
+            if (good) { Sound.tap(); $('#rkX') && ($('#rkX').textContent = times2(term(now ? now.q : h.q, n + 1))); }
+        }
+        if (h) {
+            moo.res = h; if ($('#rkBox')) $('#rkBox').classList.add(h.won ? 'win' : 'lost');
+            Haptic.note(h.won ? 'success' : 'error'); Sound[h.won ? 'upWin' : 'upLose']();
+            if (!h.won) { syncCow(); await glideTo(620, p => drawCow(to, 0, p)); }
+        }
+        setBusy(false); syncBalance(); syncCow(); syncMain();
+    }
+    function demoCow(what, bet, q) {
+        const over = won => {
+            const c = S.cow, y = won ? term(c.q, c.n) : 0, all = won ? paysOut(c.bet, y) : 0, p = won && c.prizes[c.n], n = p ? all - p.v : all; S.cow = null; S.balance += n; if (p) { newGift(p.id, p.lk, p.k); best(p.id, p.v); }
+            S.stats.walks = (S.stats.walks || 0) + 1; log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - c.bet, r: c.at, f: c.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
+        };
+        if (what === 'cow') { const proof = draw()[0], top = lastStep(q); S.balance -= bet; S.cow = { bet, q, n: 0, prizes: stepPrizes(bet, q), at: Date.now(), far: S.next === 'rnd' ? safeSteps(q, proof.x) : S.next === 'lose' ? Math.floor(rnd() * 2) : top, f: S.next === 'rnd' ? proof : 0 }; }
+        const c = S.cow; if (what === 'take') over(true); else if (c.n + 1 > c.far) over(false); else { c.n++; if (c.n >= lastStep(c.q)) over(true); }
+        save();
     }
 
     /* =====================================================================
@@ -2401,6 +2523,7 @@ window.LOOTUP_RUN = () => {
         pickStars: () => setStake([]),
         setTarget: id => { cur().lock = id; cur().mul = 0; dropSheet(); syncUpgrade(); syncMain(); syncBack(); },
         times: m => { nextTry(); const e = cur(); e.mul = +m; e.lock = null; syncUpgrade(); syncMain(); },
+        cwQ: q => { if (busy || S.cow) return; moo.q = +q; moo.res = null; moo.at = 0; $('#rkBox').classList.remove('win', 'lost'); Haptic.tick(); syncCow(); drawCow(0); syncMain(); },
         rkBet: n => { setBet(+n); }, rkAuto: y => { fly.auto = fly.auto === +y ? 0 : +y; Haptic.tick(); syncRocket(); },
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => setLook(true), unit: () => setLook(false),
@@ -2408,7 +2531,7 @@ window.LOOTUP_RUN = () => {
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); fly.res = null; shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); fly.res = null; moo.res = null; shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());
@@ -2492,6 +2615,7 @@ window.LOOTUP_RUN = () => {
   ${sym('i-x', `<path d="M6 6l12 12M18 6L6 18" ${li}/>`, '0 0 24 24')}
   ${sym('i-back', `<path d="M15 5l-7 7 7 7" ${li}/>`, '0 0 24 24')}
   ${sym('i-case', `<path d="M4 10l1.5-4h13L20 10M4 10h16v9H4zM10 10v3.500h4V10" ${li}/>`, '0 0 24 24')}
+  ${sym('i-cow', `<path d="M7.500 9.500L4 8.200c.3 1.800 1.300 3 3.200 3.200M16.500 9.500L20 8.200c-.3 1.800-1.300 3-3.200 3.200M8 8c-1.600-.6-2-2-1.700-3.300M16 8c1.600-.6 2-2 1.700-3.300M7.500 9.500C8 7.800 9.700 7 12 7s4 .8 4.500 2.500l-.6 4.700c1 .7 1.400 1.600 1.200 2.700-.4 2-2.500 3.100-5.100 3.100s-4.700-1.100-5.100-3.100c-.2-1.100.2-2 1.200-2.700zM10 11.500h.01M14 11.500h.01M10.300 17h.01M13.700 17h.01" ${li}/>`, '0 0 24 24')}
   ${sym('i-rocket', `<path d="M13.500 4.200c3-1.500 5.300-1.400 6.300-1.200.2 1 .3 3.300-1.200 6.300-1.200 2.300-3.600 4.700-6.600 6.700l-4-4c2-3 3.200-6.600 5.500-7.800zM8 12l-3.500.6 2.300-4.100 3-.3M12 16l-.6 3.500 4.100-2.300.3-3M6.500 15.500c-1.700.6-2.300 2.700-2.500 4.500 1.800-.2 3.900-.8 4.500-2.500M15.200 8.800h.01" ${li}/>`, '0 0 24 24')}
   ${sym('i-up', `<path d="M20.5 12a8.5 8.5 0 1 1-5-7.700M12 16V8.500M8.8 11.500L12 8.300l3.2 3.2" ${li}/>`, '0 0 24 24')}
   ${sym('i-me', `<circle cx="12" cy="8" r="4" ${li}/><path d="M4.5 20c.8-3.8 3.8-5.5 7.5-5.500s6.7 1.7 7.5 5.5" ${li}/>`, '0 0 24 24')}
@@ -2589,7 +2713,7 @@ window.LOOTUP_RUN = () => {
     // On a computer the main button stands under the things it belongs to, not across the whole window
     let placeOn = null; const placeEye = window.ResizeObserver ? new ResizeObserver(() => placeMain()) : null;
     function placeMain() {
-        const box = $('#mb-wrap'), v = cur().s, el = root.classList.contains('pc') && !sheet && !box.classList.contains('duo') && $(v === 'upgrade' || v === 'home' && !CASES_ON ? '#up > .side' : v === 'topup' ? '#screen > :last-child' : '#none');
+        const box = $('#mb-wrap'), v = cur().s, el = root.classList.contains('pc') && !sheet && (v === 'cow' || !box.classList.contains('duo')) && $(v === 'upgrade' || v === 'cow' || v === 'home' && !CASES_ON ? '#up > .side' : v === 'topup' ? '#screen > :last-child' : '#none');
         if (placeEye && placeOn !== el) { placeEye.disconnect(); placeOn = el; if (el) placeEye.observe(el); }
         box.classList.toggle('at', !!el); if (!el) { box.style.cssText = ''; return; }
         let x = 0, y = 0; for (let n = el; n && n.id !== 'frame'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
@@ -2613,7 +2737,7 @@ window.LOOTUP_RUN = () => {
             usePrices();
         }
         S.mine.forEach(o => checkCase(o));
-        lastUp = null; stack = restarted === true ? [upEntry(null)] : openLink() || [S.rk ? { s: 'home' } : upEntry(null)]; render(true); syncMain();
+        lastUp = null; stack = restarted === true ? [upEntry(null)] : openLink() || [S.rk ? { s: 'home' } : S.cow ? { s: 'cow' } : upEntry(null)]; render(true); syncMain();
         if (restarted === true) toast(t('resetDone'));
     }
 

@@ -35,8 +35,8 @@ SAVE = BOT['saveAfterSeconds']['game']                    # seconds between a ch
 PRICES = BOT['saveAfterSeconds']['prices']                # the same for new prices while nobody plays
 PER_MINUTE = BOT['players']['actionsPerMinute']             # actions of one player
 RATE = SETTINGS['links']['coinPrice']      # the price of TON
-PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'unout', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram', 'rocket', 'land', 'flight'}
-PRICED = {'rocket', 'open', 'upgrade', 'sell', 'buy', 'out', 'make'}      # these need the prices the player has seen
+PLAYS = {'state', 'invoice', 'check', 'open', 'upgrade', 'sell', 'buy', 'out', 'unout', 'make', 'unmake', 'client', 'quote', 'gift', 'arrived', 'rate', 'gram', 'rocket', 'land', 'flight', 'cow', 'step', 'take'}
+PRICED = {'rocket', 'cow', 'open', 'upgrade', 'sell', 'buy', 'out', 'make'}      # these need the prices the player has seen
 CASE = re.compile(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', re.ASCII)
 READS = ('state', '!about', '!quote')      # these change nothing
 PAYLOAD = re.compile(r'lu1:([0-9a-f]{24}):(.{0,20})')      # what an invoice carries: the number of the payment and the promo code
@@ -497,6 +497,10 @@ class Game:
             return await self.run(uid, 'upgrade', g('uids', 'stars', 'ch', 'mul', 'lock', 'target', 'chance'), day, rid)
         if act == 'rocket':
             return await self.run(uid, 'rocket', g('bet', 'auto'), day, rid)
+        if act == 'cow':
+            return await self.run(uid, 'cow', g('bet', 'q'), day, rid)
+        if act in ('step', 'take'):
+            return await self.run(uid, act, g('n'), '', rid)
         if act == 'land':
             return await self.run(uid, 'land', {}, '', rid, now=arrived)
         if act == 'invoice':
@@ -766,7 +770,7 @@ class Game:
         if uid not in self.players:
             return t['nobody']
         p, a = self.players[uid], (await self.run(uid, '!about', {}))['res']
-        out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'free', 'marked', 'items', 'worth', 'cases', 'rides', 'ups', 'wins', 'out', 'wait')})
+        out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'free', 'marked', 'items', 'worth', 'cases', 'rides', 'walks', 'ups', 'wins', 'out', 'wait')})
         return (t['isblocked'] + '\n' if p.get('b') else '') + out + ('\n\n' + t['best'] + '\n' + '\n'.join(a['best']) if a['best'] else '')
 
     async def do_give(self, user, rest, t, here, mine, cmd):
@@ -841,7 +845,7 @@ class Game:
 
     async def sums(self):
         a = [(await self.run(k, '!about', {}))['res'] for k, p in list(self.players.items()) if p['s']]
-        return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'rides', 'ups', 'wins', 'wait', 'out')}
+        return {k: sum(x[k] for x in a) for k in ('balance', 'worth', 'waiting', 'cases', 'rides', 'walks', 'ups', 'wins', 'wait', 'out')}
 
     async def do_deposits(self, user, rest, t, here, mine, cmd):
         return await self.deposits.command(rest, 'ru' if t is TEXT['ru'] else 'en')
@@ -859,7 +863,7 @@ class Game:
 
     async def do_stats(self, user, rest, t, here, mine, cmd):
         s = await self.sums()
-        return t['stats'].format(all=len(self.players), day=len([1 for p in self.players.values() if time.time() - p.get('t', 0) < 86400]), tops=(await self.use(self.db.received))[0], **{k: stars(s[k]) for k in ('cases', 'rides', 'ups', 'wins', 'out', 'wait')})
+        return t['stats'].format(all=len(self.players), day=len([1 for p in self.players.values() if time.time() - p.get('t', 0) < 86400]), tops=(await self.use(self.db.received))[0], **{k: stars(s[k]) for k in ('cases', 'rides', 'walks', 'ups', 'wins', 'out', 'wait')})
 
     async def do_money(self, user, rest, t, here, mine, cmd):
         s, b = await self.sums(), self.bank

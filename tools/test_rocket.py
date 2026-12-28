@@ -126,13 +126,50 @@ async def main():
     assert d['view']['gifts'][0]['f'] == 1
     await refused(game.run('4', 'out', {'uids': [d['view']['gifts'][0]['uid']]}), 'free')
 
+    # the cow: a geometric progression, and 95% comes back wherever a player stops
+    got = js('''(() => { const N = 400000, out = []; for (const q of COW.ratios) { const top = lastStep(q), n = Array(top + 1).fill(0);
+        for (let i = 0; i < N; i++) { const far = safeSteps(q, (i + .5) / N); for (let k = 1; k <= far; k++) n[k]++; }
+        out.push({ q, top, raw: n.map((x, k) => x / N * q ** k).slice(1), paid: n.map((x, k) => x / N * term(q, k)).slice(1), y: n.map((_, k) => term(q, k)) }); } return out; })()''')
+    for w in got:
+        assert all(abs(x - .95) < .004 for x in w['raw']) and all(.94 < x <= .954 for x in w['paid']), w
+        print('the cow, q =', w['q'], 'steps up to', w['top'], w['y'][:6], '… gives back', round(min(w['paid']), 4), 'to', round(max(w['paid']), 4))
+    async def far(i, n): of(i)['cow']['far'] = n
+    async def start(i, bet, q, n):
+        # the first step is a part of the start, so the test plays until it comes off
+        while True:
+            d = await act(i, 'cow', bet=bet, q=q)
+            if d['view']['cow']:
+                of(i)['cow']['far'] = n
+                return d
+    await act(5, 'state'); await game.run('5', '!paid', {'n': 1000000})
+    for bad in ({'bet': 5, 'q': 1.5}, {'bet': 100, 'q': 1.4}, {'bet': 100}, {'bet': 100, 'q': '2'}):
+        await refused(act(5, 'cow', **bad), 'bad')
+    assert (await act(5, 'step', n=0))['error'] == 'gone' == (await act(5, 'take', n=0))['error']
+    d = await start(5, 500, 1.5, 4)
+    assert set(d['view']['cow']) == {'bet', 'q', 'n', 'at', 'prizes'} and d['view']['cow']['n'] == 1 and 'far' not in json.dumps(d['view']['cow']) and (await act(5, 'cow', bet=100, q=2))['error'] == 'flying'
+    assert not [h for h in d['hist'] if h['k'] == 'cow' and h['r'] == d['view']['cow']['at']], 'nothing about this walk before its end'
+    have, shown = d['view']['balance'], d['view']['cow']['prizes']
+    assert (await act(5, 'step', n=1))['view']['cow']['n'] == 2 and (await act(5, 'step', n=1))['error'] == 'gone' and of(5)['cow']['n'] == 2, 'one step once'
+    await act(5, 'step', n=2)
+    d = await act(5, 'take', n=3); h = d['hist'][0]
+    assert h['won'] and h['y'] == 3.37 and h['s'] == 3 and h['far'] == 4 and h['id'] == shown[3]['id'] and d['view']['gifts'][0]['lk'] == shown[3]['lk'] and d['view']['balance'] == have + 1685 - h['v'] and d['view']['cow'] is None, h
+    d = await start(5, 100, 2, 2); have = d['view']['balance']; await act(5, 'step', n=1); d = await act(5, 'step', n=2)
+    assert not d['hist'][0]['won'] and d['hist'][0]['s'] == 2 and d['view']['balance'] == have and d['hist'][0]['n'] == -100
+    d = await start(5, 100, 2, 6)
+    for n in range(1, 6):
+        d = await act(5, 'step', n=n)
+    assert d['hist'][0]['won'] and d['hist'][0]['y'] == 64 and d['view']['cow'] is None, 'after the last step the money is taken by itself'
+    await start(5, 100, 1.25, 9); await act(5, 'step', n=1); kept = dict(of(5)['cow']); game.drop(); await game.ready(); assert of(5)['cow'] == kept, 'the walk is in the database'; await act(5, 'take', n=2)
+    await act(6, 'state'); await game.run('6', '!give', {'n': 100000}); await start(6, 600, 1.5, 9); d = await act(6, 'take', n=1)
+    assert d['view']['gifts'][0]['f'] == 1 and d['view']['free'] == d['view']['balance'], 'free BRPT stay free'
+
     # a restart in the middle of a flight
     await act(1, 'rocket', bet=100); kept = dict(of(1)['rk'])
     game.drop(); await game.ready()
     assert of(1)['rk'] == kept, 'the flight is in the database'
     # the ledger agrees with the balance
     await rig(1, 1, 5); await act(1, 'state')
-    for i in (1, 2, 3, 4):
+    for i in range(1, 7):
         assert game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(i)).fetchone()[0] == of(i)['balance']
     # the cases are switched off
     assert (await act(1, 'open', id='x_pocket', n=1))['error'] == 'gone'
