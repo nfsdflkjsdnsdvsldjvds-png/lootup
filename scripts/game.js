@@ -845,16 +845,18 @@ window.LOOTUP_RUN = () => {
         if (stack.length > 1) { stack.pop(); usePrices(); render(true); }
     }
     function render(anim) {
-        const e = cur(), scr = $('#screen'), app = $('#app');
+        const e = cur(), scr = $('#screen'), app = $('#app'), from = scr.dataset.v, turn = anim && !calm && from !== e.s, old = turn && leaveSpace();
         $('#bar').hidden = e.s === 'boot' || e.s === 'dead' || e.s === 'minor'; $('#demo-line').hidden = $('#bar').hidden || LIVE;   // the line is only for the demo in a browser
         $('#demo-line').textContent = t('demoLine'); scr.dataset.v = e.s;
         root.lang = S.lang;
         scr.innerHTML = VIEWS[e.s](e);
         scr.classList.remove('in');
-        if (anim) { void scr.offsetWidth; scr.classList.add('in'); }
+        const fly = turn && scr.querySelector('.space');           // between two pages in space the camera turns, other pages just slide in
+        if (anim && !fly) { void scr.offsetWidth; scr.classList.add('in'); }
         scr.scrollTop = e.scroll || 0;
         renderBar(); renderTabs(); syncBack(); chrome();
         if (READY[e.s]) READY[e.s](e);
+        if (fly) { const [a, b] = [from, e.s].map(s => VIEWPOINT[s]); turnSpace(old, ...(a && b ? [Math.sign(b[0] - a[0]), b[1] - a[1]] : [0, -.6])); }
         fillGoals();
         Main.set(sheet ? sheet.main : MAIN[e.s](e)); placeMain();
         if (!S.adult && !sheet && !['boot', 'dead', 'minor', 'doc', 'support'].includes(e.s)) ageSheet();
@@ -1750,14 +1752,53 @@ window.LOOTUP_RUN = () => {
     };
     const SKY = [starSky(70, 360, .9, 11), starSky(24, 480, 1.7, 47)];
     // The stars go by the clock, so they don't jump back when a page is drawn again
+    const late = (from = 0) => `animation-delay:${(from - performance.now() / 1000).toFixed(2)}s`;
     const spaceHtml = () => {
-        const late = (from = 0) => `animation-delay:${(from - performance.now() / 1000).toFixed(2)}s`;
         return `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]};${late()}'></i><i class="near" style='background-image:${SKY[1]};${late()}'></i><i class="planet"></i><i class="meteor" style="${late(3)}"></i></div>`;
     };
     // Over the space behind the sine: long waves that drift past each other
     const waveTile = (wide, high, lines) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${wide}' height='${high}'>${lines.map(([a, c, w, o, shift]) => `<path d='${Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${(wide * i / 60).toFixed(1)} ${(high / 2 - Math.sin(i / 30 * Math.PI + shift) * a).toFixed(1)}`).join('')}' fill='none' stroke='${c}' stroke-width='${w}' opacity='${o}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
     const WAVES = [waveTile(520, 300, [[96, '#4cd07d', 1.5, .5, 0], [82, '#35b8a0', 1.2, .38, .35], [68, '#2f86d8', 1, .3, .7]]), waveTile(760, 300, [[118, '#ff5a64', 1.4, .4, 2], [102, '#c43f8e', 1.1, .32, 2.3], [86, '#7a4be0', 1, .28, 2.6]])];
-    const wavesHtml = () => `<div class="sea" aria-hidden="true"><i class="w1" style='background-image:${WAVES[0]}'></i><i class="w2" style='background-image:${WAVES[1]}'></i></div>`;
+    const wavesHtml = () => `<div class="sea" aria-hidden="true"><i class="w1" style='background-image:${WAVES[0]};${late()}'></i><i class="w2" style='background-image:${WAVES[1]};${late()}'></i></div>`;
+    // The turn of the camera between two pages: the old sky flies out on one side, the new one flies in from the other. What is near moves further than what is far, and the stars leave streaks.
+    // Where every page lies in space: to the right, down
+    const VIEWPOINT = { home: [0, 0], cow: [1, .35], upgrade: [2, 0], profile: [3, .35], topup: [4, 0] };
+    const DEPTH = { neb: .3, far: .4, near: .85, planet: 1.25, sea: .7 };
+    const STREAKS = (() => {
+        let k = 29; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+        return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='420'>${Array.from({ length: 34 }, () => { const w = 50 + r() * 150; return `<rect x='${(r() * (600 - w)).toFixed(0)}' y='${(r() * 418).toFixed(0)}' width='${w.toFixed(0)}' height='${(.7 + r() * 1.1).toFixed(1)}' rx='1' fill='${r() < .7 ? '#dfe9ff' : '#d9b8ff'}' opacity='${(.25 + r() * .6).toFixed(2)}'/>`; }).join('')}</svg>`).replace(/'/g, '%27')}")`;
+    })();
+    // A copy of the sky as it is now, with the colours of its page, because these depend on the page around it
+    function leaveSpace() {
+        const sky = $('#screen .space:not(.gone)'); if (!sky) return null;
+        const copy = sky.cloneNode(true), sea = $('#up > .sea');
+        for (const c of ['neb', 'planet']) { const st = getComputedStyle(sky.querySelector('.' + c)), to = copy.querySelector('.' + c).style; for (const k of ['backgroundImage', 'boxShadow', ...(c === 'planet' ? ['top', 'width', 'height'] : [])]) to[k] = st[k]; }
+        if (sea && getComputedStyle(sea).display !== 'none') copy.append(sea.cloneNode(true));
+        copy.querySelectorAll('.far, .near, .w1, .w2').forEach(el => { el.style.animationDelay = `${(-performance.now() / 1000).toFixed(2)}s`; });
+        copy.querySelectorAll('.meteor, .dash').forEach(el => el.remove());
+        copy.classList.add('gone');
+        return copy;
+    }
+    function turnSpace(old, dx, dy, what) {
+        const sky = $('#screen .space'); if (!sky || !sky.animate || calm) return;
+        document.querySelectorAll('.space.gone, .space .dash').forEach(el => el.remove());
+        const time = { duration: 800, easing: 'cubic-bezier(.55, 0, .12, 1)', fill: 'both' }, away = (c, k) => `${(dx * DEPTH[c] * k * 100).toFixed(1)}vw ${(dy * DEPTH[c] * k * 100).toFixed(1)}vh`;
+        const layers = (box, c) => c === 'sea' ? [box === sky ? $('#up.waves > .sea') : box.querySelector('.sea')] : [box.querySelector('.' + c)];
+        const runs = [], big = c => c === 'neb' ? 1.5 : 1;             // the nebula is larger while it moves, so that its edge never shows
+        for (const c of Object.keys(DEPTH)) {
+            for (const el of layers(sky, c)) if (el) { const o = getComputedStyle(el).opacity; runs.push(el.animate([{ translate: away(c, 1), scale: big(c), opacity: 0 }, { opacity: o, offset: .7 }, { translate: '0 0', scale: 1, opacity: o }], time)); }
+            if (old) for (const el of layers(old, c)) if (el) runs.push(el.animate([{ translate: '0 0', scale: 1 }, { translate: away(c, -1), scale: big(c) }], time));
+        }
+        if (old) { sky.after(old); runs.push(old.animate([{ opacity: 1 }, { opacity: 1, offset: .25 }, { opacity: 0, offset: .8 }, { opacity: 0 }], time)); }
+        const dash = document.createElement('i'), a = Math.atan2(dy * innerHeight, dx * innerWidth);
+        dash.className = 'dash'; dash.style.backgroundImage = STREAKS; sky.append(dash);
+        runs.push(dash.animate([{ transform: `rotate(${a}rad) translateX(300px)`, opacity: 0 }, { opacity: .85, offset: .35 }, { opacity: 0, offset: .75 }, { transform: `rotate(${a}rad) translateX(-300px)`, opacity: 0 }], time));
+        // The page itself comes along with the camera
+        const parts = what || [...sky.parentNode.children].filter(el => !el.matches('.space, .sea'));
+        parts.forEach((el, i) => el.animate([{ translate: `${dx * 64}px ${dy * 64}px`, opacity: 0 }, { translate: '0 0' }], { duration: 460, delay: 40 + Math.min(i, 7) * 24, easing: 'cubic-bezier(.16, .8, .24, 1)', fill: 'backwards' }));
+        const end = () => { dash.remove(); if (old) old.remove(); runs.forEach(r => r.cancel()); };
+        runs[runs.length - 1].onfinish = end;
+    }
     const unitGrid = Array.from({ length: 13 }, (_, i) => { const d = (i - 6) * CR / 5; return `M${(CX + d).toFixed(1)} ${CY - CR * 1.2}v${CR * 2.4}M${CX - CR * 1.2} ${(CY + d).toFixed(1)}h${CR * 2.4}`; }).join('');
     const unitSvg = () => `
           <defs>
@@ -1872,12 +1913,13 @@ window.LOOTUP_RUN = () => {
     // Every look has its button
     function setLook(sine) {
         if (busy || S.sine === sine || cur().s !== 'upgrade') return;
-        const e = cur(); S.sine = sine; save();
+        const e = cur(), old = calm ? null : leaveSpace(); S.sine = sine; save();
         $('#look').outerHTML = sineHtml(); $('#look2').outerHTML = unitHtml();
         $('#up').classList.remove('waves', 'cosmos'); $('#up').classList.add(upLook());
         $('.wheel').classList.remove('graph', 'circ'); $('.wheel').classList.add(wheelLook());
         $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
         drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
+        turnSpace(old, 0, sine ? -.9 : .9, [$('.wheel')]);
     }
     const speedHtml = () => `<button class="spd ${S.fast ? 'on' : ''}" id="spd" data-a="speed" aria-label="${t('speed')}: ${t(S.fast ? 'fast' : 'normal')}">${ico('i-bolt')}<span>${t(S.fast ? 'fast' : 'normal')}</span></button>`;
     // The gear opens a menu where the player sets all six quick buttons
