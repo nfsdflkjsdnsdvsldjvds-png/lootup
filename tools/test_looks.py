@@ -14,7 +14,7 @@ import looks as L
 from db import Db
 from game import Game
 
-SEE = '''JSON.stringify({ cases: CASES.map(c => ({ id: c.id, off: !!c.off, price: c.price, one: !!c.mono, cheap: !!c.cheap, noModel: (c.prizes || []).filter(x => x.id && !(x.lk && x.lk[0] && x.lk[1] >= 0)).length, pr: (c.prizes || []).map(x => [x.nm || (x.lk ? x.lk[0] : x.id || 'BRPT'), x.v, x.p]) })),
+SEE = '''JSON.stringify({ cases: CASES.map(c => ({ id: c.id, off: !!c.off, price: c.price, one: !!c.mono, cheap: !!c.cheap, noModel: (c.prizes || []).filter(x => x.id && !(x.lk && x.lk[0] && x.lk[1] >= 0)).length, pr: (c.prizes || []).map(x => [x.nm || (x.lk ? x.lk[0] : x.id || 'Stars'), x.v, x.p]) })),
   aims: AIMS.map(a => [a.id, a.m || '', a.v, a.k || 1, aimLook(a)]), backs: BACKDROPS.map(b => b[0]) })'''
 
 

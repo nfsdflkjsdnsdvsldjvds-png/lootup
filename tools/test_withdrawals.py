@@ -49,7 +49,7 @@ async def main():
     me = lambda: game.players['111']['s']
     rows = lambda: sorted(game.db.ask("SELECT uid, state FROM gifts WHERE player_id = '111'").fetchall())
     await play(ANN, 'state'), await play(BOB, 'state')
-    await game.run('111', '!paid', {'n': 1000000})      # paid: what free BRPT buys can't be withdrawn (test_free.py)
+    await game.run('111', '!paid', {'n': 1000000})      # paid: what free Stars buys can't be withdrawn (test_free.py)
     for _ in range(2):
         assert 'error' not in await play(ANN, 'buy', id='plushpepe'), 'needs an NFT for the check'
     uids, balance = sorted(g['uid'] for g in me()['gifts']), me()['balance']

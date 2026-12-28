@@ -27,7 +27,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `prices.starUsd` | what one Star brings when it is withdrawn from the bot, in dollars. `/bot` on the server shows the rate Telegram has now |
 | `prices.markup` | the shop's price above the market, 0.11 = 11%. Together with `sellRate` it makes an NFT in a case worth exactly its market price: (1 + 0.1111) × 0.9 = 1 |
 | `prices.sellRate` | the price an NFT sells for, part of the shop's price |
-| `topUp.brptPerStar` | BRPT for one Star |
+| `topUp.brptPerStar` | Stars for one Star |
 | `topUp.limits` | smallest and largest top-up, in Stars |
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
 | `topUp.gram` | Gram (formerly TON) at the top-up. The bot reads the rate on Fragment. `starUsd`: the price of a Star in dollars there, for when Fragment does not answer. `stars`: Stars for 1 Gram in the browser demo |
@@ -36,9 +36,9 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `rocket.return` | what the rocket gives back on average, 0.95 = 95%. The page and the documents name this number too |
 | `rocket.curve` | the height is y = 1 + x² / this number, x in seconds. Smaller is faster |
 | `rocket.maxX` | at this multiplier the money is taken by itself |
-| `rocket.maxWin` | the largest win of the rocket and the cow in BRPT. NFTs in the stake may be worth half of it at most; a dear stake reaches it at a lower multiplier |
-| `rocket.holdSeconds` | the winnings are paid as an NFT and BRPT on top. After so many seconds a dearer NFT comes up |
-| `rocket.bets` | smallest and largest stake in BRPT. The largest win in BRPT stakes is the largest stake times `maxX`, but not more than `maxWin` |
+| `rocket.maxWin` | the largest win of the rocket and the cow in Stars. NFTs in the stake may be worth half of it at most; a dear stake reaches it at a lower multiplier |
+| `rocket.holdSeconds` | the winnings are paid as an NFT and Stars on top. After so many seconds a dearer NFT comes up |
+| `rocket.bets` | smallest and largest stake in Stars. The largest win in Stars stakes is the largest stake times `maxX`, but not more than `maxWin` |
 | `rocket.quickBets`, `autos` | the six buttons: three stakes and three multipliers for taking the money by itself |
 | `cow.return` | what the cow gives back on average, 0.95 = 95% |
 | `cow.ratios` | the three ratios q a player can choose: after n steps the multiplier is qⁿ, and every step after the first comes off with the chance 1 / q |
@@ -51,11 +51,11 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `cases.winSteps`, `winWeights`, `lossSteps`, `brptSteps`, `cheapBrpt` | the steps of the prizes as parts of the case price, and how the chances are shared |
 | `cases.nftOnlyFrom` | from this price a case has only NFTs |
 | `cases.pricedAt` | the rates at which the case prices in `cases.json` were set |
-| `freeCase` | BRPT needed once, days between openings, chance of the NFT and `[BRPT, chance]`. All chances together are 100 |
+| `freeCase` | Stars needed once, days between openings, chance of the NFT and `[Stars, chance]`. All chances together are 100 |
 | `upgrade.rate`, `fade` | the player's share of a fair chance, and how it falls for high multipliers |
 | `upgrade.maxChance`, `minChance`, `maxNfts` | limits of the wheel |
 | `upgrade.quickButtons`, `multipliers` | three percentages and three multipliers, and the range for own multipliers |
-| `levels` | `[level, BRPT]` from low to high |
+| `levels` | `[level, Stars]` from low to high |
 | `ownCases` | level needed, `[fewest, most]` NFTs, cases per player |
 | `rewards` | share of a friend's top-up, and share of an opening for the author of a case |
 | `withdrawals` | NFTs in one request, requests waiting at a time |
@@ -64,6 +64,6 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `casesShown` | cases of a group before "Show all" |
 | `demo` | what a visitor has in the browser demo |
 
-In `cases.json`, `single` holds cases with one collection: `mono` is a list of `[look, price multiple]`. `"Angel"` is a model, `"*Black"` a backdrop, `"#Paw"` a symbol, `null` is BRPT. The same words work in `rareModels` in `gifts.json`. The multiples count until the server has looked at the market, see MARKET.md.
+In `cases.json`, `single` holds cases with one collection: `mono` is a list of `[look, price multiple]`. `"Angel"` is a model, `"*Black"` a backdrop, `"#Paw"` a symbol, `null` is Stars. The same words work in `rareModels` in `gifts.json`. The multiples count until the server has looked at the market, see MARKET.md.
 
-The chances under the prizes always come from these numbers, so players see what really counts. Some texts and the documents name numbers too (90%, 300 BRPT, 7 days, 1%). When you change one of those, change the text as well.
+The chances under the prizes always come from these numbers, so players see what really counts. Some texts and the documents name numbers too (90%, 300 Stars, 7 days, 1%). When you change one of those, change the text as well.

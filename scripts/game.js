@@ -25,11 +25,11 @@ window.LOOTUP_RUN = () => {
         { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
         S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
         for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
-        S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
+        S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[Stars, chance]');
         if (Math.abs(s.freeCase.brpt.reduce((n, x) => n + x[1], s.freeCase.nftChance) - 100) > 1e-6) bad('settings.json', 'the chances of freeCase must add up to 100');
         S('upgrade.rate', .1, .99); S('upgrade.fade', 0, .9); S('upgrade.maxChance', 1, 95); S('upgrade.minChance', .001, 1); S('upgrade.maxNfts', 1, 50, true); list(s, 'settings.json', 'upgrade.quickButtons', plus, 'six numbers above 0'); list(s, 'settings.json', 'upgrade.multipliers', plus, 'two numbers above 0');
         if (s.upgrade.quickButtons.length !== 6 || s.upgrade.multipliers.length !== 2) bad('settings.json', 'upgrade.quickButtons needs six numbers and upgrade.multipliers two');
-        list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, BRPT], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
+        list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, Stars], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
         if (!s.levels.some(x => x[0] === S('ownCases.fromLevel', 1, 1e6))) bad('settings.json', 'ownCases.fromLevel must be one of the levels');
         list(s, 'settings.json', 'ownCases.nfts', plus, 'two numbers'); if (s.ownCases.nfts.length !== 2 || s.ownCases.nfts[0] > s.ownCases.nfts[1]) bad('settings.json', 'ownCases.nfts must be [fewest, most]');
         S('ownCases.perPlayer', 1, 100, true); S('rewards.friend', 0, .5); S('rewards.author', 0, .1); S('withdrawals.maxNfts', 1, 50, true); S('withdrawals.maxWaiting', 1, 50, true); S('history', 10, 500, true); S('times.upgrade.normal', 500, 60000); S('times.upgrade.fast', 500, 60000); S('times.case', 1500, 60000); S('casesShown', 1, 200, true); S('demo.balance', 0, 1e9, true);
@@ -209,7 +209,7 @@ window.LOOTUP_RUN = () => {
         }
         c.off = kept[0]; c.prizes.forEach((x, i) => { x.p = kept[1][i]; });
     }
-    // The winning side of a cheap case: as much as possible goes to the NFTs. BRPT worth more than the smallest win drop just as often as the prize above them,
+    // The winning side of a cheap case: as much as possible goes to the NFTs. Stars worth more than the smallest win drop just as often as the prize above them,
     // so a dearer prize still never drops more often than a cheaper one, and all the rest is the smallest win. up: from cheap to dear, room: what this side may return
     function cheapWin(c, up, pay, room) {
         const nfts = up.filter(x => x.id), low = nfts.length ? nfts[0].v : 1, weight = [];
@@ -309,7 +309,7 @@ window.LOOTUP_RUN = () => {
     const PROMO_BONUS = D.settings.topUp.promoBonus;   // percent, the same for every code
     // Bloggers' codes are listed in config.js: promoCodes: ['LOOT5', 'ANNA']
     const PROMO = Object.fromEntries((Array.isArray(CFG.promoCodes) ? CFG.promoCodes : ['LOOT5']).map(c => String(c).trim().toUpperCase()).filter(c => /^[A-Z0-9А-ЯЁІЇЄҐ_-]{2,20}$/.test(c)).map(c => [c, PROMO_BONUS]));
-    const STAR_RATE = D.settings.topUp.brptPerStar;   // BRPT for 1 Telegram Star
+    const STAR_RATE = D.settings.topUp.brptPerStar;   // Stars for 1 Telegram Star
     const LIMITS = D.settings.topUp.limits;   // smallest and largest top-up, in Stars
     // The bot keeps 5% on the smallest chances and a little more as the chance grows, up to 13% at 80%. The wheel always shows the real chance
     const UPGRADE_RATE = D.settings.upgrade.rate, UPGRADE_FADE = D.settings.upgrade.fade;
@@ -328,7 +328,7 @@ window.LOOTUP_RUN = () => {
     const timeOf = y => Math.sqrt(Math.max(0, y - 1) * ROCKET.curve) * 1000;
     const goneAt = x => { const y = Math.floor(ROCKET.return / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
     const digits = y => Math.floor(y * 100 + 1e-6) / 100;
-    // A stake is BRPT or NFTs. NFTs count with their price and may be worth more than the largest stake in BRPT, so the winnings have a limit too: a dear stake reaches it at a lower multiplier
+    // A stake is Stars or NFTs. NFTs count with their price and may be worth more than the largest stake in Stars, so the winnings have a limit too: a dear stake reaches it at a lower multiplier
     const MAX_GIFTS = ROCKET.maxWin / 2, capOf = bet => Math.floor(ROCKET.maxWin / bet * 100 + 1e-6) / 100;
     const goalOf = f => Math.min(f.auto || ROCKET.maxX, ROCKET.maxX, capOf(f.bet));   // here the money is taken by itself
     // How a flight has ended by now, null while it goes on. out: the player takes the money at this moment
@@ -340,7 +340,7 @@ window.LOOTUP_RUN = () => {
     }
     const flightEnd = f => f.at + (goalOf(f) <= f.gone ? timeOf(goalOf(f)) : timeOf(f.gone + .01)) + 5;
     const paysOut = (bet, y) => Math.floor(bet * y + 1e-6);
-    // What a stake has grown to is paid as an NFT and the rest in BRPT. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the BRPT on top grow.
+    // What a stake has grown to is paid as an NFT and the rest in Stars. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the Stars on top grow.
     // All of them are chosen at the start, so the page shows exactly what the server pays, whatever prices do in between. null: not enough for any NFT yet
     const HOLD = ROCKET.holdSeconds * 1000;
     const bestFor = has => { let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break; return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v }; };
@@ -349,7 +349,7 @@ window.LOOTUP_RUN = () => {
     /* The cow. It goes step by step, and the multiplier is a geometric progression: q after the first step, q² after the second, qⁿ after n steps. The player chooses q.
        - After every step the player takes the money or goes on. The same number as everywhere decides before the first step how far the cow gets: as long as qⁿ is not more than 0.95 / (1 - number).
          So n steps come off in 95% / qⁿ of all walks, every step after the first one with the chance 1 / q, and on average 95% of the stakes come back, whenever a player stops.
-       - The winnings are an NFT and BRPT on top, like with the rocket. Stakes are the same too. */
+       - The winnings are an NFT and Stars on top, like with the rocket. Stakes are the same too. */
     const COW = D.settings.cow;
     const term = (q, n) => digits(Math.pow(q, n));
     const lastStep = (q, bet = ROCKET.bets[0]) => { let n = 0; while (Math.pow(q, n + 1) <= Math.min(COW.maxX, ROCKET.maxWin / bet)) n++; return n; };      // here the money is taken by itself
@@ -477,7 +477,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'db0be62720';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '391e2ffca4';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -598,8 +598,7 @@ window.LOOTUP_RUN = () => {
         if (navigator.share) { try { await navigator.share({ title: 'LootUp', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
         copy(text + ' ' + url); toast(t('copied'));
     }
-    const STAR = '<svg class="st" aria-hidden="true"><use href="#i-coin"/></svg>';   // the sign of BRPT
-    const TGSTAR = '<svg class="st" aria-hidden="true"><use href="#i-star"/></svg>';   // the sign of Telegram Stars, only at the top-up
+    const STAR = '<svg class="st" aria-hidden="true"><use href="#i-star"/></svg>';   // the sign of Stars
     const val = n => `<span class="v">${STAR} ${nf(n)}</span>`;
     const name = o => o[S.lang];
     // Streamer mode: own sums turn into dots, numbers in the upgrader into bars
@@ -1504,7 +1503,7 @@ window.LOOTUP_RUN = () => {
   <p class="promo-n" id="giftN" role="status">${gf.note}</p>
   <button class="pill q wide" id="giftPaste" data-a="giftPaste" ${clipShow ? '' : 'hidden'} ${gf.wait ? 'disabled' : ''}>${ico('i-paste')}${t('ngPaste')}</button>
   ${chatLink(GIFT_NAME)}
-  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.sales).map(([n, v]) => row(t((q.market === 'Getgems' ? 'ngBy_' : 'ngTg_') + n), `<span class="v">${nf(v)} ${TGSTAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
+  ${q ? `<div class="proof">${row(t('ngGift'), esc(q.gift))}${q.model ? row(t('ngModel'), esc(q.model)) : ''}${Object.entries(q.sales).map(([n, v]) => row(t((q.market === 'Getgems' ? 'ngBy_' : 'ngTg_') + n), `<span class="v">${nf(v)} ${STAR}</span>`)).join('')}${row(t('payGet'), '≈ ' + val(q.brpt))}</div>
   <p class="kept left">${t(q.market === 'Getgems' ? 'ngCut' : 'ngCutTg', { p: q.cut })}${q.review ? ' ' + t('ngCheckBy') : ''}</p>` : ''}
   <p class="kept left">${t(q ? 'ngFinal' : 'ngHow', { a: esc(GIFT_NAME) })}</p>`;
     }
@@ -1539,8 +1538,8 @@ window.LOOTUP_RUN = () => {
         if (d.st === 'paid') { Object.assign(gf, { link: '', q: null, dep: null, wait: false }); topped(d.n, lvl); }
         else if (d.st === 'new') gf.note = t('ngNotYet'); else if (d.st === 'review') gf.dep.st = 'review'; else { gf.dep = gf.q = null; gf.note = t('ngOver'); }
     });
-    const starsHtml = () => `<label class="amt"><span>${t('amount')}</span><input id="amt" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="8" placeholder="0" value="${esc(pay.amt)}"><b>${TGSTAR}</b></label>
-  <p class="getl"><span id="getN"></span><span>1 ${TGSTAR} = ${val(STAR_RATE)}</span></p>
+    const starsHtml = () => `<label class="amt"><span>${t('amount')}</span><input id="amt" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="8" placeholder="0" value="${esc(pay.amt)}"><b>${STAR}</b></label>
+  <p class="getl"><span id="getN"></span>${STAR_RATE === 1 ? '' : `<span>1 ${STAR} = ${val(STAR_RATE)}</span>`}</p>
   ${promoHtml()}`;
     const promoHtml = () => `${pay.code ? `<div class="promo on"><span>${t('promoOn', { c: pay.code, p: PROMO[pay.code] })}</span><button data-a="promoOff" aria-label="${t('close')}">${ico('i-x')}</button></div>`
             : `<div class="promo"><input id="promo" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="20" placeholder="${t('promo')}" aria-label="${t('promo')}"><button data-a="promo">${t('apply')}</button></div>`}
@@ -1580,7 +1579,7 @@ window.LOOTUP_RUN = () => {
             s.max = a.length - 1; s.value = i; s.style.setProperty('--f', i / (a.length - 1) * 100 + '%'); s.setAttribute('aria-valuetext', nf(a[i]) + ' Gram');
             $('#getN').innerHTML = !grams() ? `<i>${t('limits', { a: nf(gm.lo), b: nf(gm.hi) + ' Gram' })}</i>` : gm.rate ? `${gramExtra() ? `<small>+${nf(gramExtra())}</small> ` : ''}${val(gramBase() + gramExtra())}` : `<i>${t('grAsk')}</i>`;
             for (const b of $('.gquick').children) { const on = +b.dataset.v === +gm.amt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = gm.wait; }
-            $('#gramR').innerHTML = gm.rate ? t('grRate', { n: nf(gm.rate) + ' ' + TGSTAR }) : '';
+            $('#gramR').innerHTML = gm.rate ? t('grRate', { n: nf(gm.rate) + ' ' + STAR }) : '';
             $('#gramN').hidden = !gm.note; $('#gramN').textContent = gm.note;
             $('#gram').disabled = s.disabled = gm.wait; $('#gramW').innerHTML = walletHtml();
             gramRate(); if (LIVE) wallet().catch(() => { });
@@ -1693,7 +1692,7 @@ window.LOOTUP_RUN = () => {
         if (document.activeElement) document.activeElement.blur();
         const row = (a, b) => `<div><small>${a}</small><b>${b}</b></div>`;
         openSheet(`<h2>${t('payT')}</h2><p>${t('payB')}</p>
-    <div class="proof">${row(t('payGet'), val(base()))}${extra() ? row(`${pay.code}, +${PROMO[pay.code]}%`, `<span class="v">+${nf(extra())} ${STAR}</span>`) : ''}${row(t('payWith'), 'Telegram Stars')}${row(t('paySum'), `<span class="v">${nf(paid())} ${TGSTAR}</span>`)}</div>
+    <div class="proof">${row(t('payGet'), val(base()))}${extra() ? row(`${pay.code}, +${PROMO[pay.code]}%`, `<span class="v">+${nf(extra())} ${STAR}</span>`) : ''}${row(t('payWith'), 'Telegram Stars')}${row(t('paySum'), `<span class="v">${nf(paid())} ${STAR}</span>`)}</div>
     <p class="kept">${t('payNote')}</p>`, { text: t('payGo', { g: nf(gain()), n: nf(paid()) + ' ★' }), on: addStars });
     }
     async function addStars() {
@@ -1708,7 +1707,7 @@ window.LOOTUP_RUN = () => {
         save(); topped(plus, lvl);
     }
     // The server makes the invoice, Telegram takes the Stars and tells the server, and the server credits them. What Telegram tells this page
-    // only decides whether it asks the server: BRPT appear when the server says that the payment is confirmed
+    // only decides whether it asks the server: Stars appear when the server says that the payment is confirmed
     async function payStars(lvl) {
         let bill; try { bill = await server('invoice', { amt: paid(), code: pay.code }); } catch (e) { setBusy(false); if (e.message === 'used code' || e.message === 'no code') pay.code = ''; dropSheet(); return refused(e); }
         const stop = why => { setBusy(false); paySheet(); Haptic.note('error'); toast(t(why)); };
@@ -2172,18 +2171,18 @@ window.LOOTUP_RUN = () => {
        The rocket. It flies along the parabola y = 1 + x² / 16: x is the time in seconds, y the multiplier
        ===================================================================== */
     // bet, auto: what the player has set. on: it flies. id: S.rk.at of this flight. t0: its start on this device's clock. res: how the last one ended, from the history
-    // uids: the NFTs in the stake, then the BRPT in bet are not used
+    // uids: the NFTs in the stake, then the Stars in bet are not used
     const fly = { uids: [], bet: Math.max(ROCKET.bets[0], ROCKET.quickBets[1]), auto: 0, on: false, id: 0, t0: 0, res: null, landing: false, said: 0, beat: 0 };
     const times2 = y => 'x' + y.toFixed(2);
     const maxBet = () => Math.min(ROCKET.bets[1], S.balance);
     const stakeNow = () => { fly.uids = fly.uids.filter(giftBy); const gs = fly.uids.map(giftBy); return { uids: fly.uids, gs, bet: gs.length ? gs.reduce((n, g) => n + worthOf(g), 0) : fly.bet }; };
     const stakeOk = s => s.gs.length ? s.bet >= ROCKET.bets[0] && s.bet <= MAX_GIFTS : s.bet >= ROCKET.bets[0] && s.bet <= maxBet();
     const giftOf = gs => gs.length ? { q: gs.length, id: gs[0].id, lk: gs[0].lk } : undefined;
-    const cashOf = r => r.n + (r.nq ? 0 : r.b);      // the BRPT a game has paid
+    const cashOf = r => r.n + (r.nq ? 0 : r.b);      // the Stars a game has paid
     // In the browser demo the page takes the stake itself, and it writes the same lines as tools/rules.js
     const payDemo = s => { const gift = giftOf(s.gs); if (gift) S.gifts = S.gifts.filter(g => !s.uids.includes(g.uid)); else S.balance -= s.bet; return gift ? { gift } : {}; };
     const stakedIn = f => f.gift ? { nq: f.gift.q, from: f.gift.id, flk: f.gift.lk } : {}, paidIn = f => f.gift ? 0 : f.bet;
-    // The button that starts: with too little BRPT it offers the NFTs or a deposit
+    // The button that starts: with too little Stars it offers the NFTs or a deposit
     const startMain = (again, first, on) => {
         const s = stakeNow(); if (!s.gs.length && S.balance < ROCKET.bets[0]) return S.gifts.length ? { text: t('rkGift'), on: () => pickSheet() } : { text: t('topup'), on: () => openTab('topup') };
         return { text: s.gs.length ? t('rkGoN', { n: nf(s.bet) }) : t(again ? 'rkAgain' : first, { n: nf(s.bet) }), off: !stakeOk(s), on, shine: true };
@@ -2233,7 +2232,7 @@ window.LOOTUP_RUN = () => {
         const label = v => +v.toFixed(2);
         $('#rkT').innerHTML = `<path class="grid" d="${over.map(v => `M${px(v).toFixed(1)} ${RY}V${RY - RH - 8}`).join('')}${up.map(v => `M${RX} ${py(v).toFixed(1)}H${RX + RW}`).join('')}"/>` + (S.hide.lab ? '' : over.map(v => `<text x="${px(v).toFixed(1)}" y="${RY + 17}">${label(v)}</text>`).join('') + up.map(v => `<text class="r" x="${RX - 7}" y="${(py(v) + 4).toFixed(1)}">${label(1 + v)}</text>`).join('') + `<text class="r" x="${RX - 7}" y="${RY + 4}">1</text>`);
     }
-    // The NFT the player gets now, and the BRPT on top. The picture changes only together with the NFT
+    // The NFT the player gets now, and the Stars on top. The picture changes only together with the NFT
     function drawGain(p, more) {
         const el = $('#rkP'); if (!el) return; el.hidden = !p; if (!p) { el.dataset.key = ''; return; }
         const key = p.id + p.lk[0] + p.v;
@@ -2364,7 +2363,7 @@ window.LOOTUP_RUN = () => {
         const c = S.cow, r = moo.res; if (c) moo.line = { bet: c.bet, q: c.q, prizes: c.prizes }; else if (!r && !busy || !moo.line) { const b = Math.max(1, stakeNow().bet); moo.line = { bet: b, q: moo.q, prizes: stepPrizes(b, moo.q) }; }
         const l = moo.line, all = !!(c || r || busy), key = [l.bet, l.q, all, l.prizes.map(p => p && p.id + p.lk[0] + p.v)].join(), el = $('#cwLine'); if (el.dataset.key === key) return;
         el.dataset.key = key;
-        el.innerHTML = '<span class="pt zero" style="left:0"></span>' + l.prizes.slice(1, all ? undefined : 4).map((p, i) => { const n = i + 1, has = paysOut(l.bet, term(l.q, n)); return `${arcHtml(i * GAP)}<span class="pt" style="left:${n * GAP}%">${p ? tile(p.id, '', '', p.lk) : `<em>${nf(has)}</em>`}<small><b>${times2(term(l.q, n))}</b>${p ? `+${nf(has - p.v)} ${STAR}` : 'BRPT'}</small></span>`; }).join('');
+        el.innerHTML = '<span class="pt zero" style="left:0"></span>' + l.prizes.slice(1, all ? undefined : 4).map((p, i) => { const n = i + 1, has = paysOut(l.bet, term(l.q, n)); return `${arcHtml(i * GAP)}<span class="pt" style="left:${n * GAP}%">${p ? tile(p.id, '', '', p.lk) : `<em>${nf(has)}</em>`}<small><b>${times2(term(l.q, n))}</b>${p ? `+${nf(has - p.v)} ${STAR}` : 'Stars'}</small></span>`; }).join('');
     }
     // at: the place of X, 2.5 is the top of the arc between the second and the third point. fall: 0 to 1 when the arc has broken and X goes down through the hole
     function drawCow(at, fall = 0) {
@@ -2541,7 +2540,7 @@ window.LOOTUP_RUN = () => {
         x.restore();
         text(GIFTS[o.id].en, 1220, 84, disp, '#fff'); text(`${t('model')}: ${o.lk[0]}`, 1304, 42, sans, 'rgba(255,255,255,.66)');
         x.font = `700 74px ${sans}`; const price = nf(o.v), pw = x.measureText(price).width;
-        try { const im = await svgPic('i-coin', '#ffb300'); x.drawImage(im, W / 2 - (pw + 86) / 2, 1362, 70, 70); } catch (e) { }
+        try { const im = await svgPic('i-star', '#ffb300'); x.drawImage(im, W / 2 - (pw + 86) / 2, 1362, 70, 70); } catch (e) { }
         x.textAlign = 'left'; x.fillStyle = '#fff'; x.fillText(price, W / 2 - (pw + 86) / 2 + 86, 1400);
         text(o.line, 1482, 42, sans, 'rgba(255,255,255,.82)');
         // A shared picture leaves the app, so it says by itself that this is a demo
@@ -2765,7 +2764,6 @@ window.LOOTUP_RUN = () => {
         const sym = (id, body, vb = '0 0 100 100') => `<symbol id="${id}" viewBox="${vb}">${body}</symbol>`;
         const li = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
         $('#defs').innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  ${sym('i-coin', '<circle cx="12" cy="12" r="10.5" fill="#ffb300"/><circle cx="12" cy="12" r="7.9" fill="#ffd257"/><path d="M12 6.6l4.5 4.800h-2.700v5.600h-3.600v-5.600H7.500z" fill="#8a4b00"/>', '0 0 24 24')}
   ${sym('i-wallet', `<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500M16 13.800h.1" ${li}/>`, '0 0 24 24')}
   ${sym('i-unit', `<circle cx="12" cy="12" r="8.5" ${li}/><path d="M9.500 9.500l5 5M14.500 9.500l-5 5" ${li}/>`, '0 0 24 24')}
   ${sym('i-sine', `<path d="M3 12C5.500 3.500 9 3.500 12 12s6.500 8.500 9 0" ${li}/>`, '0 0 24 24')}

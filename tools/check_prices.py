@@ -103,7 +103,7 @@ def main():
         bad.append('chances or return out of the limits: ' + ', '.join(wrong))
     for c in cases:
         if c['off'] and on:
-            print(f"  hidden: {c['id']} ({c['name']}), price {c['price']}, win {c['win']:.1f}%, return {c['back']:.1f}%, prizes " + ', '.join(f"{(x[2] or x[1] or x[0] or 'BRPT')} {x[3]}" for x in c['pr']))
+            print(f"  hidden: {c['id']} ({c['name']}), price {c['price']}, win {c['win']:.1f}%, return {c['back']:.1f}%, prizes " + ', '.join(f"{(x[2] or x[1] or x[0] or 'Stars')} {x[3]}" for x in c['pr']))
     if on and len(cases) - len(shown) > 45:
         bad.append('many cases are hidden')
     print('\nLOOK HERE: ' + '; '.join(bad) if bad else '\nOK')

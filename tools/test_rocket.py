@@ -92,7 +92,7 @@ async def main():
     assert (await act(1, 'land'))['hist'][0]['won']
     assert (await asyncio.wait_for(wait, 1))['hist'][0]['won'] and not game.flying
 
-    # free BRPT stay free, paid ones are spent first
+    # free Stars stay free, paid ones are spent first
     await act(2, 'state')
     await game.run('2', '!give', {'n': 100}); await game.run('2', '!paid', {'n': 100})
     await act(2, 'rocket', bet=150); assert (of(2)['balance'], of(2)['free'], of(2)['rk']['free']) == (50, 50, 50)
@@ -102,7 +102,7 @@ async def main():
     await act(2, 'state')
     assert of(2)['stats']['rides'] == 1
 
-    # the winnings are an NFT and BRPT on top, exactly what the page was shown
+    # the winnings are an NFT and Stars on top, exactly what the page was shown
     await act(3, 'state'); await game.run('3', '!paid', {'n': 100000})
     have = of(3)['balance']
     d = await act(3, 'rocket', bet=1000)
@@ -114,13 +114,13 @@ async def main():
     d = await act(3, 'land'); h, g = d['hist'][0], d['view']['gifts'][0]
     all_ = int(1000 * h['y'] + 1e-6)
     assert h['id'] == g['id'] == shown[3]['id'] and g['lk'] == shown[3]['lk'] and h['v'] == shown[3]['v'] and d['view']['balance'] == have - 1000 + all_ - h['v'] and 'f' not in g, (h, shown[3])
-    # not enough for any NFT: BRPT only. By itself at a goal: the NFT of that moment
+    # not enough for any NFT: Stars only. By itself at a goal: the NFT of that moment
     await act(3, 'rocket', bet=10); await rig(3, 90, 4.1); d = await act(3, 'land')
     assert 'id' not in d['hist'][0] and d['hist'][0]['n'] == int(10 * d['hist'][0]['y'] + 1e-6) - 10
     d = await act(3, 'rocket', bet=1000, auto=2); last = d['view']['rk']['prizes'][-1]; assert len(d['view']['rk']['prizes']) == 3
     await rig(3, 50, 20); d = await act(3, 'state')
     assert d['hist'][0]['id'] == last['id'] and d['hist'][0]['y'] == 2 and d['hist'][0]['n'] == 2000 - last['v'] - 1000
-    # free BRPT in the stake lock the NFT
+    # free Stars in the stake lock the NFT
     await act(4, 'state'); await game.run('4', '!give', {'n': 500}); await game.run('4', '!paid', {'n': 500})
     await act(4, 'rocket', bet=600); await rig(4, 90, 6.1); d = await act(4, 'land')
     assert d['view']['gifts'][0]['f'] == 1
@@ -161,7 +161,7 @@ async def main():
     assert d['hist'][0]['won'] and d['hist'][0]['y'] == 64 and d['view']['cow'] is None, 'after the last step the money is taken by itself'
     await start(5, 100, 1.25, 9); await act(5, 'step', n=1); kept = dict(of(5)['cow']); game.drop(); await game.ready(); assert of(5)['cow'] == kept, 'the walk is in the database'; await act(5, 'take', n=2)
     await act(6, 'state'); await game.run('6', '!give', {'n': 100000}); await start(6, 600, 1.5, 9); d = await act(6, 'take', n=1)
-    assert d['view']['gifts'][0]['f'] == 1 and d['view']['free'] == d['view']['balance'], 'free BRPT stay free'
+    assert d['view']['gifts'][0]['f'] == 1 and d['view']['free'] == d['view']['balance'], 'free Stars stay free'
 
     # NFTs as the stake
     def give(i, *gs):
@@ -194,7 +194,7 @@ async def main():
         assert d['view']['balance'] == have and d['hist'][0]['n'] == 0 and a['uid'] not in [g['uid'] for g in d['view']['gifts']]
     d = await act(7, 'take', n=1); h = d['hist'][0]
     assert h['nq'] == 1 and h['q'] == 1.5 and h['flk'] == a['lk'] and d['view']['balance'] == have + int(v * 1.5 + 1e-6) - h.get('v', 0) and h['b'] == v
-    # an NFT that can't be withdrawn: neither can the prize nor the BRPT on top
+    # an NFT that can't be withdrawn: neither can the prize nor the Stars on top
     a, = give(8, ('ufcstrike', 1)); v = worth(a); await act(8, 'rocket', bet=v, uids=uids(a)); await rig(8, 90, 4.1); d = await act(8, 'land')
     assert d['view']['gifts'][0]['f'] == 1 and d['view']['free'] == d['view']['balance'] == d['hist'][0]['n']
     # one game never pays more than maxWin, and too dear NFTs are refused

@@ -7,8 +7,8 @@
     "price": 0,
     "en": "Bare Minimum",
     "ru": "Чем богаты",
-    "den": "Free once a week: BRPT or an NFT.",
-    "dru": "Бесплатно раз в неделю: BRPT или NFT."
+    "den": "Free once a week: Stars or an NFT.",
+    "dru": "Бесплатно раз в неделю: Stars или NFT."
   },
   "cases": [
     {"face": "petsnake", "price": 300, "box": "red", "hue": 105, "ru": "Змею пригрел", "en": "Snake Eyes"},

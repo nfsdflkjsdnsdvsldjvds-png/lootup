@@ -33,7 +33,7 @@ async def main():
     for r in rows:
         assert r['chance'] == r['own'] and abs(abs(r['chance'] - r['ch']) - r['best']) < 1e-6 and r['chance'] <= 80 and r['v'] > r['stars'], r
     print('wanted 75%:', {r['stars']: r['chance'] for r in rows if r['ch'] == 75}, 'wanted 30%:', {r['stars']: r['chance'] for r in rows if r['ch'] == 30})
-    # the house keeps its part at every chance: 5% to 13%, and BRPT in the stake count with SELL_RATE as always
+    # the house keeps its part at every chance: 5% to 13%, and Stars in the stake count with SELL_RATE as always
     rate = game.js.eval('SELL_RATE'); back = [r['chance'] / 100 * r['v'] / (r['stars'] * rate) for r in rows]
     assert .86 < min(back) and max(back) < .952, (min(back), max(back))
 

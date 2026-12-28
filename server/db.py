@@ -1,4 +1,4 @@
-"""The database of the game: who owns which gifts and how much BRPT. All SQL is in this file.
+"""The database of the game: who owns which gifts and how much Stars. All SQL is in this file.
 
 With DATABASE_URL it is Postgres at Neon, that is the real one. Without it, it is SQLite, one file on this computer, for trying things out: LOOTUP_DB, or data/lootup.db next to this program.
 Both understand the same tables and queries. Nothing here is async: game.py calls it in a thread of its own, one call after another.
@@ -92,7 +92,7 @@ CREATE INDEX IF NOT EXISTS deposits_by_status ON deposits (status, created_at);
 '''
 LEFT = {'sell': 'sold', 'upgrade': 'staked', '!settle': 'sent'}      # why a gift is no longer the player's
 PAY = ('id', 'player_id', 'stars', 'code', 'brpt', 'status', 'charge_id', 'created_at', 'paid_at', 'refunded_at')      # brpt: what was credited. charge_id: Telegram's number of the payment
-# kind: ton or nft. asset: the NFT. amount: nanoTON. rate: BRPT for 1 TON. proof: the transaction or Telegram's message, see deposits.py
+# kind: ton or nft. asset: the NFT. amount: nanoTON. rate: Stars for 1 TON. proof: the transaction or Telegram's message, see deposits.py
 DEPOSIT = ('id', 'player_id', 'kind', 'asset', 'amount', 'brpt', 'rate', 'status', 'proof', 'sender', 'details', 'created_at', 'paid_at')
 GIFT = {'uid', 'id', 'lk', 'k', 'f'}
 dump = lambda d: json.dumps(d, ensure_ascii=False, separators=(',', ':'))
@@ -121,7 +121,7 @@ class Db:
                 self.db.execute(DEPOSITS)
         if not self.has_symbol():                         # came later too
             self.ask("ALTER TABLE gifts ADD COLUMN symbol TEXT NOT NULL DEFAULT ''")
-        if not self.has('free'):                          # 1: bought or won with free BRPT, can't be withdrawn
+        if not self.has('free'):                          # 1: bought or won with free Stars, can't be withdrawn
             self.ask('ALTER TABLE gifts ADD COLUMN free INTEGER NOT NULL DEFAULT 0')
         found = self.meta().get('schema')
         if found not in (None, VERSION):
@@ -330,7 +330,7 @@ class Db:
         return next(iter(self.deposits('proof = ?', proof)), None)
 
     def deposited(self):
-        """{kind: (how many, nanoTON, BRPT)}"""
+        """{kind: (how many, nanoTON, Stars)}"""
         return {k: (int(n), int(a), int(b)) for k, n, a, b in self.ask("SELECT kind, COUNT(*), SUM(amount), SUM(brpt) FROM deposits WHERE status = 'paid' GROUP BY kind").fetchall()}
 
     def received(self):

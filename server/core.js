@@ -24,11 +24,11 @@ const D = window.LOOTUP_DATA;
     { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
     S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
     for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
-    S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[BRPT, chance]');
+    S('freeCase.needBrpt', 0, 1e9); S('freeCase.everyDays', .01, 365); S('freeCase.nftChance', .1, 100); list(s, 'settings.json', 'freeCase.brpt', x => Array.isArray(x) && plus(x[0]) && plus(x[1]), '[Stars, chance]');
     if (Math.abs(s.freeCase.brpt.reduce((n, x) => n + x[1], s.freeCase.nftChance) - 100) > 1e-6) bad('settings.json', 'the chances of freeCase must add up to 100');
     S('upgrade.rate', .1, .99); S('upgrade.fade', 0, .9); S('upgrade.maxChance', 1, 95); S('upgrade.minChance', .001, 1); S('upgrade.maxNfts', 1, 50, true); list(s, 'settings.json', 'upgrade.quickButtons', plus, 'six numbers above 0'); list(s, 'settings.json', 'upgrade.multipliers', plus, 'two numbers above 0');
     if (s.upgrade.quickButtons.length !== 6 || s.upgrade.multipliers.length !== 2) bad('settings.json', 'upgrade.quickButtons needs six numbers and upgrade.multipliers two');
-    list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, BRPT], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
+    list(s, 'settings.json', 'levels', (x, i, all) => Array.isArray(x) && plus(x[0]) && x[1] >= 0 && (!i || x[0] > all[i - 1][0] && x[1] > all[i - 1][1]), '[level, Stars], from low to high'); if (s.levels[0][1] !== 0) bad('settings.json', 'the first level must start at 0');
     if (!s.levels.some(x => x[0] === S('ownCases.fromLevel', 1, 1e6))) bad('settings.json', 'ownCases.fromLevel must be one of the levels');
     list(s, 'settings.json', 'ownCases.nfts', plus, 'two numbers'); if (s.ownCases.nfts.length !== 2 || s.ownCases.nfts[0] > s.ownCases.nfts[1]) bad('settings.json', 'ownCases.nfts must be [fewest, most]');
     S('ownCases.perPlayer', 1, 100, true); S('rewards.friend', 0, .5); S('rewards.author', 0, .1); S('withdrawals.maxNfts', 1, 50, true); S('withdrawals.maxWaiting', 1, 50, true); S('history', 10, 500, true); S('times.upgrade.normal', 500, 60000); S('times.upgrade.fast', 500, 60000); S('times.case', 1500, 60000); S('casesShown', 1, 200, true); S('demo.balance', 0, 1e9, true);
@@ -208,7 +208,7 @@ function setOdds(c) {
     }
     c.off = kept[0]; c.prizes.forEach((x, i) => { x.p = kept[1][i]; });
 }
-// The winning side of a cheap case: as much as possible goes to the NFTs. BRPT worth more than the smallest win drop just as often as the prize above them,
+// The winning side of a cheap case: as much as possible goes to the NFTs. Stars worth more than the smallest win drop just as often as the prize above them,
 // so a dearer prize still never drops more often than a cheaper one, and all the rest is the smallest win. up: from cheap to dear, room: what this side may return
 function cheapWin(c, up, pay, room) {
     const nfts = up.filter(x => x.id), low = nfts.length ? nfts[0].v : 1, weight = [];
@@ -302,7 +302,7 @@ const GIFT_API = link(CFG.giftApi).split('?')[0].replace(/\/+$/, '');
 const PROMO_BONUS = D.settings.topUp.promoBonus;   // percent, the same for every code
 // Bloggers' codes are listed in config.js: promoCodes: ['LOOT5', 'ANNA']
 const PROMO = Object.fromEntries((Array.isArray(CFG.promoCodes) ? CFG.promoCodes : ['LOOT5']).map(c => String(c).trim().toUpperCase()).filter(c => /^[A-Z0-9А-ЯЁІЇЄҐ_-]{2,20}$/.test(c)).map(c => [c, PROMO_BONUS]));
-const STAR_RATE = D.settings.topUp.brptPerStar;   // BRPT for 1 Telegram Star
+const STAR_RATE = D.settings.topUp.brptPerStar;   // Stars for 1 Telegram Star
 const LIMITS = D.settings.topUp.limits;   // smallest and largest top-up, in Stars
 // The bot keeps 5% on the smallest chances and a little more as the chance grows, up to 13% at 80%. The wheel always shows the real chance
 const UPGRADE_RATE = D.settings.upgrade.rate, UPGRADE_FADE = D.settings.upgrade.fade;
@@ -321,7 +321,7 @@ const heightAt = ms => 1 + Math.pow(Math.max(0, ms) / 1000, 2) / ROCKET.curve;
 const timeOf = y => Math.sqrt(Math.max(0, y - 1) * ROCKET.curve) * 1000;
 const goneAt = x => { const y = Math.floor(ROCKET.return / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
 const digits = y => Math.floor(y * 100 + 1e-6) / 100;
-// A stake is BRPT or NFTs. NFTs count with their price and may be worth more than the largest stake in BRPT, so the winnings have a limit too: a dear stake reaches it at a lower multiplier
+// A stake is Stars or NFTs. NFTs count with their price and may be worth more than the largest stake in Stars, so the winnings have a limit too: a dear stake reaches it at a lower multiplier
 const MAX_GIFTS = ROCKET.maxWin / 2, capOf = bet => Math.floor(ROCKET.maxWin / bet * 100 + 1e-6) / 100;
 const goalOf = f => Math.min(f.auto || ROCKET.maxX, ROCKET.maxX, capOf(f.bet));   // here the money is taken by itself
 // How a flight has ended by now, null while it goes on. out: the player takes the money at this moment
@@ -333,7 +333,7 @@ function flightNow(f, now, out) {
 }
 const flightEnd = f => f.at + (goalOf(f) <= f.gone ? timeOf(goalOf(f)) : timeOf(f.gone + .01)) + 5;
 const paysOut = (bet, y) => Math.floor(bet * y + 1e-6);
-// What a stake has grown to is paid as an NFT and the rest in BRPT. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the BRPT on top grow.
+// What a stake has grown to is paid as an NFT and the rest in Stars. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the Stars on top grow.
 // All of them are chosen at the start, so the page shows exactly what the server pays, whatever prices do in between. null: not enough for any NFT yet
 const HOLD = ROCKET.holdSeconds * 1000;
 const bestFor = has => { let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break; return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v }; };
@@ -342,7 +342,7 @@ const prizeAt = (f, y) => (f.prizes || [])[Math.floor((timeOf(y) + 1) / HOLD)] |
 /* The cow. It goes step by step, and the multiplier is a geometric progression: q after the first step, q² after the second, qⁿ after n steps. The player chooses q.
    - After every step the player takes the money or goes on. The same number as everywhere decides before the first step how far the cow gets: as long as qⁿ is not more than 0.95 / (1 - number).
      So n steps come off in 95% / qⁿ of all walks, every step after the first one with the chance 1 / q, and on average 95% of the stakes come back, whenever a player stops.
-   - The winnings are an NFT and BRPT on top, like with the rocket. Stakes are the same too. */
+   - The winnings are an NFT and Stars on top, like with the rocket. Stakes are the same too. */
 const COW = D.settings.cow;
 const term = (q, n) => digits(Math.pow(q, n));
 const lastStep = (q, bet = ROCKET.bets[0]) => { let n = 0; while (Math.pow(q, n + 1) <= Math.min(COW.maxX, ROCKET.maxWin / bet)) n++; return n; };      // here the money is taken by itself
@@ -520,8 +520,8 @@ const items = uids => {
   need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
   const list = uids.map(giftBy); need(list.every(Boolean), 'gone'); return list;
 };
-// S.free is the part of the balance that admins gave with /give. Paid BRPT is spent first. What free BRPT buys or wins has the mark f: it can be played and sold, but not withdrawn,
-// and sold it is free BRPT again. spend() takes n from the balance and says how much of it was free
+// S.free is the part of the balance that admins gave with /give. Paid Stars are spent first. What free Stars buys or wins has the mark f: it can be played and sold, but not withdrawn,
+// and sold it are free Stars again. spend() takes n from the balance and says how much of it was free
 const spend = n => { const free = Math.max(0, n - (S.balance - S.free)); S.balance -= n; S.free -= free; return free; };
 const earn = (n, free) => { S.balance += n; S.free += free; };
 // The flight of the rocket, S.rk, ends by itself: play() looks before every action whether it has. NOW: the time of the request in milliseconds, given by game.py
@@ -533,7 +533,7 @@ const land = out => {
   S.stats.rides = (S.stats.rides || 0) + 1;
   log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - paid(f), r: f.at, f: f.f, ...staked(f), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
-// The stake of the rocket and the cow: BRPT, or up to MAX_STAKE NFTs that count with the price they are sold for. gift: how many there were and the first of them, for the page
+// The stake of the rocket and the cow: Stars, or up to MAX_STAKE NFTs that count with the price they are sold for. gift: how many there were and the first of them, for the page
 const stakeOf = (bet, uids) => {
   if (!uids || Array.isArray(uids) && !uids.length) { need(int(bet, ...ROCKET.bets), 'bad'); need(S.balance >= bet, 'stars'); return { bet, free: spend(bet) }; }
   const gs = items(uids), v = gs.reduce((n, g) => n + worthOf(g), 0); need(gs.length <= MAX_STAKE, 'bad'); need(v === bet, 'changed'); need(v >= ROCKET.bets[0] && v <= MAX_GIFTS, 'bad');
@@ -576,7 +576,7 @@ const ACT = {
     if (c.price) need(S.balance >= cost, 'stars'); else { need(freeOk(), 'top up first'); need(!left(), 'later'); }
     let used = 0;
     const proofs = draw(n), wons = proofs.map(p => drawFrom(c, p.x * 100)), top = jackpots(c);
-    // The paid BRPT is enough for the first paidFor cases, the next one is paid in part with free BRPT, and the others completely
+    // The paid Stars are enough for the first paidFor cases, the next one is paid in part with free Stars, and the others completely
     const paid = S.balance - S.free, paidFor = c.price ? Math.floor(Math.min(paid, cost) / c.price) : n, part = c.price ? c.price - paid % c.price : 0; let back = 0;
     const gots = wons.map((x, i) => {
       const free = i < paidFor ? 0 : i > paidFor ? c.price : part; used += free;
@@ -650,7 +650,7 @@ const SELF = {
     if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
-  // TON (Gram) or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT, the promo code comes on top and counts once
+  // TON (Gram) or an NFT has arrived, deposits.py has the proof. n is already the worth in Stars, the promo code comes on top and counts once
   deposit({ n: base, by, id, num, code }) {
     need(int(base, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); const p = by === 'ton' && code && !S.promos.includes(code) ? PROMO_BONUS : 0, n = base + Math.floor(base * p / 100);
     if (p) S.promos.push(code);
@@ -673,7 +673,7 @@ const SELF = {
     return { v: o.v, q: o.items.length };
   },
   numbered({ id, n }) { const o = S.outs.find(x => x.id === id); if (o) o.n = n; for (const h of S.hist) if (h.k === 'out' && h.o === id) h.n0 = n; },
-  // Free BRPT from an admin. Less than nothing takes it back, the free part first
+  // Free Stars from an admin. Less than nothing takes it back, the free part first
   give({ n }) { S.balance = Math.max(0, S.balance + n); S.free = Math.min(S.balance, Math.max(0, S.free + n)); log('gift', { n }); },
   author({ n, free, code, opens, who }) { earn(n, free || 0); log('author', { n, who }); const o = S.mine.find(x => codeOf(x) === code); if (o) { o.opens = (o.opens || 0) + opens; o.got = (o.got || 0) + n; } },
   ref({ n, dep, id, who }) {

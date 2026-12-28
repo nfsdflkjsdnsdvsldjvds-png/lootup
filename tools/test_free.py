@@ -1,4 +1,4 @@
-"""Free BRPT from /give must never become an NFT that can be withdrawn:
+"""Free Stars from /give must never become an NFT that can be withdrawn:
 
     python tools/test_free.py
 
@@ -39,16 +39,16 @@ async def main():
             return
         raise AssertionError(f'withdrawn: {uids}')
 
-    # bought with free BRPT: locked. Sold: free BRPT again, so buying once more doesn't help
+    # bought with free Stars: locked. Sold: free Stars again, so buying once more doesn't help
     await do(1, '!give', n=1000000)
     a = (await do(1, 'buy', id='toybear'))['res']['uid']
     await refused(1, [a])
     await do(1, 'sell', uids=[a])
-    assert of(1)['free'] == of(1)['balance'], 'selling has washed free BRPT'
+    assert of(1)['free'] == of(1)['balance'], 'selling has washed free Stars'
     a = (await do(1, 'buy', id='toybear'))['res']['uid']
     await refused(1, [a])
 
-    # bought with paid BRPT: can be withdrawn, also when free BRPT lies next to it, but not together with a locked NFT
+    # bought with paid Stars: can be withdrawn, also when free Stars lies next to it, but not together with a locked NFT
     await do(2, '!give', n=1000000)
     await do(2, '!paid', n=100000)
     a, free = (await do(2, 'buy', id='toybear'))['res']['uid'], of(2)['free']
@@ -68,7 +68,7 @@ async def main():
     await do(3, '!give', n=-9999)
     assert (of(3)['balance'], of(3)['free']) == (0, 0)
 
-    # an upgrade that wins: free in the stake, as BRPT or as an NFT, locks the prize
+    # an upgrade that wins: free in the stake, as Stars or as an NFT, locks the prize
     async def win(i, uids, stars):
         for _ in range(200):
             e = ask(game, of(i), f'(e => {{ const u = calc(e); return {{ stars: e.stars, target: u.target, chance: u.chance }}; }})({{ uids: {json.dumps(uids)}, stars: {stars}, ch: 75, mul: 0, lock: null }})')
@@ -82,7 +82,7 @@ async def main():
     assert (await win(7, [], 3000)).get('f') and (await win(7, [(await do(7, 'buy', id='toybear'))['res']['uid']], 0)).get('f')
     await do(8, '!paid', n=50000000)
     assert not (await win(8, [], 3000)).get('f') and not (await win(8, [(await do(8, 'buy', id='toybear'))['res']['uid']], 0)).get('f')
-    # a locked NFT with paid BRPT on top stays locked
+    # a locked NFT with paid Stars on top stays locked
     await do(7, '!give', n=-50000000)
     await do(7, '!paid', n=50000000)
     old = next(g['uid'] for g in of(7)['gifts'] if g.get('f'))
@@ -90,7 +90,7 @@ async def main():
     got = (await do(7, 'upgrade', uids=[old], stars=e['stars'], ch=75, mul=0, lock=None, target=e['target'], chance=e['chance']))['res']
     assert not got['won'] or next(g for g in of(7)['gifts'] if g['uid'] == got['uid']).get('f')
 
-    # the author's share of a case opened with free BRPT is free too, so a second account doesn't help
+    # the author's share of a case opened with free Stars are free too, so a second account doesn't help
     ids = ask(game, of(8), "(l => { for (let i = 0; i + MINE[0] <= l.length; i++) { const x = l.slice(i, i + MINE[0]); if (mineOdds(x)) return x; } })(IDS.filter(x => !GIFTS[x].none))")
     await do(8, 'make', name='Trick', box='royal', ids=ids)
     code = ask(game, of(8), 'codeOf(S.mine[0])')
@@ -98,13 +98,13 @@ async def main():
     was = of(8)['balance'], of(8)['free']
     await do(1, 'open', code=code, n=5)
     got = of(8)['balance'] - was[0]
-    assert got > 0 and of(8)['free'] - was[1] == got, ('the author got paid BRPT for free BRPT', got)
+    assert got > 0 and of(8)['free'] - was[1] == got, ('the author got paid Stars for free Stars', got)
     await do(3, '!paid', n=100000000)
     was = of(8)['balance'], of(8)['free']
     await do(3, 'open', code=code, n=5)
     assert of(8)['balance'] > was[0] and of(8)['free'] == was[1]
 
-    # random play: only free BRPT, so nothing may ever be withdrawable. And only paid: nothing may ever be locked
+    # random play: only free Stars, so nothing may ever be withdrawable. And only paid: nothing may ever be locked
     rnd = random.Random(7)
     cases = ask(game, {}, 'CASES.filter(c => c.price && !c.off && c.price < 5000).map(c => c.id)')
     assert cases
@@ -166,7 +166,7 @@ async def main():
     info = (await do(1, '!about'))['res']
     assert info['free'] == of(1)['free'] and info['marked'] == len(of(1)['gifts'])
     await game.close()
-    print('All checks of free BRPT passed')
+    print('All checks of free Stars passed')
 
 
 if __name__ == '__main__':

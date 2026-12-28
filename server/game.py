@@ -3,8 +3,8 @@
 The rules, prices and chances are in core.js, the same lines the page runs (tools/core.py takes them from scripts/game.js). This file keeps the data and lets the admins in.
 Every action of a player is one call of core.js on a copy of the player's data: it either happens as a whole or not at all.
 
-PAYMENTS are in Telegram Stars (TON and NFTs: deposits.py), 1 Star = 1 BRPT, the unit of the game. invoice() makes the link the page opens, checkout() lets Telegram take the Stars, paid() credits them.
-Only Telegram's own message about the payment gives BRPT, never the page. A payment, the balance and the ledger are written together, and Telegram's number of the payment counts only once.
+PAYMENTS are in Telegram Stars (TON and NFTs: deposits.py), 1 Telegram Star = 1 Star in the game, the unit of the game. invoice() makes the link the page opens, checkout() lets Telegram take the Stars, paid() credits them.
+Only Telegram's own message about the payment gives Stars, never the page. A payment, the balance and the ledger are written together, and Telegram's number of the payment counts only once.
 After an approved withdrawal an admin sends the NFT by hand.
 
 Data: the database, see db.py. Every action is written there as one transaction before the player gets the answer. The players are also kept in memory. When a write fails, or another
@@ -583,7 +583,7 @@ class Game:
         log.info('A payment of %s Stars is credited', stars_)
 
     async def refunded(self, charge):
-        """Telegram has given the Stars back. Returns the BRPT taken from the player, None when there was nothing to do"""
+        """Telegram has given the Stars back. Returns the Stars taken from the player, None when there was nothing to do"""
         async with self.paying:
             await self.ready()
             pay = await self.use(self.db.charged, charge)

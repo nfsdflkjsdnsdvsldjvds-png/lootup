@@ -207,7 +207,7 @@ async def main():
     assert (await d.quote('plushpepe-7'))['review'] == 'rare', 'above the lowest offer'
     last['ton'] = 200
     await d.show(ann, 'PlushPepe-7', x)
-    assert 'Model: 10 000' in sent[-1][1] and '9 000 BRPT' in sent[-1][1], sent[-1]
+    assert 'Model: 10 000' in sent[-1][1] and '9 000 Stars' in sent[-1][1], sent[-1]
     for lang in ('en', 'ru'):
         assert all(k in D.TEXT[lang] for k in ('by_model', 'by_backdrop', 'by_collection'))
     d.quotes.clear()
@@ -222,7 +222,7 @@ async def main():
     q = await d.quote('PlushPepe-7')
     assert (q['market'], q['by'], q['low'], q['brpt'], q['review']) == ('Telegram Market', 'model', 9000, 8100, ''), q
     await d.show(ann, 'PlushPepe-7', x)
-    assert 'without the commission' in sent[-1][1] and '8 100 BRPT' in sent[-1][1]
+    assert 'without the commission' in sent[-1][1] and '8 100 Stars' in sent[-1][1]
     assert all(k in D.TEXT[lang] for lang in ('en', 'ru') for k in ('worthtg', 'by_last'))
     os.environ['GETGEMS_KEY'] = key
     del market.number, market.offers, market.sold, market.kept

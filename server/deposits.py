@@ -181,7 +181,7 @@ class Deposits:
         return round(self.fragment if .8 < self.fragment / usual < 1.25 else usual, 2)
 
     async def rate(self):
-        """BRPT for 1 Gram"""
+        """Stars for 1 Gram"""
         return await self.stars() * STAR_RATE
 
     async def about(self, slug):
@@ -605,7 +605,7 @@ class Deposits:
         gift = {'id': self.game.idof(row['asset'].rsplit('-', 1)[0]), 'num': int(row['asset'].rsplit('-', 1)[1])} if row['kind'] == 'nft' else {}
         code = json.loads(row.get('details') or '{}').get('code', '') if row['kind'] == 'ton' else ''
         row['brpt'] = (await self.game.run(row['player_id'], '!deposit', {'n': row['brpt'], 'by': row['kind'], 'code': code, **gift}, pay={k: v for k, v in row.items() if k != 'brpt'}))['res']['n']
-        log.info('Deposit %s is credited: %s, %s BRPT', row['id'], row['kind'], row['brpt'])
+        log.info('Deposit %s is credited: %s, %s Stars', row['id'], row['kind'], row['brpt'])
 
     async def tell(self, row):
         x, what = self.lang(row['player_id']), row['asset'] if row['kind'] == 'nft' else ton(row['amount']) + ' Gram'
@@ -617,7 +617,7 @@ class Deposits:
 
     # ------------------------------------------------------------ for the admins
     async def command(self, rest, lang):
-        """/deposits: the latest. /deposits number yes [BRPT]: credits one that waits. /deposits number no: closes it, the NFT goes back by hand"""
+        """/deposits: the latest. /deposits number yes [Stars]: credits one that waits. /deposits number no: closes it, the NFT goes back by hand"""
         x, game = TEXT[lang], self.game
         if rest:
             async with game.paying:
@@ -635,7 +635,7 @@ class Deposits:
             return x['s_paid']
         rows = await game.use(game.db.deposits, "status <> 'new' AND status <> 'old' ORDER BY paid_at DESC LIMIT 12")
         when = lambda n: time.strftime('%d.%m %H:%M', time.gmtime(n))
-        out = [f"{when(d['paid_at'])} {game.tag(d['player_id'])}: {d['asset'] or ton(d['amount']) + ' TON'}, {num(d['brpt'])} BRPT, {x['s_' + d['status']]}" + (f"\n/deposits {d['id']} yes" if d['status'] == 'review' else '') for d in rows]
+        out = [f"{when(d['paid_at'])} {game.tag(d['player_id'])}: {d['asset'] or ton(d['amount']) + ' TON'}, {num(d['brpt'])} Stars, {x['s_' + d['status']]}" + (f"\n/deposits {d['id']} yes" if d['status'] == 'review' else '') for d in rows]
         out += [x['lost'].format(d=when(at), a=ton(nano), s=who[:12] + '…', c=comment or '-') for at, nano, who, comment in self.lost.values()]
         return '\n'.join(out) or x['none']
 

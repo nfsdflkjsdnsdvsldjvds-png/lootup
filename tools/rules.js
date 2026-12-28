@@ -10,8 +10,8 @@ const items = uids => {
   need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
   const list = uids.map(giftBy); need(list.every(Boolean), 'gone'); return list;
 };
-// S.free is the part of the balance that admins gave with /give. Paid BRPT is spent first. What free BRPT buys or wins has the mark f: it can be played and sold, but not withdrawn,
-// and sold it is free BRPT again. spend() takes n from the balance and says how much of it was free
+// S.free is the part of the balance that admins gave with /give. Paid Stars are spent first. What free Stars buys or wins has the mark f: it can be played and sold, but not withdrawn,
+// and sold it are free Stars again. spend() takes n from the balance and says how much of it was free
 const spend = n => { const free = Math.max(0, n - (S.balance - S.free)); S.balance -= n; S.free -= free; return free; };
 const earn = (n, free) => { S.balance += n; S.free += free; };
 // The flight of the rocket, S.rk, ends by itself: play() looks before every action whether it has. NOW: the time of the request in milliseconds, given by game.py
@@ -23,7 +23,7 @@ const land = out => {
   S.stats.rides = (S.stats.rides || 0) + 1;
   log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - paid(f), r: f.at, f: f.f, ...staked(f), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
-// The stake of the rocket and the cow: BRPT, or up to MAX_STAKE NFTs that count with the price they are sold for. gift: how many there were and the first of them, for the page
+// The stake of the rocket and the cow: Stars, or up to MAX_STAKE NFTs that count with the price they are sold for. gift: how many there were and the first of them, for the page
 const stakeOf = (bet, uids) => {
   if (!uids || Array.isArray(uids) && !uids.length) { need(int(bet, ...ROCKET.bets), 'bad'); need(S.balance >= bet, 'stars'); return { bet, free: spend(bet) }; }
   const gs = items(uids), v = gs.reduce((n, g) => n + worthOf(g), 0); need(gs.length <= MAX_STAKE, 'bad'); need(v === bet, 'changed'); need(v >= ROCKET.bets[0] && v <= MAX_GIFTS, 'bad');
@@ -66,7 +66,7 @@ const ACT = {
     if (c.price) need(S.balance >= cost, 'stars'); else { need(freeOk(), 'top up first'); need(!left(), 'later'); }
     let used = 0;
     const proofs = draw(n), wons = proofs.map(p => drawFrom(c, p.x * 100)), top = jackpots(c);
-    // The paid BRPT is enough for the first paidFor cases, the next one is paid in part with free BRPT, and the others completely
+    // The paid Stars are enough for the first paidFor cases, the next one is paid in part with free Stars, and the others completely
     const paid = S.balance - S.free, paidFor = c.price ? Math.floor(Math.min(paid, cost) / c.price) : n, part = c.price ? c.price - paid % c.price : 0; let back = 0;
     const gots = wons.map((x, i) => {
       const free = i < paidFor ? 0 : i > paidFor ? c.price : part; used += free;
@@ -140,7 +140,7 @@ const SELF = {
     if (S.by) fx.push({ do: 'ref', to: S.by, n: Math.floor(base * FRIEND_RATE), dep: base });
     return { n };
   },
-  // TON (Gram) or an NFT has arrived, deposits.py has the proof. n is already the worth in BRPT, the promo code comes on top and counts once
+  // TON (Gram) or an NFT has arrived, deposits.py has the proof. n is already the worth in Stars, the promo code comes on top and counts once
   deposit({ n: base, by, id, num, code }) {
     need(int(base, 1, 1e9) && (by === 'ton' || by === 'nft'), 'bad'); const p = by === 'ton' && code && !S.promos.includes(code) ? PROMO_BONUS : 0, n = base + Math.floor(base * p / 100);
     if (p) S.promos.push(code);
@@ -163,7 +163,7 @@ const SELF = {
     return { v: o.v, q: o.items.length };
   },
   numbered({ id, n }) { const o = S.outs.find(x => x.id === id); if (o) o.n = n; for (const h of S.hist) if (h.k === 'out' && h.o === id) h.n0 = n; },
-  // Free BRPT from an admin. Less than nothing takes it back, the free part first
+  // Free Stars from an admin. Less than nothing takes it back, the free part first
   give({ n }) { S.balance = Math.max(0, S.balance + n); S.free = Math.min(S.balance, Math.max(0, S.free + n)); log('gift', { n }); },
   author({ n, free, code, opens, who }) { earn(n, free || 0); log('author', { n, who }); const o = S.mine.find(x => codeOf(x) === code); if (o) { o.opens = (o.opens || 0) + opens; o.got = (o.got || 0) + n; } },
   ref({ n, dep, id, who }) {
