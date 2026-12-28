@@ -496,9 +496,9 @@ class Game:
         if act == 'upgrade':
             return await self.run(uid, 'upgrade', g('uids', 'stars', 'ch', 'mul', 'lock', 'target', 'chance'), day, rid)
         if act == 'rocket':
-            return await self.run(uid, 'rocket', g('bet', 'auto'), day, rid)
+            return await self.run(uid, 'rocket', g('bet', 'auto', 'uids'), day, rid)
         if act == 'cow':
-            return await self.run(uid, 'cow', g('bet', 'q'), day, rid)
+            return await self.run(uid, 'cow', g('bet', 'q', 'uids'), day, rid)
         if act in ('step', 'take'):
             return await self.run(uid, act, g('n'), '', rid)
         if act == 'land':

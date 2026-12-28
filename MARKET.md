@@ -96,6 +96,10 @@ Every player launches a rocket of their own. Its height is y = 1 + x²/16, x in 
 - A flight is in the database from its start. It ends by itself at the multiplier the player has set, also when the page is closed or the server restarts.
 - Stakes, limits and the speed are in `rocket` in `assets/data/settings.json`. Test: `python tools/test_rocket.py`.
 
+## NFTs as the stake
+
+In the rocket and the cow the stake is BRPT or up to `upgrade.maxNfts` NFTs. They count with the price they are sold for and leave the items at the start. If that price has changed since the page was drawn, nothing is staked and the page gets the new one. An NFT that can't be withdrawn makes the prize one that can't be withdrawn either. NFTs may be worth more than the largest stake in BRPT, so one game never pays more than `rocket.maxWin`.
+
 ## The cow
 
 The cow goes step by step along a geometric progression: after n steps the multiplier is qⁿ, and the player chooses q (1.25, 1.5 or 2). After every step the winnings can be taken, as an NFT and BRPT on top like with the rocket. How far it gets is decided before the first step: as long as qⁿ is not above 0.95 / (1 − number), so 95% comes back wherever a player stops. The page never hears it before the end. It is drawn as a number line: every step is a hollow point with the NFT it pays inside, or the BRPT while they are not enough for one. A walk stays in the database until the player ends it, and a request that comes twice makes one step. The test is in `tools/test_rocket.py`.

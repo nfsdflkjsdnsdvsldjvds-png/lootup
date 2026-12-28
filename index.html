@@ -292,7 +292,7 @@ svg { display: block; }
 .rock .mid { inset: 0 0 auto; height: 23%; } .rock .mid .dsp { font-variant-numeric: tabular-nums; } .rock .mid small { font-size: 14px; }
 .last { display: flex; gap: 6px; overflow: hidden; height: 26px; margin-top: 10px; } .last i { flex: none; padding: 0 9px; border-radius: 13px; font: 700 12px/26px var(--sans, inherit); background: rgba(24, 24, 52, .72); } .last .lo { color: #ff8a92; } .last .mi { color: #7cc8ff; } .last .hi { color: #ffcf5c; }
 #up.fly .slots { margin-top: 10px; } #up.fly .slots::after { display: none; } #up.fly .slot { display: block; min-height: 84px; padding: 11px 14px; } #up.fly .slot div { display: block; } #up.fly .slot b { min-height: 0; font-size: 19px; margin: 3px 0; } #up.fly .slot small.lk b { font-size: inherit; margin: 0; } #up.fly .slot > div > b .v { font-size: 19px; color: var(--text); }
-#up.fly .slot:active { transform: none; } #up.fly .picks { margin-top: 10px; } #up.fly .chip small { display: block; font-size: 10.5px; font-weight: 600; opacity: .7; } #up.fly.locked .slot { opacity: 1; }
+#up.fly .slot:active { transform: none; } #up.fly .mine-s { position: relative; text-align: left; } #up.fly .mine-s > div { min-width: 0; } #rkOwn { position: absolute; right: 10px; top: 10px; } #rkOwn i { display: block; padding: 4px 8px; border-radius: 9px; background: rgba(76, 195, 255, .18); color: #9fdcff; font: 700 11px/1.2 inherit; font-style: normal; font-size: 11px; font-weight: 700; } #rkOwn .g { width: 40px; border-radius: 10px; } #rkOwn .g > i { inset: 2px; padding: 0; background: none; font-size: 6.5px; color: #fff; display: none; } #rkOwn .g.no > i { display: grid; } #rkOwn em { position: absolute; right: -4px; bottom: -4px; padding: 1px 5px; border-radius: 8px; background: #4cc3ff; color: #06122b; font: 700 11px/1.3 inherit; font-style: normal; font-size: 11px; font-weight: 700; } #up.fly .mine-s:has(.g) b, #up.fly .mine-s:has(.g) > div > small { max-width: calc(100% - 44px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; } #up.fly .mine-s:has(.g) small.lk b { display: inline; max-width: none; } #up.fly.locked .mine-s { cursor: default; } #up.fly.locked #rkOwn i { opacity: 0; } #up.fly .picks { margin-top: 10px; } #up.fly .chip small { display: block; font-size: 10.5px; font-weight: 600; opacity: .7; } #up.fly.locked .slot { opacity: 1; }
 #up > .space { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #04050d; } .space i { position: absolute; pointer-events: none; }
 .space .neb { inset: -10%; background: radial-gradient(ellipse 55% 34% at 22% 24%, rgba(108, 60, 220, .42), transparent 70%), radial-gradient(ellipse 60% 30% at 86% 38%, rgba(255, 63, 127, .24), transparent 70%), radial-gradient(ellipse 70% 34% at 55% 92%, rgba(30, 110, 230, .28), transparent 72%); }
 .space .far { inset: 0 -360px 0 0; animation: drift 90s linear infinite; --go: -360px; opacity: .8; } .space .near { inset: 0 -480px 0 0; animation: drift 60s linear infinite; --go: -480px; }
@@ -831,7 +831,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=497c934300"></script>
+<script src="scripts/game.js?v=2918c79a68"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>

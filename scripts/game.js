@@ -21,7 +21,7 @@ window.LOOTUP_RUN = () => {
         { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
         if (typeof at(s, 'cases.on') !== 'boolean') bad('settings.json', 'cases.on must be true or false');
         S('cow.return', .5, .99); S('cow.maxX', 2, 1e4); list(s, 'settings.json', 'cow.ratios', x => plus(x) && x >= 1.05 && x <= 10, 'three ratios from 1.05 to 10'); if (s.cow.ratios.length !== 3) bad('settings.json', 'cow.ratios needs three values');
-        S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); S('rocket.holdSeconds', .5, 60); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
+        S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); S('rocket.maxWin', 100, 1e7); S('rocket.holdSeconds', .5, 60); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
         { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
         S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
         for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
@@ -328,7 +328,9 @@ window.LOOTUP_RUN = () => {
     const timeOf = y => Math.sqrt(Math.max(0, y - 1) * ROCKET.curve) * 1000;
     const goneAt = x => { const y = Math.floor(ROCKET.return / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
     const digits = y => Math.floor(y * 100 + 1e-6) / 100;
-    const goalOf = f => Math.min(f.auto || ROCKET.maxX, ROCKET.maxX);   // here the money is taken by itself
+    // A stake is BRPT or NFTs. NFTs count with their price and may be worth more than the largest stake in BRPT, so the winnings have a limit too: a dear stake reaches it at a lower multiplier
+    const MAX_GIFTS = ROCKET.maxWin / 2, capOf = bet => Math.floor(ROCKET.maxWin / bet * 100 + 1e-6) / 100;
+    const goalOf = f => Math.min(f.auto || ROCKET.maxX, ROCKET.maxX, capOf(f.bet));   // here the money is taken by itself
     // How a flight has ended by now, null while it goes on. out: the player takes the money at this moment
     function flightNow(f, now, out) {
         const y = digits(heightAt(now - f.at)), goal = goalOf(f);
@@ -342,7 +344,7 @@ window.LOOTUP_RUN = () => {
     // All of them are chosen at the start, so the page shows exactly what the server pays, whatever prices do in between. null: not enough for any NFT yet
     const HOLD = ROCKET.holdSeconds * 1000;
     const bestFor = has => { let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break; return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v }; };
-    const prizesOf = (bet, auto) => Array.from({ length: Math.floor((timeOf(goalOf({ auto })) + 1) / HOLD) + 1 }, (_, i) => bestFor(paysOut(bet, digits(heightAt(i * HOLD)))));
+    const prizesOf = (bet, auto) => Array.from({ length: Math.floor((timeOf(goalOf({ bet, auto })) + 1) / HOLD) + 1 }, (_, i) => bestFor(paysOut(bet, digits(heightAt(i * HOLD)))));
     const prizeAt = (f, y) => (f.prizes || [])[Math.floor((timeOf(y) + 1) / HOLD)] || null;
     /* The cow. It goes step by step, and the multiplier is a geometric progression: q after the first step, q² after the second, qⁿ after n steps. The player chooses q.
        - After every step the player takes the money or goes on. The same number as everywhere decides before the first step how far the cow gets: as long as qⁿ is not more than 0.95 / (1 - number).
@@ -350,9 +352,9 @@ window.LOOTUP_RUN = () => {
        - The winnings are an NFT and BRPT on top, like with the rocket. Stakes are the same too. */
     const COW = D.settings.cow;
     const term = (q, n) => digits(Math.pow(q, n));
-    const lastStep = q => { let n = 0; while (Math.pow(q, n + 1) <= COW.maxX) n++; return n; };      // here the money is taken by itself
-    const safeSteps = (q, x) => { const far = COW.return / (1 - x), top = lastStep(q); let n = 0; while (n < top && Math.pow(q, n + 1) <= far) n++; return n; };
-    const stepPrizes = (bet, q) => Array.from({ length: lastStep(q) + 1 }, (_, n) => n ? bestFor(paysOut(bet, term(q, n))) : null);
+    const lastStep = (q, bet = ROCKET.bets[0]) => { let n = 0; while (Math.pow(q, n + 1) <= Math.min(COW.maxX, ROCKET.maxWin / bet)) n++; return n; };      // here the money is taken by itself
+    const safeSteps = (q, x, bet) => { const far = COW.return / (1 - x), top = lastStep(q, bet); let n = 0; while (n < top && Math.pow(q, n + 1) <= far) n++; return n; };
+    const stepPrizes = (bet, q) => Array.from({ length: lastStep(q, bet) + 1 }, (_, n) => n ? bestFor(paysOut(bet, term(q, n))) : null);
     // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
     const LOOK = 'black';
     const DAY = 864e5;
@@ -475,7 +477,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '83dfac4ba6';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '0971de6ca1';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -1166,9 +1168,10 @@ window.LOOTUP_RUN = () => {
                     : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'Gram' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
                         : h.k === 'gift' ? [t('hGift'), t('support')] : [t('hOut') + (h.n0 ? ` ${t('num', { n: h.n0 })}` : ''), nft(id) + (pending24(h) ? `, ${t('outWait')}` : h.st ? `, ${t(h.st === 'ok' ? 'outYes' : 'outNo')}` : '')];
         const at = new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(h.t);
-        const won = h.n + ((h.k === 'rk' || h.k === 'cow') && h.v || 0);      // the NFT is a part of the winnings
+        const put = (h.k === 'rk' || h.k === 'cow') && h.nq ? `<br>${t('rkOwn', { n: h.nq > 1 ? t('nNft', { n: h.nq }) : `${nft(h.from)}, ${esc(h.flk[0])}` })}` : '';
+        const game2 = h.k === 'rk' || h.k === 'cow', won = h.n + (game2 && h.v || 0) - (game2 && h.nq ? h.b : 0);      // the NFT is a part of the winnings, and NFTs in the stake are a part of the loss
         const game = h.k === 'case' || h.k === 'up' || h.k === 'rk' || h.k === 'cow', tag = game ? `button data-a="proof" data-v="${i}"` : 'div';
-        return `<${tag} class="hs-i ${['up', 'rk', 'cow'].includes(h.k) && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}</small></div>
+        return `<${tag} class="hs-i ${['up', 'rk', 'cow'].includes(h.k) && !h.won ? 'dim' : ''}">${id ? tile(id, '', '', h.lk, true) : `<span class="g coin">${STAR}</span>`}<div><b>${title}</b><small>${sub}${put}</small></div>
     <span class="hs-n">${won ? own(`<b class="v">${won > 0 ? '+' : '−'}${nf(Math.abs(won))} ${STAR}</b>`) : ''}<small>${at}</small></span></${game ? 'button' : 'div'}>`;
     }
     // The model on sale changes after every purchase, so the buyer sees exactly what they get
@@ -2007,19 +2010,25 @@ window.LOOTUP_RUN = () => {
     }
 
     let picked = [];
+    const inGame = () => cur().s === 'cow' || cur().s === 'home';      // the sheet serves the upgrade, the rocket and the cow
     const pickMain = () => {
         const v = picked.reduce((n, id) => n + priceOf(giftBy(id)), 0);
+        if (inGame() && v > MAX_GIFTS) return { text: t('rkGiftMax', { n: nf(MAX_GIFTS) }), off: true };
         return { text: !picked.length ? t('pickNone') : S.hide.num ? t('pickQ', { n: picked.length }) : t('pickDone', { n: picked.length, v: nf(v) }), off: !picked.length, on: () => setStake(picked) };
     };
     function setStake(uids) {
+        if (inGame()) {
+            const cow = cur().s === 'cow'; fly.uids = uids.slice(); if (cow) moo.res = null; else fly.res = null;
+            showErr(''); dropSheet(); $('#rkBox').classList.remove('win', 'lost'); cow ? syncCow() : syncRocket(); syncMain(); syncBack(); return;
+        }
         const e = cur(), keep = e.ch;
         Object.assign(e, uids.length ? upEntry(uids) : { uids: [], stars: Math.min(250, S.balance), lock: null, mul: 0 }, { ch: keep, failed: false });
         showErr(''); dropSheet(); syncUpgrade(); syncMain(); syncBack();
     }
     function pickSheet() {
-        const list = S.gifts.slice().sort((a, b) => priceOf(b) - priceOf(a));
-        picked = cur().uids.filter(giftBy);
-        openSheet(`<h2>${t('pickT')}</h2><p>${t(list.length ? 'pickMany' : 'pickEmpty', { n: MAX_STAKE })}</p>
+        const game = inGame(), list = S.gifts.slice().sort((a, b) => priceOf(b) - priceOf(a));
+        picked = (game ? fly : cur()).uids.filter(giftBy);
+        openSheet(`<h2>${t(game ? 'rkPickT' : 'pickT')}</h2><p>${t(list.length ? game ? 'rkMany' : 'pickMany' : game ? 'rkNone' : 'pickEmpty', { n: MAX_STAKE })}</p>
     <div class="grid3">${list.map(g => { const on = picked.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="pickOne" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${sum(priceOf(g))}</small></button>`; }).join('')}</div>
     ${S.balance ? `<button class="pill q" style="width:100%;margin-top:18px" data-a="pickStars">${t('onlyStars')}</button>` : ''}`,
             list.length ? pickMain() : { text: t('toShop'), on: () => go({ s: 'shop' }) });
@@ -2037,15 +2046,28 @@ window.LOOTUP_RUN = () => {
        The rocket. It flies along the parabola y = 1 + x² / 16: x is the time in seconds, y the multiplier
        ===================================================================== */
     // bet, auto: what the player has set. on: it flies. id: S.rk.at of this flight. t0: its start on this device's clock. res: how the last one ended, from the history
-    const fly = { bet: Math.max(ROCKET.bets[0], ROCKET.quickBets[1]), auto: 0, on: false, id: 0, t0: 0, res: null, landing: false, said: 0, beat: 0 };
+    // uids: the NFTs in the stake, then the BRPT in bet are not used
+    const fly = { uids: [], bet: Math.max(ROCKET.bets[0], ROCKET.quickBets[1]), auto: 0, on: false, id: 0, t0: 0, res: null, landing: false, said: 0, beat: 0 };
     const times2 = y => 'x' + y.toFixed(2);
     const maxBet = () => Math.min(ROCKET.bets[1], S.balance);
+    const stakeNow = () => { fly.uids = fly.uids.filter(giftBy); const gs = fly.uids.map(giftBy); return { uids: fly.uids, gs, bet: gs.length ? gs.reduce((n, g) => n + worthOf(g), 0) : fly.bet }; };
+    const stakeOk = s => s.gs.length ? s.bet >= ROCKET.bets[0] && s.bet <= MAX_GIFTS : s.bet >= ROCKET.bets[0] && s.bet <= maxBet();
+    const giftOf = gs => gs.length ? { q: gs.length, id: gs[0].id, lk: gs[0].lk } : undefined;
+    const cashOf = r => r.n + (r.nq ? 0 : r.b);      // the BRPT a game has paid
+    // In the browser demo the page takes the stake itself, and it writes the same lines as tools/rules.js
+    const payDemo = s => { const gift = giftOf(s.gs); if (gift) S.gifts = S.gifts.filter(g => !s.uids.includes(g.uid)); else S.balance -= s.bet; return gift ? { gift } : {}; };
+    const stakedIn = f => f.gift ? { nq: f.gift.q, from: f.gift.id, flk: f.gift.lk } : {}, paidIn = f => f.gift ? 0 : f.bet;
+    // The button that starts: with too little BRPT it offers the NFTs or a deposit
+    const startMain = (again, first, on) => {
+        const s = stakeNow(); if (!s.gs.length && S.balance < ROCKET.bets[0]) return S.gifts.length ? { text: t('rkGift'), on: () => pickSheet() } : { text: t('topup'), on: () => openTab('topup') };
+        return { text: s.gs.length ? t('rkGoN', { n: nf(s.bet) }) : t(again ? 'rkAgain' : first, { n: nf(s.bet) }), off: !stakeOk(s), on, shine: true };
+    };
     const RX = 40, RY = 284, RW = 292, RH = 172;      // the origin and the size of the graph
     const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; };
     // What stands next to the graph, the same for the rocket and the cow: the last results, two cards, six buttons and the stake
     const stakeSide = () => `<div class="side"><div id="err"></div>
       <div class="last" id="rkLast" aria-label="${t('rkLast')}"></div>
-      <div class="slots two-s"><div class="slot"><div><small>${t('rkBet')}</small><b id="rkB"></b><span id="rkBal"></span></div></div><div class="slot"><div><small id="rkGt"></small><b id="rkG"></b><span id="rkGn"></span></div></div></div>
+      <div class="slots two-s"><button class="slot mine-s" data-a="rkPick"><div><small>${t('rkBet')}</small><b id="rkB"></b><span id="rkBal"></span></div><span id="rkOwn"></span></button><div class="slot"><div><small id="rkGt"></small><b id="rkG"></b><span id="rkGn"></span></div></div></div>
       <div class="picks"><div class="chips" id="rkChips"></div></div>
       <div class="add">
         <div class="ln"><label for="rkBet">${t('rkBet')}</label><label class="sv" id="rkBetV">${STAR}<input id="rkBetN" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="6" aria-label="${t('rkBet')}"></label></div>
@@ -2095,52 +2117,53 @@ window.LOOTUP_RUN = () => {
     const nftLine = (p, more) => `<small class="lk">${GIFTS[p.id].en}, <b>+${nf(more)} ${STAR}</b></small>`;
     function setBet(n, typed, field) {
         const cow = cur().s === 'cow'; if (fly.on || busy || cow && S.cow) return;
-        fly.bet = clamp(Math.round(n) || 0, 0, ROCKET.bets[1]); if (cow) moo.res = null; else fly.res = null; $('#rkBox').classList.remove('win', 'lost'); if (!typed) Haptic.tick(); cow ? syncCow(field) : syncRocket(field); syncMain();
+        fly.uids = []; fly.bet = clamp(Math.round(n) || 0, 0, ROCKET.bets[1]); if (cow) moo.res = null; else fly.res = null; $('#rkBox').classList.remove('win', 'lost'); if (!typed) Haptic.tick(); cow ? syncCow(field) : syncRocket(field); syncMain();
     }
     const chipOf = (a, v, label, on, ok = true) => `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-a="${a}" data-v="${v}" ${ok ? '' : 'disabled'}>${label}</button>`;
     const lastOf = y => `<i class="${y < 2 ? 'lo' : y < 10 ? 'mi' : 'hi'}">${times2(y)}</i>`;
-    function syncStake(typing, bet, more) {
+    // gift: the NFTs in the stake, how many and the first one
+    function syncStake(typing, bet, more, gift) {
         const top = Math.max(ROCKET.bets[0], maxBet());
-        $('#rkB').innerHTML = val(bet); $('#rkBal').innerHTML = `<small class="lk">${t('balance')}: <b>${own(nf(S.balance))}</b></small>`;
-        $('#rkChips').innerHTML = ROCKET.quickBets.map(n => chipOf('rkBet', n, nf(n), fly.bet === n, n <= maxBet())).join('') + more;
+        $('#rkB').innerHTML = gift ? gift.q > 1 ? t('nNft', { n: gift.q }) : esc(gift.lk[0]) : val(bet); $('#rkBal').innerHTML = `<small class="lk">${gift ? `${t('price')}: <b>${nf(bet)} ${STAR}</b>` : `${t('balance')}: <b>${own(nf(S.balance))}</b>`}</small>`;
+        const mark = gift ? gift.id + gift.lk[0] + gift.q : '+', at = $('#rkOwn'); if (at.dataset.key !== mark) { at.dataset.key = mark; at.innerHTML = gift ? tile(gift.id, '', '', gift.lk) + (gift.q > 1 ? `<em>+${gift.q - 1}</em>` : '') : `<i>+ NFT</i>`; }
+        $('#rkChips').innerHTML = ROCKET.quickBets.map(n => chipOf('rkBet', n, nf(n), !gift && fly.bet === n, n <= maxBet())).join('') + more;
         const el = $('#rkBet'), n = $('#rkBetN'), can = maxBet() >= ROCKET.bets[0];
         el.min = ROCKET.bets[0]; el.max = top; el.value = fly.bet; el.disabled = !can; el.style.setProperty('--f', (top > ROCKET.bets[0] ? clamp((fly.bet - ROCKET.bets[0]) / (top - ROCKET.bets[0]) * 100, 0, 100) : 0) + '%');
-        n.disabled = !can; $('#rkBetV').classList.toggle('off', !can); if (!typing) { n.value = fly.bet; n.style.width = String(fly.bet).length + .3 + 'ch'; }
-        $('#rkNote').textContent = can ? t('rkLimits', { a: nf(ROCKET.bets[0]), b: nf(ROCKET.bets[1]) }) : t('rkPoor', { a: nf(ROCKET.bets[0]) });
+        n.disabled = !can; $('#rkBetV').classList.toggle('off', !can || !!gift); if (!typing) { n.value = fly.bet; n.style.width = String(fly.bet).length + .3 + 'ch'; }
+        $('#rkNote').textContent = gift ? t('rkGiftN') : can ? t('rkLimits', { a: nf(ROCKET.bets[0]), b: nf(ROCKET.bets[1]) }) : t('rkPoor', { a: nf(ROCKET.bets[0]) });
     }
     function syncRocket(typing) {
         if (!$('#rkBox')) return;
-        const top = Math.max(ROCKET.bets[0], maxBet()), f = S.rk, r = fly.res, goal = fly.auto || ROCKET.maxX;
+        const top = Math.max(ROCKET.bets[0], maxBet()), f = S.rk, r = fly.res, now = stakeNow();
         if (!fly.on && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], top);
-        syncStake(typing, f ? f.bet : r ? r.b : fly.bet, ROCKET.autos.map(y => chipOf('rkAuto', y, `<small>${t('rkAuto')}</small>x${plain(y)}`, fly.auto === y)).join(''));
+        const goal = goalOf({ auto: fly.auto, bet: now.gs.length ? now.bet : Math.max(1, fly.bet) });
+        syncStake(typing, f ? f.bet : r ? r.b : now.gs.length ? now.bet : fly.bet, ROCKET.autos.map(y => chipOf('rkAuto', y, `<small>${t('rkAuto')}</small>x${plain(y)}`, fly.auto === y)).join(''), f ? f.gift : r ? r.nq && { q: r.nq, id: r.from, lk: r.flk } : giftOf(now.gs));
         $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'rk').slice(0, 12).map(h => lastOf(h.gone)).join('');
         if (fly.on) return;
         // Between two flights: how the last one ended, or what this stake can bring
         $('#rkGt').textContent = r ? t(r.won ? 'rkGot' : 'rkGoneT') : t('rkAuto');
-        const got = r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null; drawGain(got, got && r.b + r.n);
-        $('#rkG').innerHTML = got ? esc(got.lk[0]) : r ? r.won ? val(r.b + r.n) : times2(r.gone) : fly.auto ? 'x' + plain(fly.auto) : t('rkSelf');
-        $('#rkGn').innerHTML = got ? nftLine(got, r.b + r.n) : `<small class="lk">${r ? r.won ? t('rkFar', { y: times2(r.gone) }) : t('rkLoss', { n: nf(r.b) }) : `${t('rkBrings')}: <b>${fly.auto ? nf(paysOut(fly.bet, goal)) : t('to', { n: 'x' + goal })}</b>`}</small>`;
+        const got = r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null; drawGain(got, got && cashOf(r));
+        $('#rkG').innerHTML = got ? esc(got.lk[0]) : r ? r.won ? val(cashOf(r)) : times2(r.gone) : fly.auto ? 'x' + plain(fly.auto) : t('rkSelf');
+        $('#rkGn').innerHTML = got ? nftLine(got, cashOf(r)) : `<small class="lk">${r ? r.won ? t('rkFar', { y: times2(r.gone) }) : t('rkLoss', { n: nf(r.b) }) : `${t('rkBrings')}: <b>${fly.auto ? nf(paysOut(now.gs.length ? now.bet : fly.bet, goal)) : t('to', { n: 'x' + plain(goal) })}</b>`}</small>`;
         $('#rkX').textContent = r ? times2(r.won ? r.y : r.gone) : 'x1.00'; $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'rkOver') : t('rkIdle');
         drawRocket(r ? timeOf(r.won ? r.y : r.gone) / 1000 : 0);
     }
     function rocketMain() {
         if (fly.on || busy) return Main.cfg;
-        if (S.balance < ROCKET.bets[0]) return { text: t('topup'), on: () => openTab('topup') };
-        const ok = fly.bet >= ROCKET.bets[0] && fly.bet <= maxBet();
-        return { text: t(fly.res ? 'rkAgain' : 'rkGo', { n: nf(fly.bet) }), off: !ok, on: launch, shine: true };
+        return startMain(fly.res, 'rkGo', launch);
     }
     // The page opens, also in the middle of a flight
     function rocketReady() { syncRocket(); if (S.rk && !fly.on) rise(); }
     async function launch() {
         if (busy || S.rk) return;
         if (document.activeElement) document.activeElement.blur();
-        const { bet, auto } = fly; if (bet < ROCKET.bets[0] || bet > maxBet()) return;
+        const st = stakeNow(), { bet, uids } = st, auto = fly.auto; if (!stakeOk(st)) return;
         fly.res = null; showErr(''); setBusy(true); $('#rkBox').classList.remove('win', 'lost'); $('#up').classList.add('locked');
-        $('#screen').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); syncRocket(); Main.set({ text: t('rkGo', { n: nf(bet) }), busy: true });
-        try { if (LIVE) await server('rocket', { bet, auto }); else await request(200); } catch (e) { $('#up').classList.remove('locked'); setBusy(false); if (LIVE && !(e instanceof Refusal && e.message === 'flying')) { syncRocket(); return refused(e); } if (!LIVE) { Haptic.note('error'); showErr(t('rkErr')); syncMain(); return; } }
+        $('#screen').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); syncRocket(); Main.set({ text: Main.cfg.text, busy: true });
+        try { if (LIVE) await server('rocket', { bet, auto, uids }); else await request(200); } catch (e) { $('#up').classList.remove('locked'); setBusy(false); if (LIVE && !(e instanceof Refusal && e.message === 'flying')) { syncRocket(); return refused(e); } if (!LIVE) { Haptic.note('error'); showErr(t('rkErr')); syncMain(); return; } }
         if (!LIVE) {
             const proof = draw()[0], gone = S.next === 'rnd' ? goneAt(proof.x) : S.next === 'lose' ? 1 + Math.floor(rnd() * 40) / 100 : S.next === 'top' ? 60 : 6 + Math.floor(rnd() * 400) / 100;
-            S.balance -= bet; S.rk = { bet, auto, prizes: prizesOf(bet, auto), at: Date.now(), gone, f: S.next === 'rnd' ? proof : 0 }; save();
+            S.rk = { ...payDemo(st), bet, auto, prizes: prizesOf(bet, auto), at: Date.now(), gone, f: S.next === 'rnd' ? proof : 0 }; save();
         }
         if (!S.rk) { $('#up').classList.remove('locked'); setBusy(false); syncRocket(); syncMain(); return; }
         syncBalance(); rise();
@@ -2176,7 +2199,7 @@ window.LOOTUP_RUN = () => {
     }
     function demoEnd(r) {
         const f = S.rk, all = r.won ? paysOut(f.bet, r.y) : 0, p = r.won && prizeAt(f, r.y), n = p ? all - p.v : all; S.rk = null; S.balance += n; if (p) { newGift(p.id, p.lk, p.k); best(p.id, p.v); } S.stats.rides = (S.stats.rides || 0) + 1;
-        log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); save(); settle();
+        log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - paidIn(f), r: f.at, f: f.f, ...stakedIn(f), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); save(); settle();
     }
     // The end of the flight as the history has it
     function settle() {
@@ -2212,7 +2235,7 @@ window.LOOTUP_RUN = () => {
     const arcHtml = left => `<span class="arc" style="left:${left}%"><svg viewBox="0 0 470 205"><path d="${arcPath(0, 1)}"/></svg><b></b></span>`;
     const brokenArc = () => `<path d="${arcPath(0, HOLE - WIDE)}"/><path d="${arcPath(HOLE + WIDE, 1)}"/>` + Array.from({ length: BITS }, (_, i) => { const w = 2 * WIDE / BITS, a = HOLE - WIDE + i * w; return `<g class="bit"><path d="${arcPath(a + w * .1, a + w * .9)}"/></g>`; }).join('');
     function drawLine() {
-        const c = S.cow, r = moo.res; if (c) moo.line = { bet: c.bet, q: c.q, prizes: c.prizes }; else if (!r && !busy || !moo.line) moo.line = { bet: fly.bet, q: moo.q, prizes: stepPrizes(fly.bet, moo.q) };
+        const c = S.cow, r = moo.res; if (c) moo.line = { bet: c.bet, q: c.q, prizes: c.prizes }; else if (!r && !busy || !moo.line) { const b = Math.max(1, stakeNow().bet); moo.line = { bet: b, q: moo.q, prizes: stepPrizes(b, moo.q) }; }
         const l = moo.line, all = !!(c || r || busy), key = [l.bet, l.q, all, l.prizes.map(p => p && p.id + p.lk[0] + p.v)].join(), el = $('#cwLine'); if (el.dataset.key === key) return;
         el.dataset.key = key;
         el.innerHTML = '<span class="pt zero" style="left:0"></span>' + l.prizes.slice(1, all ? undefined : 4).map((p, i) => { const n = i + 1, has = paysOut(l.bet, term(l.q, n)); return `${arcHtml(i * GAP)}<span class="pt" style="left:${n * GAP}%">${p ? tile(p.id, '', '', p.lk) : `<em>${nf(has)}</em>`}<small><b>${times2(term(l.q, n))}</b>${p ? `+${nf(has - p.v)} ${STAR}` : 'BRPT'}</small></span>`; }).join('');
@@ -2240,12 +2263,12 @@ window.LOOTUP_RUN = () => {
         if (!$('#cwC')) return;
         const c = S.cow, r = c ? null : moo.res; if (!c && !r) moo.at = 0; if (!c && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], Math.max(ROCKET.bets[0], maxBet()));
         const q = c ? c.q : r ? r.q : moo.q, n = c ? c.n : 0, y = c ? term(q, n) : r && r.won ? r.y : 1, all = c ? paysOut(c.bet, y) : 0;
-        syncStake(typing, c ? c.bet : r ? r.b : fly.bet, COW.ratios.map((x, i) => chipOf('cwQ', x, `<small>${t(['cwEasy', 'cwMid', 'cwHard'][i])}</small>q = ${plain(x)}`, q === x)).join(''));
+        const now = stakeNow(); syncStake(typing, c ? c.bet : r ? r.b : now.bet, COW.ratios.map((x, i) => chipOf('cwQ', x, `<small>${t(['cwEasy', 'cwMid', 'cwHard'][i])}</small>q = ${plain(x)}`, q === x)).join(''), c ? c.gift : r ? r.nq && { q: r.nq, id: r.from, lk: r.flk } : giftOf(now.gs));
         $('#up').classList.toggle('locked', !!c);
-        $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'cow').slice(0, 12).map(h => lastOf(h.won ? h.y : 1).replace(times2(h.won ? h.y : 1), h.won ? times2(h.y) : 'x0')).join('');
-        const got = c ? c.prizes[n] : r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null, more = got ? c ? all - got.v : r.b + r.n : 0;
+        $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'cow').slice(0, 12).map(h => h.won ? `<i class="${h.y < 10 ? 'mi' : 'hi'}">${times2(h.y)}</i>` : '<i class="lo">x0</i>').join('');
+        const got = c ? c.prizes[n] : r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null, more = got ? c ? all - got.v : cashOf(r) : 0;
         $('#rkGt').textContent = c ? t('rkNow') : r ? t(r.won ? 'rkGot' : 'cwFell') : t('cwStep1');
-        $('#rkG').innerHTML = got ? esc(got.lk[0]) : c ? val(all) : r ? r.won ? val(r.b + r.n) : t('cwOn', { n: r.s + 1 }) : times2(term(q, 1));
+        $('#rkG').innerHTML = got ? esc(got.lk[0]) : c ? val(all) : r ? r.won ? val(cashOf(r)) : t('cwOn', { n: r.s + 1 }) : times2(term(q, 1));
         $('#rkGn').innerHTML = got ? nftLine(got, more) : `<small class="lk">${c ? t('cwDone', { n }) : r ? r.won ? t('cwDone', { n: r.s }) : t('rkLoss', { n: nf(r.b) }) : t('cwChance', { p: pcx(Math.round(COW.return / q * 1000) / 10) })}</small>`;
         $('#rkX').textContent = r && !r.won ? 'x0' : times2(y); $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'cwLost') : c ? t('cwNext', { p: pcx(Math.round(1000 / q) / 10) }) : t('cwIdle');
         if (!busy) poseCow();
@@ -2253,8 +2276,7 @@ window.LOOTUP_RUN = () => {
     function cowMain() {
         const c = S.cow; if (busy) return Main.cfg;
         if (c) { const p = c.prizes[c.n], all = paysOut(c.bet, term(c.q, c.n)); return { text: t('cwGo', { y: times2(term(c.q, c.n + 1)) }), on: () => cowDo('step'), shine: true, side: { text: t(p ? 'cwTakeN' : 'rkTake', { n: nf(p ? all - p.v : all) }), on: () => cowDo('take') } }; }
-        if (S.balance < ROCKET.bets[0]) return { text: t('topup'), on: () => openTab('topup') };
-        return { text: t(moo.res ? 'rkAgain' : 'cwStart', { n: nf(fly.bet) }), off: !(fly.bet >= ROCKET.bets[0] && fly.bet <= maxBet()), on: () => cowDo('cow'), shine: true };
+        return startMain(moo.res, 'cwStart', () => cowDo('cow'));
     }
     function cowReady() {
         if (S.cow) { moo.id = S.cow.at; moo.at = S.cow.n; moo.res = null; } else if (!moo.res) moo.at = 0;
@@ -2264,10 +2286,10 @@ window.LOOTUP_RUN = () => {
     async function cowDo(what) {
         const c = S.cow; if (busy || (what === 'cow') === !!c) return;
         if (document.activeElement) document.activeElement.blur();
-        const bet = fly.bet, q = moo.q; if (what === 'cow' && (bet < ROCKET.bets[0] || bet > maxBet())) return;
+        const st = stakeNow(), { bet, uids } = st, q = moo.q; if (what === 'cow' && !stakeOk(st)) return;
         showErr(''); setBusy(true); Main.set({ text: Main.cfg.text, busy: true }); if (what === 'cow') { moo.res = null; moo.at = 0; $('#rkBox').classList.remove('win', 'lost'); $('#screen').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); syncCow(); drawCow(0); }
         const from = c ? c.n : 0, seen = S.hist.find(h => h.k === 'cow');
-        try { if (LIVE) await server(what, what === 'cow' ? { bet, q } : { n: c.n }); else { await request(120); demoCow(what, bet, q); } }
+        try { if (LIVE) await server(what, what === 'cow' ? { bet, q, uids } : { n: c.n }); else { await request(120); demoCow(what, st, q); } }
         catch (e) {
             // The answer got lost or the page shows something old: the server says how things are, and the picture follows
             if (LIVE && !(e instanceof Refusal)) { try { await server('state', {}, 20000); } catch (e2) { } }
@@ -2289,13 +2311,14 @@ window.LOOTUP_RUN = () => {
         }
         setBusy(false); syncBalance(); syncCow(); syncMain();
     }
-    function demoCow(what, bet, q) {
+    function demoCow(what, st, q) {
+        const bet = st.bet;
         const over = won => {
             const c = S.cow, y = won ? term(c.q, c.n) : 0, all = won ? paysOut(c.bet, y) : 0, p = won && c.prizes[c.n], n = p ? all - p.v : all; S.cow = null; S.balance += n; if (p) { newGift(p.id, p.lk, p.k); best(p.id, p.v); }
-            S.stats.walks = (S.stats.walks || 0) + 1; log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - c.bet, r: c.at, f: c.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
+            S.stats.walks = (S.stats.walks || 0) + 1; log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - paidIn(c), r: c.at, f: c.f, ...stakedIn(c), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
         };
-        if (what === 'cow') { const proof = draw()[0], top = lastStep(q); S.balance -= bet; S.cow = { bet, q, n: 0, prizes: stepPrizes(bet, q), at: Date.now(), far: S.next === 'rnd' ? safeSteps(q, proof.x) : S.next === 'lose' ? Math.floor(rnd() * 2) : top, f: S.next === 'rnd' ? proof : 0 }; }
-        const c = S.cow; if (what === 'take') over(true); else if (c.n + 1 > c.far) over(false); else { c.n++; if (c.n >= lastStep(c.q)) over(true); }
+        if (what === 'cow') { const proof = draw()[0], top = lastStep(q, bet); S.cow = { ...payDemo(st), bet, q, n: 0, prizes: stepPrizes(bet, q), at: Date.now(), far: S.next === 'rnd' ? safeSteps(q, proof.x, bet) : S.next === 'lose' ? Math.floor(rnd() * 2) : top, f: S.next === 'rnd' ? proof : 0 }; }
+        const c = S.cow; if (what === 'take') over(true); else if (c.n + 1 > c.far) over(false); else { c.n++; if (c.n >= lastStep(c.q, c.bet)) over(true); }
         save();
     }
 
@@ -2534,6 +2557,7 @@ window.LOOTUP_RUN = () => {
         setTarget: id => { cur().lock = id; cur().mul = 0; dropSheet(); syncUpgrade(); syncMain(); syncBack(); },
         times: m => { nextTry(); const e = cur(); e.mul = +m; e.lock = null; syncUpgrade(); syncMain(); },
         cwQ: q => { if (busy || S.cow) return; moo.q = +q; moo.res = null; moo.at = 0; $('#rkBox').classList.remove('win', 'lost'); Haptic.tick(); syncCow(); syncMain(); },
+        rkPick: () => { if (busy || fly.on || cur().s === 'cow' && S.cow) return; Haptic.tap('light'); pickSheet(); },
         rkBet: n => { setBet(+n); }, rkAuto: y => { fly.auto = fly.auto === +y ? 0 : +y; Haptic.tick(); syncRocket(); },
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
         sine: () => setLook(true), unit: () => setLook(false),
@@ -2541,7 +2565,7 @@ window.LOOTUP_RUN = () => {
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); fly.res = null; moo.res = null; shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); fly.res = null; fly.uids = []; moo.res = null; shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());

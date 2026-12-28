@@ -37,7 +37,7 @@ async def main():
     assert all(abs(x - .95) < .003 for x in got['back']) and .055 < got['one'] < .064, got
     print('the rocket gives back', [round(x, 4) for x in got['back']], 'gone at once', round(got['one'], 4))
     # the end: before, at and after the last height, with and without a goal
-    f = lambda y, out, gone=2.5, auto=0: js(f'flightNow({{ at: 0, gone: {gone}, auto: {auto} }}, timeOf({y}) + .5, {str(out).lower()})')
+    f = lambda y, out, gone=2.5, auto=0: js(f'flightNow({{ at: 0, bet: 100, gone: {gone}, auto: {auto} }}, timeOf({y}) + .5, {str(out).lower()})')
     assert f(2, False) is None and f(2, True) == {'won': True, 'y': 2} and f(2.5, True) == {'won': True, 'y': 2.5} and f(2.52, True) == {'won': False, 'y': 0}
     assert f(9, True, auto=2) == {'won': True, 'y': 2} and f(9, True, auto=3) == {'won': False, 'y': 0} and f(1.9, True, auto=2) == {'won': True, 'y': 1.9}
     assert f(500, False, gone=5000) == {'won': True, 'y': 100}, 'at the largest multiplier the money is taken by itself'
@@ -163,13 +163,53 @@ async def main():
     await act(6, 'state'); await game.run('6', '!give', {'n': 100000}); await start(6, 600, 1.5, 9); d = await act(6, 'take', n=1)
     assert d['view']['gifts'][0]['f'] == 1 and d['view']['free'] == d['view']['balance'], 'free BRPT stay free'
 
+    # NFTs as the stake
+    def give(i, *gs):
+        # items of the player as the shop would give them; the state is saved with the next action
+        s = of(i); out = []
+        for gid, f in gs:
+            g = {'uid': s['uid'], 'id': gid, 'lk': js(f"onSale('{gid}')"), **({'f': 1} if f else {})}; s['uid'] += 1; s['gifts'].insert(0, g); out.append(g)
+        return out
+    def worth(*gs): return js('[' + ','.join(f'worthOf({json.dumps(g)})' for g in gs) + '].reduce((a, b) => a + b, 0)')
+    def uids(*gs): return [g['uid'] for g in gs]
+    await act(7, 'state'); await act(8, 'state'); await game.run('7', '!paid', {'n': 5000})
+    a, b, c = give(7, ('toybear', 0), ('ufcstrike', 0), ('crystalball', 0)); v = worth(a, b); assert v > 1000
+    assert (await act(7, 'rocket', bet=v + 1, uids=uids(a, b)))['error'] == 'changed' and len(of(7)['gifts']) == 3, 'an old price stakes nothing'
+    for bad in ({'uids': [a['uid'], a['uid']]}, {'uids': 'x'}, {'uids': [1.5]}, {'uids': {'a': 1}}):
+        await refused(act(7, 'rocket', bet=v, **bad), 'bad')
+    assert (await act(7, 'rocket', bet=v, uids=[999999]))['error'] == 'gone' and (await act(8, 'rocket', bet=worth(c), uids=uids(c)))['error'] == 'gone', 'only own NFTs'
+    d = await act(7, 'rocket', bet=v, uids=uids(a, b)); have = d['view']['balance']
+    assert have == 5000 and [g['uid'] for g in d['view']['gifts']] == uids(c) and d['view']['rk']['gift'] == {'q': 2, 'id': a['id'], 'lk': a['lk']} and 'gone' not in json.dumps(d['view']['rk'])
+    assert (await act(7, 'cow', bet=v, q=2, uids=uids(a, b)))['error'] == 'gone' and (await act(7, 'sell', uids=uids(a)))['error'] == 'gone', 'a staked NFT is not there any more'
+    await rig(7, 90, 4.1); d = await act(7, 'land'); h = d['hist'][0]; all_ = int(v * h['y'] + 1e-6)
+    assert h['won'] and h['b'] == v and h['nq'] == 2 and h['from'] == a['id'] and h['n'] == all_ - h['v'] and d['view']['balance'] == have + h['n'] and d['view']['gifts'][0]['id'] == h['id'] and 'f' not in d['view']['gifts'][0], h
+    # lost: the NFT is gone, the balance stays
+    have = d['view']['balance']; v = worth(c); await act(7, 'rocket', bet=v, uids=uids(c)); await rig(7, 1.2, 9); d = await act(7, 'state'); h = d['hist'][0]
+    assert not h['won'] and h['n'] == 0 and h['b'] == v and d['view']['balance'] == have and c['uid'] not in [g['uid'] for g in d['view']['gifts']], h
+    # the cow
+    while True:
+        a, = give(7, ('ufcstrike', 0)); v = worth(a); have = of(7)['balance']; d = await act(7, 'cow', bet=v, q=1.5, uids=uids(a))
+        if d['view']['cow']:
+            break
+        assert d['view']['balance'] == have and d['hist'][0]['n'] == 0 and a['uid'] not in [g['uid'] for g in d['view']['gifts']]
+    d = await act(7, 'take', n=1); h = d['hist'][0]
+    assert h['nq'] == 1 and h['q'] == 1.5 and h['flk'] == a['lk'] and d['view']['balance'] == have + int(v * 1.5 + 1e-6) - h.get('v', 0) and h['b'] == v
+    # an NFT that can't be withdrawn: neither can the prize nor the BRPT on top
+    a, = give(8, ('ufcstrike', 1)); v = worth(a); await act(8, 'rocket', bet=v, uids=uids(a)); await rig(8, 90, 4.1); d = await act(8, 'land')
+    assert d['view']['gifts'][0]['f'] == 1 and d['view']['free'] == d['view']['balance'] == d['hist'][0]['n']
+    # one game never pays more than maxWin, and too dear NFTs are refused
+    top = js('ROCKET.maxWin'); assert top == 100000 and js('MAX_GIFTS') == 50000
+    assert js('goalOf({ auto: 0, bet: 1000 })') == 100 and js('goalOf({ auto: 0, bet: 25000 })') == 4 and js('lastStep(1.5, 1000)') == js('lastStep(1.5)') and js('lastStep(2, 50000)') == 1 and js('lastStep(2, 20000)') == 2
+    a, = give(8, ('plushpepe', 0)); v = worth(a); assert v > 50000
+    await refused(act(8, 'rocket', bet=v, uids=uids(a)), 'bad'); assert a['uid'] in [g['uid'] for g in of(8)['gifts']]
+
     # a restart in the middle of a flight
     await act(1, 'rocket', bet=100); kept = dict(of(1)['rk'])
     game.drop(); await game.ready()
     assert of(1)['rk'] == kept, 'the flight is in the database'
     # the ledger agrees with the balance
     await rig(1, 1, 5); await act(1, 'state')
-    for i in range(1, 7):
+    for i in range(1, 9):
         assert game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(i)).fetchone()[0] == of(i)['balance']
     # the cases are switched off
     assert (await act(1, 'open', id='x_pocket', n=1))['error'] == 'gone'

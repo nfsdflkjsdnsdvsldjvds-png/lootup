@@ -1,5 +1,13 @@
 {
   "en": {
+    "rkGift": "Stake an NFT",
+    "rkGoN": "Start with an NFT for {n}",
+    "rkGiftN": "Your NFT is the stake. Move the slider to stake BRPT.",
+    "rkGiftMax": "No more than {n} BRPT",
+    "rkPickT": "Which NFT do you stake?",
+    "rkMany": "Up to {n} NFTs at once. They count at their price. If you lose, you lose all of them.",
+    "rkNone": "You have no NFTs yet. Win one, buy one in the shop, or stake BRPT.",
+    "rkOwn": "Staked: {n}",
     "cow": "Cow",
     "cwEasy": "easy",
     "cwMid": "medium",
@@ -535,6 +543,14 @@
     "balance": "Balance"
   },
   "ru": {
+    "rkGift": "Поставить NFT",
+    "rkGoN": "Начать с NFT за {n}",
+    "rkGiftN": "В ставке ваш NFT. Чтобы поставить BRPT, сдвиньте ползунок.",
+    "rkGiftMax": "Не больше {n} BRPT",
+    "rkPickT": "Какой NFT ставим?",
+    "rkMany": "До {n} NFT сразу, каждый по своей цене. При проигрыше вы потеряете все.",
+    "rkNone": "NFT пока нет. Выиграйте, купите в магазине или поставьте BRPT.",
+    "rkOwn": "Ставка: {n}",
     "cow": "Коровка",
     "cwEasy": "легко",
     "cwMid": "средне",

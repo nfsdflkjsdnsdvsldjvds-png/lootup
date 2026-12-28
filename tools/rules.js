@@ -21,30 +21,38 @@ const land = out => {
   const all = r.won ? paysOut(f.bet, r.y) : 0, p = r.won && prizeAt(f, r.y), n = p ? all - p.v : all; S.rk = null;
   earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (f.free) g.f = 1; best(p.id, p.v); }
   S.stats.rides = (S.stats.rides || 0) + 1;
-  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
+  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - paid(f), r: f.at, f: f.f, ...staked(f), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
+// The stake of the rocket and the cow: BRPT, or up to MAX_STAKE NFTs that count with the price they are sold for. gift: how many there were and the first of them, for the page
+const stakeOf = (bet, uids) => {
+  if (!uids || Array.isArray(uids) && !uids.length) { need(int(bet, ...ROCKET.bets), 'bad'); need(S.balance >= bet, 'stars'); return { bet, free: spend(bet) }; }
+  const gs = items(uids), v = gs.reduce((n, g) => n + worthOf(g), 0); need(gs.length <= MAX_STAKE, 'bad'); need(v === bet, 'changed'); need(v >= ROCKET.bets[0] && v <= MAX_GIFTS, 'bad');
+  S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); return { bet, free: gs.reduce((n, g) => n + (g.f ? worthOf(g) : 0), 0), gift: { q: gs.length, id: gs[0].id, lk: gs[0].lk } };
+};
+// n in the history is what happened to the balance, so NFTs in the stake are not in it
+const staked = f => f.gift ? { nq: f.gift.q, from: f.gift.id, flk: f.gift.lk } : {}, paid = f => f.gift ? 0 : f.bet;
 // The end of the cow's walk
 const walked = won => {
   const c = S.cow, y = won ? term(c.q, c.n) : 0, all = won ? paysOut(c.bet, y) : 0, p = won && c.prizes[c.n], n = p ? all - p.v : all; S.cow = null;
   earn(n, c.free ? Math.min(n, Math.ceil(n * c.free / c.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (c.free) g.f = 1; best(p.id, p.v); }
   S.stats.walks = (S.stats.walks || 0) + 1;
-  log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - c.bet, r: c.at, f: c.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
+  log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - paid(c), r: c.at, f: c.f, ...staked(c), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
 };
-const goOn = () => { const c = S.cow; if (c.n + 1 > c.far) return walked(false); c.n++; if (c.n >= lastStep(c.q)) walked(true); };
+const goOn = () => { const c = S.cow; if (c.n + 1 > c.far) return walked(false); c.n++; if (c.n >= lastStep(c.q, c.bet)) walked(true); };
 const ACT = {
   state() {},
   // The stake and the first step
-  cow({ bet, q }) {
-    need(!S.cow, 'flying'); need(int(bet, ...ROCKET.bets) && COW.ratios.includes(q), 'bad'); need(S.balance >= bet, 'stars');
-    const free = spend(bet), proof = draw()[0]; S.cow = { bet, q, free, n: 0, prizes: stepPrizes(bet, q), at: NOW, far: safeSteps(q, proof.x), f: proof }; goOn(); return { at: NOW };
+  cow({ bet, q, uids }) {
+    need(!S.cow, 'flying'); need(COW.ratios.includes(q), 'bad');
+    const st = stakeOf(bet, uids), proof = draw()[0]; S.cow = { ...st, q, n: 0, prizes: stepPrizes(bet, q), at: NOW, far: safeSteps(q, proof.x, bet), f: proof }; goOn(); return { at: NOW };
   },
   // n: the steps the page has seen. A request that comes twice doesn't make two steps
   step({ n }) { need(S.cow && S.cow.n === n, 'gone'); goOn(); },
   take({ n }) { need(S.cow && S.cow.n === n && n > 0, 'gone'); walked(true); },
   // auto: the multiplier at which the money is taken by itself, 0 is off
-  rocket({ bet, auto = 0 }) {
-    need(!S.rk, 'flying'); need(int(bet, ...ROCKET.bets), 'bad'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad'); need(S.balance >= bet, 'stars');
-    const free = spend(bet), proof = draw()[0]; S.rk = { bet, auto, free, prizes: prizesOf(bet, auto), at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
+  rocket({ bet, auto = 0, uids }) {
+    need(!S.rk, 'flying'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad');
+    const st = stakeOf(bet, uids), proof = draw()[0]; S.rk = { ...st, auto, prizes: prizesOf(bet, auto), at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
   },
   // The player takes the money
   land() { need(S.rk, 'gone'); need(NOW - S.rk.at >= timeOf(1.01), 'early'); land(true); },
@@ -184,7 +192,7 @@ globalThis.play = (state, act, args, random, me, day, now) => {
     S.hist.length = Math.min(S.hist.length, HIST);
     if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
     const { hist, shared, fair, outs, rk, cow, ...open } = S;      // where the rocket will be gone and how far the cow gets never leaves the server before the end
-    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: ['state', 'land', 'cow', 'step', 'take'].includes(name) ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes }, cow: cow && { bet: cow.bet, q: cow.q, n: cow.n, at: cow.at, prizes: cow.prizes }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: ['state', 'land', 'cow', 'step', 'take'].includes(name) ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes, gift: rk.gift }, cow: cow && { bet: cow.bet, q: cow.q, n: cow.n, at: cow.at, prizes: cow.prizes, gift: cow.gift }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };
