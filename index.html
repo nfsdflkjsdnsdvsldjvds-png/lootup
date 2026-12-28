@@ -256,6 +256,20 @@ svg { display: block; }
 .mid .dsp.long { font-size: 34px; }
 .mid .dsp.say { max-width: 60%; font-size: 25px; line-height: 1.15; letter-spacing: 0; animation: say .35s cubic-bezier(.2, 1.5, .4, 1); }
 .wheel.lost .needle { opacity: .45; }
+/* The sine: the same chance and roll in a coordinate system */
+.wheel.graph { border-radius: 16px; }
+.graph .mid { inset: 0 0 auto; height: 38%; }
+.graph .win-z { fill: rgba(76, 208, 125, .13); } .graph .lose-z { fill: rgba(255, 90, 100, .1); }
+.graph .win-a { fill: rgba(76, 208, 125, .3); } .graph .lose-a { fill: rgba(255, 90, 100, .2); }
+.graph .grid { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 1; }
+.graph .axis { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.graph .win-l, .graph .lose-l { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .graph .win-l { stroke: #4cd07d; } .graph .lose-l { stroke: #ff5a64; }
+.graph .edge { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.graph .ball { fill: #fff; stroke: #ffc62e; stroke-width: 5; } .graph .halo { fill: #ffc62e; opacity: .38; transform-box: fill-box; transform-origin: center; animation: halo 1s ease-in-out infinite alternate; }
+.graph .tail { fill: none; stroke: #ffc62e; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: .8; } .graph .drop { fill: #ffc62e; stroke: #ffc62e; stroke-width: 2; stroke-linejoin: round; }
+.graph.win .ball { stroke: #2fae60; } .graph.win .halo { fill: #4cd07d; } .graph.lost .ball { stroke: #e03844; } .graph.lost .halo { fill: #ff5a64; }
+@keyframes halo { from { transform: scale(.8); } to { transform: scale(1.2); } }
+.graph text { font-size: 12px; }
 @keyframes say { from { transform: scale(.6); opacity: 0; } }
 .slots .slot { transition: opacity .3s; }
 .slots.won .slot:first-child, .slots.lost .slot { opacity: .38; }
@@ -313,6 +327,7 @@ input[type=range]:disabled { opacity: .4; }
 #up::before { content: ""; position: absolute; inset: -20px -16px auto; height: 400px; background: radial-gradient(ellipse 62% 52% at 50% 42%, #3b1b29, #141216 62%, transparent); pointer-events: none; }
 #up > * { position: relative; }
 #up > .spd { position: absolute; left: -4px; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 60px; height: 56px; font-size: 12px; font-weight: 600; color: var(--hint); }
+#up > .spd.look { top: 54px; height: 48px; }
 .reel { position: relative; }
 .spd svg { width: 24px; height: 24px; }
 #up > .spd.on { color: var(--ribbon); --fill: var(--ribbon); }
@@ -700,7 +715,7 @@ small.lk i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; 
   .seg.fl { max-width: 460px; }
   .stage { width: 100%; height: min(360px, 46vh); min-height: 270px; margin: 0; border-radius: 22px; }
   #screen[data-v="upgrade"] > #up { max-width: 960px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); column-gap: 40px; align-items: center; min-height: 100%; padding-bottom: 12px; }
-  #up > .wheel { width: min(380px, 100%, calc(100dvh - 250px)); min-width: 236px; } #up > .spd { left: 0; top: 4px; } #up::before { inset: 0 500px 0 -20px; height: auto; }
+  #up > .wheel { width: min(380px, 100%, calc(100dvh - 250px)); min-width: 236px; } #up > .spd { left: 0; top: 4px; } #up > .spd.look { top: 60px; } #up::before { inset: 0 500px 0 -20px; height: auto; }
   #up > .side .slots { margin-top: 0; }
 }
 /* A computer: the page takes the whole window, its parts grow with it (--k is set by fitScreen) */
@@ -773,7 +788,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=a50075166d"></script>
+<script src="scripts/game.js?v=1e4cc2cb02"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>
