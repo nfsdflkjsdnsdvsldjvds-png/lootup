@@ -339,7 +339,7 @@ window.LOOTUP_RUN = () => {
     const OWNER = String(CFG.owner || '');
     const SUPPORT = SUPPORT_LINK && '@' + SUPPORT_LINK.split('?')[0].split('/').pop();
     const QUICK = D.settings.upgrade.quickButtons;   // standard quick buttons: three percentages, three multipliers
-    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
+    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, unit: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
 
     /* =====================================================================
        2. Copy
@@ -936,10 +936,10 @@ window.LOOTUP_RUN = () => {
         },
 
         upgrade: () => `
-    <div id="up" class="${S.sine ? 'black' : ''}">
-      ${spaceHtml()}
-      ${speedHtml()}${sineHtml()}
-      <button class="wheel ${S.sine ? 'graph' : 'circ'}" data-a="wheel" aria-label="${t('myChance')}">
+    <div id="up" class="${upLook()}">
+      ${spaceHtml()}${wavesHtml()}
+      ${speedHtml()}${sineHtml()}${unitHtml()}
+      <button class="wheel ${wheelLook()}" data-a="wheel" aria-label="${t('myChance')}">
         <svg viewBox="${wheelBox()}" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
         <span class="mid"><span class="dsp" id="ch"></span><small id="chs"></small></span>
       </button>
@@ -1683,9 +1683,12 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     const targetsFor = v => AIMS.filter(a => a.v > v);
     const MIDDLE = 50;                 // the ball starts at the zero of both axes
-    let spot = { x: 0, y: 0 }, trail = [], ballAt = MIDDLE; // where the point X in the circle (its coordinates, 1 is the radius) and the ball on the sine (0 is the left end, 100 the right end) stand. Both show the same roll
+    // The upgrade has three looks: the wheel (the usual one), the sine (S.sine) and the circle in space (S.unit). They are only pictures of the same roll and the same chance
+    const wheelLook = () => S.sine ? 'graph' : S.unit ? 'circ' : 'ring', upLook = () => S.sine ? 'waves' : S.unit ? 'cosmos' : 'classic';
+    let needleAt = 0;                  // where the needle of the wheel stands, in degrees
+    let spot = { x: 0, y: 0 }, trail = [], ballAt = MIDDLE; // where the point X in the circle (its coordinates, 1 is the radius) and the ball on the sine (0 is the left end, 100 the right end) stand. All three show the same roll
 
-    // The usual look of the upgrade: a circle in a coordinate system. The roll is the angle, counted from 0 to 2π against the clock like in geometry, so a chance of 30% is the sector from 0 to 0.6π,
+    // The circle in space: a circle in a coordinate system. The roll is the angle, counted from 0 to 2π against the clock like in geometry, so a chance of 30% is the sector from 0 to 0.6π,
     // from the origin to the edge. The point X flies about inside the circle, bounces off its edge and stops at the angle of the roll. How far from the origin it stops means nothing
     const CX = 175, CY = 176, CR = 118, at2 = (a, r) => [CX + Math.cos(a) * CR * r, CY - Math.sin(a) * CR * r];
     const xy = (a, r) => at2(a, r).map(n => n.toFixed(2)).join(' ');
@@ -1698,6 +1701,10 @@ window.LOOTUP_RUN = () => {
     };
     const SKY = [starSky(70, 360, .9, 11), starSky(24, 480, 1.7, 47)];
     const spaceHtml = () => `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]}'></i><i class="near" style='background-image:${SKY[1]}'></i><i class="planet"></i><i class="meteor"></i></div>`;
+    // Behind the sine: long waves that drift past each other, and a green light in the middle with a red one on both sides, like the line itself
+    const waveTile = (wide, high, lines) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${wide}' height='${high}'>${lines.map(([a, c, w, o, shift]) => `<path d='${Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${(wide * i / 60).toFixed(1)} ${(high / 2 - Math.sin(i / 30 * Math.PI + shift) * a).toFixed(1)}`).join('')}' fill='none' stroke='${c}' stroke-width='${w}' opacity='${o}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
+    const WAVES = [waveTile(520, 300, [[96, '#4cd07d', 1.5, .5, 0], [82, '#35b8a0', 1.2, .38, .35], [68, '#2f86d8', 1, .3, .7]]), waveTile(760, 300, [[118, '#ff5a64', 1.4, .4, 2], [102, '#c43f8e', 1.1, .32, 2.3], [86, '#7a4be0', 1, .28, 2.6]])];
+    const wavesHtml = () => `<div class="sea" aria-hidden="true"><i class="glow"></i><i class="w1" style='background-image:${WAVES[0]}'></i><i class="w2" style='background-image:${WAVES[1]}'></i></div>`;
     const unitGrid = Array.from({ length: 13 }, (_, i) => { const d = (i - 6) * CR / 5; return `M${(CX + d).toFixed(1)} ${CY - CR * 1.2}v${CR * 2.4}M${CX - CR * 1.2} ${(CY + d).toFixed(1)}h${CR * 2.4}`; }).join('');
     const unitSvg = () => `
           <defs>
@@ -1747,19 +1754,24 @@ window.LOOTUP_RUN = () => {
     const glide = p => 1 - Math.pow(1 - p, 2.7);   // fast at first, then slower and slower
 
     // The other look of the upgrade: a sine in a coordinate system. The x axis goes from -50 to 50. A roll of 0 is in the middle and a roll of 100 at either end, so the green part lies around the zero and is exactly as wide as the chance: 30% is -15 to 15.
-    // It is only a picture: the roll and the chance are the same as in the circle
+    // It is only a picture: the roll and the chance are the same as on the wheel
     const GX = x => 18 + x * 3.14, GY = x => 211 - Math.sin(x / 100 * 4 * Math.PI) * 60;
     // The small squares behind it: 24 across and 10 down, with the axes and the numbers on their lines
     const CELL = 314 / 24, gridPath = Array.from({ length: 25 }, (_, i) => `M${(18 + i * CELL).toFixed(2)} ${(211 - 5 * CELL).toFixed(2)}v${(10 * CELL).toFixed(2)}`).join('') + Array.from({ length: 11 }, (_, i) => `M18 ${(211 + (i - 5) * CELL).toFixed(2)}h314`).join('');
-    const wheelBox = () => S.sine ? '0 0 350 315' : '0 0 350 350';
+    const wheelBox = () => S.sine ? '0 0 350 315' : S.unit ? '0 0 350 350' : '0 0 300 300';
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
+    const unitHtml = () => `<button class="spd look low ${S.unit ? 'on' : ''}" id="look2" data-a="unit" aria-pressed="${S.unit}" aria-label="${t('space')}">${ico('i-unit')}<span>${t('space')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
           <path class="grid" d="${gridPath}"/>
           <path class="axis" d="M175 288V132M171 137l4-6 4 6M171 151h8M171 271h8M10 211H342M337 207l6 4-6 4"/>
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
           ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="303">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="164" y="155">1</text><text x="188" y="275">−1</text>`}
-          <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : unitSvg();
+          <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : S.unit ? unitSvg() : `
+          <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
+          <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
+          ${S.hide.lab ? '' : '<text x="150" y="21">100%</text><text x="150" y="294">1%</text>'}
+          <path class="needle" id="needle" d="M150 53l-11 20h22z" fill="#fff"/>`;
     // The point with its glow, a line down to the x axis, and behind it a tail over the way it has just come: from is where it was a moment ago
     const putBall = (from = ballAt) => {
         const x = GX(ballAt), y = GY(ballAt), tail = clamp(from, 0, 100);
@@ -1812,6 +1824,16 @@ window.LOOTUP_RUN = () => {
         }
         if (u.target) u.chance = cents(odds(aimOf(u.target)));
         return u;
+    }
+    // A look is switched on with its button, and the same button brings the wheel back
+    function setLook(k) {
+        if (busy || cur().s !== 'upgrade') return;
+        const e = cur(), on = !S[k]; S.sine = S.unit = false; S[k] = on; save();
+        $('#look').outerHTML = sineHtml(); $('#look2').outerHTML = unitHtml();
+        $('#up').classList.remove('classic', 'waves', 'cosmos'); $('#up').classList.add(upLook());
+        $('.wheel').classList.remove('ring', 'graph', 'circ'); $('.wheel').classList.add(wheelLook());
+        $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
+        drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
     }
     const speedHtml = () => `<button class="spd ${S.fast ? 'on' : ''}" id="spd" data-a="speed" aria-label="${t('speed')}: ${t(S.fast ? 'fast' : 'normal')}">${ico('i-bolt')}<span>${t(S.fast ? 'fast' : 'normal')}</span></button>`;
     // The gear opens a menu where the player sets all six quick buttons
@@ -1869,7 +1891,14 @@ window.LOOTUP_RUN = () => {
         $('#note').textContent = want > u.maxStars ? t(u.maxStars < S.balance ? 'starsCap' : S.hide.bal ? 'starsAll' : 'starsBal', { n: nf(u.maxStars) }) : u.stake && !u.target ? t('topGift') : u.stake && u.chance < MIN_CHANCE ? t('lowB') : !u.maxStars ? (S.balance ? t('capped') : t('noStars')) : '';
     }
     const fitStars = () => { const n = $('#starsN'); if (n) n.style.width = Math.max(1, n.value.length) + .3 + 'ch'; };
-    const drawWheel = ch => S.sine ? drawSine(ch) : drawUnit(ch);
+    // On the wheel the lit part starts at the bottom and climbs both sides, reaching the top at 100%
+    function drawRing(ch) {
+        const part = ch ? Math.max(ch, .4) : 0, z = $('#zone');
+        z.setAttribute('stroke-dasharray', `${part} 100`);
+        z.setAttribute('transform', `rotate(${90 - part * 1.8} 150 150)`);
+        $('#needle').style.transform = `rotate(${needleAt}deg)`;
+    }
+    const drawWheel = ch => (S.sine ? drawSine : S.unit ? drawUnit : drawRing)(ch);
 
     async function spinUpgrade() {
         const e = cur(), u = calc(e), wheel = $('.wheel');
@@ -1902,6 +1931,8 @@ window.LOOTUP_RUN = () => {
         save(); syncBalance();
 
         const shown = Math.min(100, won ? roll : Math.max(roll, u.chance + .6, 1)), side = rnd() < .5 ? 1 : -1;
+        // The needle of the wheel: 0 is at the bottom, 100 at the top, on the left or on the right
+        const begin = needleAt % 360, end = 360 * (S.fast ? 3 : 8) + 180 + side * shown * 1.8;
         // In the circle a roll close to a border of the sector stops a little beside the line, so that everyone sees on which side it is
         const gap = Math.min(2.4, (won ? u.chance : 100 - u.chance) / 2), turn = won ? clamp(roll, gap, u.chance - gap) : clamp(roll, u.chance + gap, 100 - gap), angle = turn / 100 * 2 * Math.PI;
         const nearLine = Math.min(turn, Math.abs(turn - u.chance), 100 - turn) < 6, out = nearLine ? .76 + rnd() * .12 : .4 + rnd() * .46, fly = flight({ x: Math.cos(angle) * out, y: Math.sin(angle) * out }, S.fast ? 5 : 13);
@@ -1909,7 +1940,7 @@ window.LOOTUP_RUN = () => {
         // The ball on the sine runs from edge to edge and back, and stops at the same roll, left or right of the zero
         const from = ballAt, stop = MIDDLE + side * shown / 2, to100 = 200 * (S.fast ? 2 : 4) + (rnd() < .5 ? 1 : -1) * stop, fold = x => { const m = (x % 200 + 200) % 200; return m > 100 ? 200 - m : m; };
         // At most six or seven ticks a second, evenly spaced, then slower together with the point
-        let last = from, lastT = 0;
+        let last = S.sine ? from : begin, lastT = 0;
         await animate(Math.max(700, total() - spent()), p => {
             if (S.sine) {
                 const x = from + (to100 - from) * p, now = performance.now(); ballAt = fold(x);
@@ -1917,11 +1948,17 @@ window.LOOTUP_RUN = () => {
                 if (x - last >= 12 && now - lastT >= 150) { last = x; lastT = now; Haptic.tick(); Sound.tap(); }
                 return;
             }
+            if (!S.unit) {
+                needleAt = begin + (end - begin) * p; $('#needle').style.transform = `rotate(${needleAt}deg)`;
+                const now = performance.now();
+                if (needleAt - last >= 24 && now - lastT >= 150) { last = needleAt; lastT = now; Haptic.tick(); Sound.tap(); }
+                return;
+            }
             spot = fly.at(p); trail = fly.tail(p, .75 * Math.pow(1 - p, .62)); putSpot();
             const n = fly.hits(p), now = performance.now();
             if (n > hits) { hits = n; if (now - lastT >= 90) { lastT = now; Haptic.tick(); Sound.tap(); } }
-        }, S.sine ? spinEase() : glide);
-        ballAt = stop; if (!S.sine) { spot = fly.at(1); trail = []; putSpot(); } else spot = { x: Math.cos(angle) * out, y: Math.sin(angle) * out };
+        }, S.unit ? glide : spinEase());
+        needleAt = end % 360; ballAt = stop; spot = fly.at(1); trail = []; if (S.unit) putSpot();
         Haptic.note(won ? 'success' : 'error'); Sound[won ? 'upWin' : 'upLose']();
         setBusy(false);
         $('#up').classList.remove('locked');
@@ -1936,7 +1973,7 @@ window.LOOTUP_RUN = () => {
     }
     function nextTry() {
         const e = cur(), res = e.result; if (!res) return;
-        spot = { x: 0, y: 0 }; trail = []; ballAt = MIDDLE; $('#upS').innerHTML = '';
+        needleAt = 0; spot = { x: 0, y: 0 }; trail = []; ballAt = MIDDLE; $('#upS').innerHTML = '';
         Object.assign(e, upEntry(res.uid), { failed: false, ch: res.ch, result: null });
         $('.wheel').classList.remove('win', 'lost'); $('#slots').className = 'slots'; $('#ch').className = 'dsp'; $('#ch').removeAttribute('role');
         syncUpgrade(); syncMain();
@@ -2204,16 +2241,12 @@ window.LOOTUP_RUN = () => {
         setTarget: id => { cur().lock = id; cur().mul = 0; dropSheet(); syncUpgrade(); syncMain(); syncBack(); },
         times: m => { nextTry(); const e = cur(); e.mul = +m; e.lock = null; syncUpgrade(); syncMain(); },
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
-        sine: () => {
-            if (busy || cur().s !== 'upgrade') return;
-            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('.wheel').classList.toggle('circ', !S.sine); $('#up').classList.toggle('black', S.sine); $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
-            drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
-        },
+        sine: () => setLook('sine'), unit: () => setLook('unit'),
         mult: m => { nextTry(); const e = cur(); e.ch = +m; e.lock = null; e.mul = 0; syncUpgrade(); syncMain(); },
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, unit, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, unit, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); shownBalance = S.balance; needleAt = 0; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());
@@ -2287,6 +2320,7 @@ window.LOOTUP_RUN = () => {
         $('#defs').innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   ${sym('i-coin', '<circle cx="12" cy="12" r="10.5" fill="#ffb300"/><circle cx="12" cy="12" r="7.9" fill="#ffd257"/><path d="M12 6.6l4.5 4.800h-2.700v5.600h-3.600v-5.600H7.500z" fill="#8a4b00"/>', '0 0 24 24')}
   ${sym('i-wallet', `<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500M16 13.800h.1" ${li}/>`, '0 0 24 24')}
+  ${sym('i-unit', `<circle cx="12" cy="12" r="8.5" ${li}/><path d="M9.500 9.500l5 5M14.500 9.500l-5 5" ${li}/>`, '0 0 24 24')}
   ${sym('i-sine', `<path d="M3 12C5.500 3.500 9 3.500 12 12s6.500 8.500 9 0" ${li}/>`, '0 0 24 24')}
   ${sym('i-gram', '<circle cx="12" cy="12" r="10.500" fill="#0098ea"/><path d="M7 8h10l-5 9.500zM12 8v9.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/>', '0 0 24 24')}
   ${sym('i-star', '<path d="M12 2.800l2.8 5.9 6.400.9-4.6 4.5 1.1 6.4-5.7-3.1-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z" fill="#ffb300" stroke="#ffb300" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 5.500l-1.9 4.3-4.600.6 4.2 1.600z" fill="#ffe08a"/>', '0 0 24 24')}
