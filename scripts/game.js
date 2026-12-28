@@ -1682,9 +1682,9 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     const targetsFor = v => AIMS.filter(a => a.v > v);
     const MIDDLE = 50;                 // the ball starts at the zero of both axes
-    let needleAt = 0, ballAt = MIDDLE; // where the needle of the wheel (degrees) and the ball on the sine (0 to 100) stand. Both show the same roll
+    let needleAt = 0, ballAt = MIDDLE; // where the needle of the wheel (degrees) and the ball on the sine (0 is the left end, 100 the right end) stand. Both show the same roll
 
-    // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, written as -50 to 50 with the zero in the middle, so the green part is exactly as wide as the chance.
+    // The other look of the upgrade: a sine in a coordinate system. The x axis goes from -50 to 50. A roll of 0 is in the middle and a roll of 100 at either end, so the green part lies around the zero and is exactly as wide as the chance: 30% is -15 to 15.
     // It is only a picture: the roll and the chance are the same as on the wheel
     const GX = x => 18 + x * 3.14, GY = x => 211 - Math.sin(x / 100 * 4 * Math.PI) * 60;
     // The small squares behind it: 24 across and 10 down, with the axes and the numbers on their lines
@@ -1693,9 +1693,7 @@ window.LOOTUP_RUN = () => {
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
-          <rect class="win-z" id="winZ" x="18" y="${211 - 5 * CELL}" height="${10 * CELL}"/>
           <path class="grid" d="${gridPath}"/>
-          <path class="win-a" id="winA"/>
           <path class="axis" d="M175 288V132M171 137l4-6 4 6M171 151h8M171 271h8M10 211H342M337 207l6 4-6 4"/>
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
           ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="303">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="164" y="155">1</text><text x="188" y="275">−1</text>`}
@@ -1712,11 +1710,10 @@ window.LOOTUP_RUN = () => {
         $('#tail').setAttribute('d', Math.abs(tail - ballAt) > .3 ? sinePath(Math.min(tail, ballAt), Math.max(tail, ballAt)) : '');
     };
     function drawSine(ch) {
-        const x = GX(ch), area = (a, b) => b > a ? `${sinePath(a, b)}L${GX(b)} 211L${GX(a)} 211Z` : '';
-        $('#winZ').setAttribute('width', x - GX(0));
-        $('#winA').setAttribute('d', area(0, ch));
-        $('#winL').setAttribute('d', ch ? sinePath(0, ch) : ''); $('#loseL').setAttribute('d', sinePath(ch, 100));
-        $('#edge').setAttribute('d', ch ? `M${x} 134V288` : ''); putBall();
+        const a = MIDDLE - ch / 2, b = MIDDLE + ch / 2;
+        $('#winL').setAttribute('d', ch ? sinePath(a, b) : '');
+        $('#loseL').setAttribute('d', ch < 100 ? sinePath(0, a) + sinePath(b, 100) : '');
+        $('#edge').setAttribute('d', ch ? `M${GX(a)} 134V288M${GX(b)} 134V288` : ''); putBall();
     }
 
     // The slider is cubic: small chances get as much room as big ones
@@ -1855,8 +1852,8 @@ window.LOOTUP_RUN = () => {
 
         const shown = Math.min(100, won ? roll : Math.max(roll, u.chance + .6, 1)), side = rnd() < .5 ? 1 : -1;
         const begin = needleAt % 360, end = 360 * (S.fast ? 3 : 8) + 180 + side * shown * 1.8, needle = $('#needle');
-        // The ball on the sine runs from edge to edge and back, and stops at the same roll
-        const from = ballAt, to100 = 200 * (S.fast ? 2 : 4) + side * shown, fold = x => { const m = (x % 200 + 200) % 200; return m > 100 ? 200 - m : m; };
+        // The ball on the sine runs from edge to edge and back, and stops at the same roll, left or right of the zero
+        const from = ballAt, stop = MIDDLE + side * shown / 2, to100 = 200 * (S.fast ? 2 : 4) + (rnd() < .5 ? 1 : -1) * stop, fold = x => { const m = (x % 200 + 200) % 200; return m > 100 ? 200 - m : m; };
         // At most six or seven ticks a second, evenly spaced, then slower together with the needle
         let last = S.sine ? from : begin, lastT = 0;
         await animate(Math.max(700, total() - spent()), p => {
@@ -1871,7 +1868,7 @@ window.LOOTUP_RUN = () => {
             const now = performance.now();
             if (needleAt - last >= 24 && now - lastT >= 150) { last = needleAt; lastT = now; Haptic.tick(); Sound.tap(); }
         }, spinEase());
-        needleAt = end % 360; ballAt = shown;
+        needleAt = end % 360; ballAt = stop;
         Haptic.note(won ? 'success' : 'error'); Sound[won ? 'upWin' : 'upLose']();
         setBusy(false);
         $('#up').classList.remove('locked');
