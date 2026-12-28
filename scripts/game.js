@@ -1681,7 +1681,8 @@ window.LOOTUP_RUN = () => {
        9. Upgrade
        ===================================================================== */
     const targetsFor = v => AIMS.filter(a => a.v > v);
-    let needleAt = 0, ballAt = 0;      // where the needle of the wheel (degrees) and the ball on the sine (0 to 100) stand. Both show the same roll
+    const MIDDLE = 50;                 // the ball starts at the zero of both axes
+    let needleAt = 0, ballAt = MIDDLE; // where the needle of the wheel (degrees) and the ball on the sine (0 to 100) stand. Both show the same roll
 
     // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, written as -50 to 50 with the zero in the middle, so the green part is exactly as wide as the chance.
     // It is only a picture: the roll and the chance are the same as on the wheel
@@ -1882,7 +1883,7 @@ window.LOOTUP_RUN = () => {
     }
     function nextTry() {
         const e = cur(), res = e.result; if (!res) return;
-        needleAt = ballAt = 0; $('#upS').innerHTML = '';
+        needleAt = 0; ballAt = MIDDLE; $('#upS').innerHTML = '';
         Object.assign(e, upEntry(res.uid), { failed: false, ch: res.ch, result: null });
         $('.wheel').classList.remove('win', 'lost'); $('#slots').className = 'slots'; $('#ch').className = 'dsp'; $('#ch').removeAttribute('role');
         syncUpgrade(); syncMain();
@@ -2159,7 +2160,7 @@ window.LOOTUP_RUN = () => {
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); shownBalance = S.balance; needleAt = ballAt = 0; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); shownBalance = S.balance; needleAt = 0; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());
