@@ -1687,14 +1687,16 @@ window.LOOTUP_RUN = () => {
     // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, written as -50 to 50 with the zero in the middle, so the green part is exactly as wide as the chance.
     // It is only a picture: the roll and the chance are the same as on the wheel
     const GX = x => 18 + x * 3.14, GY = x => 211 - Math.sin(x / 100 * 4 * Math.PI) * 60;
+    // The small squares behind it: 24 across and 10 down, with the axes and the numbers on their lines
+    const CELL = 314 / 24, gridPath = Array.from({ length: 25 }, (_, i) => `M${(18 + i * CELL).toFixed(2)} ${(211 - 5 * CELL).toFixed(2)}v${(10 * CELL).toFixed(2)}`).join('') + Array.from({ length: 11 }, (_, i) => `M18 ${(211 + (i - 5) * CELL).toFixed(2)}h314`).join('');
     const wheelBox = () => S.sine ? '0 0 350 315' : '0 0 300 300';
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
-          <rect class="win-z" id="winZ" x="18" y="138" height="146"/>
-          <path class="grid" d="${[0, 25, 75, 100].map(x => `M${GX(x)} 138V284`).join('')}M18 151H332M18 271H332"/>
+          <rect class="win-z" id="winZ" x="18" y="${211 - 5 * CELL}" height="${10 * CELL}"/>
+          <path class="grid" d="${gridPath}"/>
           <path class="win-a" id="winA"/>
-          <path class="axis" d="M175 288V132M171 137l4-6 4 6M10 211H342M337 207l6 4-6 4"/>
+          <path class="axis" d="M175 288V132M171 137l4-6 4 6M171 151h8M171 271h8M10 211H342M337 207l6 4-6 4"/>
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
           ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="303">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="164" y="155">1</text><text x="188" y="275">−1</text>`}
           <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : `
