@@ -87,7 +87,7 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 - `npm run build` checks that all files fit together, `npm start` runs the server here with the address from `.env.local`.
 - The backup is `lootup-game.bin`, an encrypted file in the admins' Telegram group, saved a few seconds after a change. It is read only when the database has no players. Don't delete that message and don't change `SETUP_KEY`: without the key the file can't be read.
 
-## The rocket (shown as «X squared»)
+## The rocket (shown as «Parabola»)
 
 Every player launches a rocket of their own. Its height is y = 1 + x²/16, x in seconds, and y is the multiplier of the stake. Where it is gone is decided before the start: 0.95 / (1 − number), with the same provably fair number as everywhere else. So on average 95% comes back, whatever a player waits for.
 
