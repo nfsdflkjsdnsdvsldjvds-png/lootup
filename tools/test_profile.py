@@ -56,6 +56,7 @@ async def main():
 
     # the texts
     for now, want in (('Use the BRPT you earn in our main game: upgrade your NFT items, open cases and build your own. Every prize and its chance is shown in advance.\n\nBRPT is not money and has no established money value outside LootUp. 18+', True),
+                      ('Use the BRPT you earn in our main game: play Parabola and Progression and upgrade your NFT items. 18+', True),
                       ('', True), ('The owner wrote this. 18+', False), (bot.TEXT['en']['about'], False)):
         s, calls = new(), []
 

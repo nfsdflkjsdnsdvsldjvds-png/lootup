@@ -267,7 +267,7 @@ class Support:
         await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
         now = [str(((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) or '') for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]
         # empty until now, or a text this program wrote itself: while it was a demo, or while there were cases
-        long_, short = [not x or re.search(r'(?s)(Demo|Test version|open cases and build your own|upgrades and cases with open chances).*18\+', x) for x in now]
+        long_, short = [not x or re.search(r'(?s)(Demo|Test version|open cases and build your own|upgrades and cases with open chances|play Parabola and Progression|Parabola, Progression, NFT items).*18\+', x) for x in now]
         for code in ('', 'ru', 'uk', 'be', 'kk'):
             t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
             if long_:
