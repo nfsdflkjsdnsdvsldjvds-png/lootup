@@ -4,12 +4,16 @@ class Stop extends Error {}
 const need = (ok, code) => { if (!ok) throw new Stop(code); };
 const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const HIST = D.settings.history, OUT_MAX = D.settings.withdrawals.maxNfts, OUT_WAIT = D.settings.withdrawals.maxWaiting;       // operations kept per player, NFTs in one withdrawal, withdrawals waiting at a time
-const NEW = () => ({ balance: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', stats: { cases: 0, ups: 0, wins: 0, best: null } });
+const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', stats: { cases: 0, ups: 0, wins: 0, best: null } });
 let fx = [];                                       // what an action does outside of this player's data
 const items = uids => {
   need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
   const list = uids.map(giftBy); need(list.every(Boolean), 'gone'); return list;
 };
+// S.free is the part of the balance that admins gave with /give. Paid BRPT is spent first. What free BRPT buys or wins has the mark f: it can be played and sold, but not withdrawn,
+// and sold it is free BRPT again. spend() takes n from the balance and says how much of it was free
+const spend = n => { const free = Math.max(0, n - (S.balance - S.free)); S.balance -= n; S.free -= free; return free; };
+const earn = (n, free) => { S.balance += n; S.free += free; };
 const ACT = {
   state() {},
   // n cases at once. A player's case comes as the code of its link, game.py has already checked that it is approved
@@ -19,17 +23,22 @@ const ACT = {
     need(c && !c.off, 'gone'); need(int(n, 1, 10) && (c.price || n === 1), 'bad');
     const cost = c.price * n;
     if (c.price) need(S.balance >= cost, 'stars'); else { need(freeOk(), 'top up first'); need(!left(), 'later'); }
+    let used = 0;
     const proofs = draw(n), wons = proofs.map(p => drawFrom(c, p.x * 100)), top = jackpots(c);
+    // The paid BRPT is enough for the first paidFor cases, the next one is paid in part with free BRPT, and the others completely
+    const paid = S.balance - S.free, paidFor = c.price ? Math.floor(Math.min(paid, cost) / c.price) : n, part = c.price ? c.price - paid % c.price : 0; let back = 0;
     const gots = wons.map((x, i) => {
+      const free = i < paidFor ? 0 : i > paidFor ? c.price : part; used += free;
       const g = x.id ? newGift(x.id, x.lk, x.k) : null; if (g) best(x.id, x.v);
+      if (g && free) g.f = 1; if (!g && free) back += Math.ceil(x.v * free / c.price);
       if (c.price && !c.player && top.includes(x) && g) { S.drops.unshift({ id: x.id, lk: g.lk, v: x.v, c: c.id, p: x.p, t: Date.now() }); S.drops.length = Math.min(S.drops.length, 20); }
       log('case', { c: c.id, id: x.id, lk: g && g.lk, v: x.v, n: (x.id ? 0 : x.v) - c.price, f: proofs[i] });
       return g ? g.uid : null;
     });
-    S.balance += wons.reduce((s, x) => s + (x.id ? 0 : x.v), 0) - cost;
+    spend(cost); earn(wons.reduce((s, x) => s + (x.id ? 0 : x.v), 0), back);
     if (!c.price) S.dailyAt = Date.now();
     S.stats.cases += n;
-    if (c.player && c.o.by !== S.me) fx.push({ do: 'author', to: c.o.by, code, n: Math.max(1, Math.floor(c.price * AUTHOR_RATE)) * n, opens: n, who: c.o.name });
+    if (c.player && c.o.by !== S.me) { const cut = Math.max(1, Math.floor(c.price * AUTHOR_RATE)) * n; fx.push({ do: 'author', to: c.o.by, code, n: cut, free: Math.ceil(cut * used / cost), opens: n, who: c.o.name }); }
     return { w: wons.map(x => c.prizes.indexOf(x)), g: gots, price: c.price };
   },
   // The same setting as on the page gives the same prize and the same chance. If the player has seen anything else, nothing happens
@@ -39,8 +48,8 @@ const ACT = {
     const e = { uids: uids.slice(), stars, ch, mul, lock: typeof lock === 'string' ? lock : null }, u = calc(e);
     need(u.stake && u.target && e.stars === stars && u.target === target && Math.abs(u.chance - chance) < 1e-6 && u.chance >= MIN_CHANCE && u.chance <= MAX_CHANCE, 'changed');
     const proof = draw()[0], roll = proof.x * 100, won = roll < u.chance, aim = aimOf(u.target), deal = aimLook(aim);
-    S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); S.balance -= stars;
-    const got = won ? newGift(aim.id, deal, aim.k) : null;
+    const marked = u.gs.some(g => g.f); S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); const free = spend(stars);
+    const got = won ? newGift(aim.id, deal, aim.k) : null; if (got && (marked || free)) got.f = 1;
     S.stats.ups++; if (got) { S.stats.wins++; best(aim.id, aim.v); }
     log('up', { won, from: u.g ? u.g.id : null, q: u.gs.length, id: won ? aim.id : u.g ? u.g.id : null, to: aim.id, lk: won ? got.lk : u.g ? u.g.lk : null, n: -stars, ch: u.chance, f: proof });
     return { won, roll, uid: got ? got.uid : null };
@@ -48,15 +57,15 @@ const ACT = {
   sell({ uids, all }) {
     const list = items(uids), sum = list.reduce((s, g) => s + worthOf(g), 0);
     if (all) log('all', { q: list.length, n: sum }); else for (const g of list) log('sell', { id: g.id, lk: g.lk, n: worthOf(g) });
-    S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); S.balance += sum; return { n: sum };
+    S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); earn(sum, list.reduce((s, g) => s + (g.f ? worthOf(g) : 0), 0)); return { n: sum };
   },
   buy({ id }) {
     need(typeof id === 'string' && Object.hasOwn(GIFTS, id), 'gone'); const d = GIFTS[id]; need(!d.none, 'gone'); need(S.balance >= d.full, 'stars');
-    const lk = onSale(id); S.balance -= d.full; const g = newGift(id, lk); log('buy', { id, lk, n: -d.full }); return { uid: g.uid };
+    const lk = onSale(id), free = spend(d.full), g = newGift(id, lk); if (free) g.f = 1; log('buy', { id, lk, n: -d.full }); return { uid: g.uid };
   },
   // The NFTs leave the items at once and wait for an admin
   out({ uids }) {
-    const list = items(uids); need(list.length <= OUT_MAX, 'bad'); need(S.outs.filter(o => o.st === 'wait').length < OUT_WAIT, 'waiting');
+    const list = items(uids); need(list.length <= OUT_MAX, 'bad'); need(!list.some(g => g.f), 'free'); need(S.outs.filter(o => o.st === 'wait').length < OUT_WAIT, 'waiting');
     const id = ++S.made, o = { id, st: 'wait', t: Date.now(), v: list.reduce((s, g) => s + worthOf(g), 0), items: list };
     S.outs.unshift(o); S.outs = S.outs.filter((x, i) => i < 20 || x.st === 'wait'); S.gifts = S.gifts.filter(g => !uids.includes(g.uid));
     for (const g of list) log('out', { id: g.id, lk: g.lk, n: 0, o: id, st: 'wait' });
@@ -100,7 +109,7 @@ const SELF = {
   },
   // Telegram has given the Stars back. What is already spent can't be taken
   refund({ stars, n }) {
-    const took = Math.min(S.balance, n); S.balance -= took; S.dep = Math.max(0, S.dep - Math.floor(stars * STAR_RATE + 1e-6)); log('back', { n: -took }); return { n: took };
+    const took = Math.min(S.balance, n); spend(took); S.dep = Math.max(0, S.dep - Math.floor(stars * STAR_RATE + 1e-6)); log('back', { n: -took }); return { n: took };
   },
   // An admin starts sending: from now on the player can't cancel
   hold({ id }) { const o = S.outs.find(x => x.id === id && x.st === 'wait'); need(o, 'gone'); need(!o.on, 'sending'); o.on = true; },
@@ -112,8 +121,9 @@ const SELF = {
     return { v: o.v, q: o.items.length };
   },
   numbered({ id, n }) { const o = S.outs.find(x => x.id === id); if (o) o.n = n; for (const h of S.hist) if (h.k === 'out' && h.o === id) h.n0 = n; },
-  give({ n }) { S.balance = Math.max(0, S.balance + n); log('gift', { n }); },
-  author({ n, code, opens, who }) { S.balance += n; log('author', { n, who }); const o = S.mine.find(x => codeOf(x) === code); if (o) { o.opens = (o.opens || 0) + opens; o.got = (o.got || 0) + n; } },
+  // Free BRPT from an admin. Less than nothing takes it back, the free part first
+  give({ n }) { S.balance = Math.max(0, S.balance + n); S.free = Math.min(S.balance, Math.max(0, S.free + n)); log('gift', { n }); },
+  author({ n, free, code, opens, who }) { earn(n, free || 0); log('author', { n, who }); const o = S.mine.find(x => codeOf(x) === code); if (o) { o.opens = (o.opens || 0) + opens; o.got = (o.got || 0) + n; } },
   ref({ n, dep, id, who }) {
     let f = S.friends.find(x => x.id === id); if (f) S.friends.splice(S.friends.indexOf(f), 1); else f = { id, dep: 0, got: 0 };
     Object.assign(f, { n: who, dep: f.dep + dep, got: f.got + n, t: Date.now() }); S.friends.unshift(f); S.friends.length = Math.min(S.friends.length, 200);
@@ -122,7 +132,7 @@ const SELF = {
   mark({ code, sent, n, ok }) { const o = S.mine.find(x => codeOf(x) === code); if (!o) return { no: true }; if (sent) { o.sent = Date.now(); o.n = n || 0; } if (ok) { o.ok = ok; o.sure = true; } },
   // For the admins
   about() {
-    return { balance: S.balance, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
+    return { balance: S.balance, free: S.free, marked: S.gifts.filter(g => g.f).length, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
       cases: S.stats.cases, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
   }
 };
@@ -137,7 +147,7 @@ globalThis.play = (state, act, args, random, me, day) => {
     if (!Object.hasOwn(list, name)) throw new Stop('bad');
     const res = list[name](a) || {}, i = first ? S.hist.indexOf(first) : S.hist.length, fresh = S.hist.slice(0, i < 0 ? S.hist.length : i);
     S.hist.length = Math.min(S.hist.length, HIST);
-    if (!int(S.balance, 0, 1e12)) throw new Error('balance');
+    if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
     const { hist, shared, fair, outs, ...open } = S;
     return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, hist: name === 'state' ? hist : undefined, view: { ...open, outs, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }

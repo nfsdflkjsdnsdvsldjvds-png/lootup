@@ -386,7 +386,7 @@ class Game:
                 if x['do'] == 'ref':
                     self.step(to, '!ref', {'n': x['n'], 'dep': x['dep'], 'id': uid, 'who': who['n'][:24]}, '', '')
                 elif x['do'] == 'author':
-                    self.step(to, '!author', {'n': x['n'], 'code': x['code'], 'opens': x['opens'], 'who': x['who']}, '', '')
+                    self.step(to, '!author', {'n': x['n'], 'free': x.get('free', 0), 'code': x['code'], 'opens': x['opens'], 'who': x['who']}, '', '')
 
     def meet(self, user, start=''):
         """The player who opened the game. A friend's link counts only the first time"""
@@ -741,7 +741,7 @@ class Game:
         if uid not in self.players:
             return t['nobody']
         p, a = self.players[uid], (await self.run(uid, '!about', {}))['res']
-        out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'items', 'worth', 'cases', 'ups', 'wins', 'out', 'wait')})
+        out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'free', 'marked', 'items', 'worth', 'cases', 'ups', 'wins', 'out', 'wait')})
         return (t['isblocked'] + '\n' if p.get('b') else '') + out + ('\n\n' + t['best'] + '\n' + '\n'.join(a['best']) if a['best'] else '')
 
     async def do_give(self, user, rest, t, here, mine, cmd):

@@ -47,7 +47,7 @@ async def main():
     me = lambda: game.players['111']['s']
     rows = lambda: sorted(game.db.ask("SELECT uid, state FROM gifts WHERE player_id = '111'").fetchall())
     await play(ANN, 'state'), await play(BOB, 'state')
-    await game.run('111', '!give', {'n': 1000000})
+    await game.run('111', '!paid', {'n': 1000000})      # paid: what free BRPT buys can't be withdrawn (test_free.py)
     for _ in range(2):
         assert 'error' not in await play(ANN, 'buy', id='plushpepe'), 'needs an NFT for the check'
     uids, balance = sorted(g['uid'] for g in me()['gifts']), me()['balance']
@@ -80,7 +80,7 @@ async def main():
     assert (await play(ANN, 'unout', id=id_))['error'] == 'gone' and not me()['gifts']
 
     # both at the same moment: exactly one of them counts
-    await game.run('111', '!give', {'n': 5000000})
+    await game.run('111', '!paid', {'n': 5000000})
     assert 'error' not in await play(ANN, 'buy', id='plushpepe')
     await play(ANN, 'out', uids=[me()['gifts'][0]['uid']])
     id_ = me()['outs'][0]['id']
@@ -115,7 +115,7 @@ async def main():
         await real.tap({'id': '1', 'from': {'id': admin, 'username': name, 'language_code': 'en'}, 'data': button, 'message': {'message_id': 9, 'from': {'id': 1}, 'message_thread_id': 5, 'chat': {'id': -100}, 'text': text}})
 
     async def ask():
-        await game.run('111', '!give', {'n': 5000000})
+        await game.run('111', '!paid', {'n': 5000000})
         assert 'error' not in await play(ANN, 'buy', id='plushpepe')
         uid = me()['gifts'][0]['uid']
         assert 'error' not in await play(ANN, 'out', uids=[uid])
