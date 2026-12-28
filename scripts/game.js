@@ -1683,12 +1683,12 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     const targetsFor = v => AIMS.filter(a => a.v > v);
     const MIDDLE = 50;                 // the ball starts at the zero of both axes
-    // The upgrade has three looks: the wheel (the usual one), the sine (S.sine) and the circle in space (S.unit). They are only pictures of the same roll and the same chance
+    // The upgrade has three looks: the wheel (the usual one), the sine (S.sine) and the circle with the point X (S.unit). Space is behind all of them. They are only pictures of the same roll and the same chance
     const wheelLook = () => S.sine ? 'graph' : S.unit ? 'circ' : 'ring', upLook = () => S.sine ? 'waves' : S.unit ? 'cosmos' : 'classic';
     let needleAt = 0;                  // where the needle of the wheel stands, in degrees
     let spot = { x: 0, y: 0 }, trail = [], ballAt = MIDDLE; // where the point X in the circle (its coordinates, 1 is the radius) and the ball on the sine (0 is the left end, 100 the right end) stand. All three show the same roll
 
-    // The circle in space: a circle in a coordinate system. The roll is the angle, counted from 0 to 2π against the clock like in geometry, so a chance of 30% is the sector from 0 to 0.6π,
+    // The circle with the point X: a circle in a coordinate system. The roll is the angle, counted from 0 to 2π against the clock like in geometry, so a chance of 30% is the sector from 0 to 0.6π,
     // from the origin to the edge. The point X flies about inside the circle, bounces off its edge and stops at the angle of the roll. How far from the origin it stops means nothing
     const CX = 175, CY = 176, CR = 118, at2 = (a, r) => [CX + Math.cos(a) * CR * r, CY - Math.sin(a) * CR * r];
     const xy = (a, r) => at2(a, r).map(n => n.toFixed(2)).join(' ');
@@ -1701,10 +1701,10 @@ window.LOOTUP_RUN = () => {
     };
     const SKY = [starSky(70, 360, .9, 11), starSky(24, 480, 1.7, 47)];
     const spaceHtml = () => `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]}'></i><i class="near" style='background-image:${SKY[1]}'></i><i class="planet"></i><i class="meteor"></i></div>`;
-    // Behind the sine: long waves that drift past each other, and a green light in the middle with a red one on both sides, like the line itself
+    // Over the space behind the sine: long waves that drift past each other
     const waveTile = (wide, high, lines) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${wide}' height='${high}'>${lines.map(([a, c, w, o, shift]) => `<path d='${Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${(wide * i / 60).toFixed(1)} ${(high / 2 - Math.sin(i / 30 * Math.PI + shift) * a).toFixed(1)}`).join('')}' fill='none' stroke='${c}' stroke-width='${w}' opacity='${o}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
     const WAVES = [waveTile(520, 300, [[96, '#4cd07d', 1.5, .5, 0], [82, '#35b8a0', 1.2, .38, .35], [68, '#2f86d8', 1, .3, .7]]), waveTile(760, 300, [[118, '#ff5a64', 1.4, .4, 2], [102, '#c43f8e', 1.1, .32, 2.3], [86, '#7a4be0', 1, .28, 2.6]])];
-    const wavesHtml = () => `<div class="sea" aria-hidden="true"><i class="glow"></i><i class="w1" style='background-image:${WAVES[0]}'></i><i class="w2" style='background-image:${WAVES[1]}'></i></div>`;
+    const wavesHtml = () => `<div class="sea" aria-hidden="true"><i class="w1" style='background-image:${WAVES[0]}'></i><i class="w2" style='background-image:${WAVES[1]}'></i></div>`;
     const unitGrid = Array.from({ length: 13 }, (_, i) => { const d = (i - 6) * CR / 5; return `M${(CX + d).toFixed(1)} ${CY - CR * 1.2}v${CR * 2.4}M${CX - CR * 1.2} ${(CY + d).toFixed(1)}h${CR * 2.4}`; }).join('');
     const unitSvg = () => `
           <defs>
@@ -1760,7 +1760,7 @@ window.LOOTUP_RUN = () => {
     const CELL = 314 / 24, gridPath = Array.from({ length: 25 }, (_, i) => `M${(18 + i * CELL).toFixed(2)} ${(211 - 5 * CELL).toFixed(2)}v${(10 * CELL).toFixed(2)}`).join('') + Array.from({ length: 11 }, (_, i) => `M18 ${(211 + (i - 5) * CELL).toFixed(2)}h314`).join('');
     const wheelBox = () => S.sine ? '0 0 350 315' : S.unit ? '0 0 350 350' : '0 0 300 300';
     const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
-    const unitHtml = () => `<button class="spd look low ${S.unit ? 'on' : ''}" id="look2" data-a="unit" aria-pressed="${S.unit}" aria-label="${t('space')}">${ico('i-unit')}<span>${t('space')}</span></button>`;
+    const unitHtml = () => `<button class="spd look low ${S.unit ? 'on' : ''}" id="look2" data-a="unit" aria-pressed="${S.unit}" aria-label="${t('circle')}">${ico('i-unit')}<span>${t('circle')}</span></button>`;
     const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
     const wheelSvg = () => S.sine ? `
           <path class="grid" d="${gridPath}"/>
@@ -1768,7 +1768,7 @@ window.LOOTUP_RUN = () => {
           <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
           ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="303">${x < 50 ? '−' : ''}${Math.abs(x - 50)}</text>`).join('')}<text x="164" y="155">1</text><text x="188" y="275">−1</text>`}
           <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : S.unit ? unitSvg() : `
-          <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
+          <circle cx="150" cy="150" r="116" fill="rgba(6,7,22,.45)" stroke="#20204a" stroke-width="22"/>
           <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
           ${S.hide.lab ? '' : '<text x="150" y="21">100%</text><text x="150" y="294">1%</text>'}
           <path class="needle" id="needle" d="M150 53l-11 20h22z" fill="#fff"/>`;
