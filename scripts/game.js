@@ -339,7 +339,7 @@ window.LOOTUP_RUN = () => {
     const OWNER = String(CFG.owner || '');
     const SUPPORT = SUPPORT_LINK && '@' + SUPPORT_LINK.split('?')[0].split('/').pop();
     const QUICK = D.settings.upgrade.quickButtons;   // standard quick buttons: three percentages, three multipliers
-    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
+    const START = () => ({ balance: D.settings.demo.balance, gifts: D.settings.demo.gifts.map((g, i) => ({ uid: i + 1, ...g })), uid: D.settings.demo.gifts.length + 1, dailyAt: 0, lang: null, next: 'rnd', fail: false, fast: false, sine: false, q: QUICK.slice(), hide: { name: false, bal: false, btn: false, lab: false, num: false }, hist: [], promos: [], adult: false, sound: true, vib: true, calm: false, sent: [], fair: null, dep: 0, friends: [], code: null, mine: [], shared: [], drops: [], me: '', by: '', openName: false, stats: { cases: 0, ups: 0, wins: 0, best: null } });
 
     /* =====================================================================
        2. Copy
@@ -937,14 +937,9 @@ window.LOOTUP_RUN = () => {
 
         upgrade: () => `
     <div id="up">
-      ${speedHtml()}
-      <button class="wheel" data-a="wheel" aria-label="${t('myChance')}">
-        <svg viewBox="0 0 300 300" aria-hidden="true">
-          <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
-          <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
-          ${S.hide.lab ? '' : '<text x="150" y="21">100%</text><text x="150" y="294">1%</text>'}
-          <path class="needle" id="needle" d="M150 53l-11 20h22z" fill="#fff"/>
-        </svg>
+      ${speedHtml()}${sineHtml()}
+      <button class="wheel ${S.sine ? 'graph' : ''}" data-a="wheel" aria-label="${t('myChance')}">
+        <svg viewBox="0 0 300 300" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
         <span class="mid"><span class="dsp" id="ch"></span><small id="chs"></small></span>
       </button>
       <div class="side"><div id="err"></div>
@@ -1686,7 +1681,39 @@ window.LOOTUP_RUN = () => {
        9. Upgrade
        ===================================================================== */
     const targetsFor = v => AIMS.filter(a => a.v > v);
-    let needleAt = 0;
+    let needleAt = 0, ballAt = 0;      // where the needle of the wheel (degrees) and the ball on the sine (0 to 100) stand. Both show the same roll
+
+    // The other look of the upgrade: a sine in a coordinate system. The x axis is the roll from 0 to 100, so the green part is exactly as wide as the chance.
+    // It is only a picture: the roll and the chance are the same as on the wheel
+    const GX = x => 30 + x * 2.6, GY = x => 193 - Math.sin(x / 100 * 4 * Math.PI) * 56;
+    const sineHtml = () => `<button class="spd look ${S.sine ? 'on' : ''}" id="look" data-a="sine" aria-pressed="${S.sine}" aria-label="${t('sine')}">${ico('i-sine')}<span>${t('sine')}</span></button>`;
+    const sinePath = (a, b) => { const n = Math.max(1, Math.ceil(b - a)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${GX(x).toFixed(1)} ${GY(x).toFixed(1)}`; }).join(''); };
+    const wheelSvg = () => S.sine ? `
+          <rect class="win-z" id="winZ" x="30" y="124" height="138"/><rect class="lose-z" id="loseZ" y="124" height="138"/>
+          <path class="grid" d="${[25, 50, 75, 100].map(x => `M${GX(x)} 124V262`).join('')}M30 137H290M30 249H290"/>
+          <path class="win-a" id="winA"/><path class="lose-a" id="loseA"/>
+          <path class="axis" d="M30 266V118M26 123l4-6 4 6M26 193H296M291 189l6 4-6 4"/>
+          <path class="win-l" id="winL"/><path class="lose-l" id="loseL"/><path class="edge" id="edge"/>
+          ${S.hide.lab ? '' : `${[0, 25, 50, 75, 100].map(x => `<text x="${GX(x)}" y="281">${x}</text>`).join('')}<text x="17" y="141">1</text><text x="17" y="197">0</text><text x="15" y="253">−1</text>`}
+          <path class="tail" id="tail"/><path class="drop" id="drop"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="10"/>` : `
+          <circle cx="150" cy="150" r="116" fill="none" stroke="#1f2024" stroke-width="22"/>
+          <circle class="zone" id="zone" cx="150" cy="150" r="116" fill="none" stroke="#ff3f7f" stroke-width="22" pathLength="100"/>
+          ${S.hide.lab ? '' : '<text x="150" y="21">100%</text><text x="150" y="294">1%</text>'}
+          <path class="needle" id="needle" d="M150 53l-11 20h22z" fill="#fff"/>`;
+    // The point with its glow, a line down to the x axis, and behind it a tail over the way it has just come: from is where it was a moment ago
+    const putBall = (from = ballAt) => {
+        const x = GX(ballAt), y = GY(ballAt), tail = clamp(from, 0, 100);
+        for (const id of ['#ball', '#halo']) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', y); }
+        $('#drop').setAttribute('d', `M${x} ${y}V262M${x - 6} 270l6-8 6 8z`);
+        $('#tail').setAttribute('d', Math.abs(tail - ballAt) > .3 ? sinePath(Math.min(tail, ballAt), Math.max(tail, ballAt)) : '');
+    };
+    function drawSine(ch) {
+        const x = GX(ch), area = (a, b) => b > a ? `${sinePath(a, b)}L${GX(b)} 193L${GX(a)} 193Z` : '';
+        $('#winZ').setAttribute('width', x - 30); $('#loseZ').setAttribute('x', x); $('#loseZ').setAttribute('width', 290 - x);
+        $('#winA').setAttribute('d', area(0, ch)); $('#loseA').setAttribute('d', area(ch, 100));
+        $('#winL').setAttribute('d', ch ? sinePath(0, ch) : ''); $('#loseL').setAttribute('d', sinePath(ch, 100));
+        $('#edge').setAttribute('d', ch ? `M${x} 120V266` : ''); putBall();
+    }
 
     // The slider is cubic: small chances get as much room as big ones
     const cents = x => Math.floor(x * 100 + 1e-7) / 100;
@@ -1785,6 +1812,7 @@ window.LOOTUP_RUN = () => {
     const fitStars = () => { const n = $('#starsN'); if (n) n.style.width = Math.max(1, n.value.length) + .3 + 'ch'; };
     // The lit part starts at the bottom and climbs both sides, reaching the top at 100%
     function drawWheel(ch) {
+        if (S.sine) return drawSine(ch);
         const part = ch ? Math.max(ch, .4) : 0, z = $('#zone');
         z.setAttribute('stroke-dasharray', `${part} 100`);
         z.setAttribute('transform', `rotate(${90 - part * 1.8} 150 150)`);
@@ -1821,16 +1849,25 @@ window.LOOTUP_RUN = () => {
         }
         save(); syncBalance();
 
-        const begin = needleAt % 360, end = 360 * (S.fast ? 3 : 8) + 180 + (rnd() < .5 ? 1 : -1) * (won ? roll : Math.max(roll, u.chance + .6, 1)) * 1.8, needle = $('#needle');
+        const shown = Math.min(100, won ? roll : Math.max(roll, u.chance + .6, 1)), side = rnd() < .5 ? 1 : -1;
+        const begin = needleAt % 360, end = 360 * (S.fast ? 3 : 8) + 180 + side * shown * 1.8, needle = $('#needle');
+        // The ball on the sine runs from edge to edge and back, and stops at the same roll
+        const from = ballAt, to100 = 200 * (S.fast ? 2 : 4) + side * shown, fold = x => { const m = (x % 200 + 200) % 200; return m > 100 ? 200 - m : m; };
         // At most six or seven ticks a second, evenly spaced, then slower together with the needle
-        let last = begin, lastT = 0;
+        let last = S.sine ? from : begin, lastT = 0;
         await animate(Math.max(700, total() - spent()), p => {
+            if (S.sine) {
+                const x = from + (to100 - from) * p, now = performance.now(); ballAt = fold(x);
+                const back = Math.min(14, 14 * 4 * (1 - p)), up = (x % 200 + 200) % 200 < 100; putBall(up ? ballAt - back : ballAt + back);
+                if (x - last >= 12 && now - lastT >= 150) { last = x; lastT = now; Haptic.tick(); Sound.tap(); }
+                return;
+            }
             needleAt = begin + (end - begin) * p;
             needle.style.transform = `rotate(${needleAt}deg)`;
             const now = performance.now();
             if (needleAt - last >= 24 && now - lastT >= 150) { last = needleAt; lastT = now; Haptic.tick(); Sound.tap(); }
         }, spinEase());
-        needleAt %= 360;
+        needleAt = end % 360; ballAt = shown;
         Haptic.note(won ? 'success' : 'error'); Sound[won ? 'upWin' : 'upLose']();
         setBusy(false);
         $('#up').classList.remove('locked');
@@ -1845,7 +1882,7 @@ window.LOOTUP_RUN = () => {
     }
     function nextTry() {
         const e = cur(), res = e.result; if (!res) return;
-        needleAt = 0; $('#upS').innerHTML = '';
+        needleAt = ballAt = 0; $('#upS').innerHTML = '';
         Object.assign(e, upEntry(res.uid), { failed: false, ch: res.ch, result: null });
         $('.wheel').classList.remove('win', 'lost'); $('#slots').className = 'slots'; $('#ch').className = 'dsp'; $('#ch').removeAttribute('role');
         syncUpgrade(); syncMain();
@@ -2113,11 +2150,16 @@ window.LOOTUP_RUN = () => {
         setTarget: id => { cur().lock = id; cur().mul = 0; dropSheet(); syncUpgrade(); syncMain(); syncBack(); },
         times: m => { nextTry(); const e = cur(); e.mul = +m; e.lock = null; syncUpgrade(); syncMain(); },
         speed: () => { S.fast = !S.fast; save(); $('#spd').outerHTML = speedHtml(); Haptic.tick(); },
+        sine: () => {
+            if (busy || cur().s !== 'upgrade') return;
+            const e = cur(); S.sine = !S.sine; save(); $('#look').outerHTML = sineHtml(); $('.wheel').classList.toggle('graph', S.sine); $('#wheelS').innerHTML = wheelSvg();
+            drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
+        },
         mult: m => { nextTry(); const e = cur(); e.ch = +m; e.lock = null; e.mul = 0; syncUpgrade(); syncMain(); },
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, q, hide, calm: less, sound, vib }); shownBalance = S.balance; needleAt = 0; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); shownBalance = S.balance; needleAt = ballAt = 0; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());
@@ -2191,6 +2233,7 @@ window.LOOTUP_RUN = () => {
         $('#defs').innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   ${sym('i-coin', '<circle cx="12" cy="12" r="10.5" fill="#ffb300"/><circle cx="12" cy="12" r="7.9" fill="#ffd257"/><path d="M12 6.6l4.5 4.800h-2.700v5.600h-3.600v-5.600H7.500z" fill="#8a4b00"/>', '0 0 24 24')}
   ${sym('i-wallet', `<path d="M17 8V5H6.500a2.500 2.500 0 0 0 0 5M4 7.500V17a2.500 2.500 0 0 0 2.500 2.500H20V8H6.500M16 13.800h.1" ${li}/>`, '0 0 24 24')}
+  ${sym('i-sine', `<path d="M3 12C5.500 3.500 9 3.500 12 12s6.500 8.500 9 0" ${li}/>`, '0 0 24 24')}
   ${sym('i-gram', '<circle cx="12" cy="12" r="10.500" fill="#0098ea"/><path d="M7 8h10l-5 9.500zM12 8v9.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/>', '0 0 24 24')}
   ${sym('i-star', '<path d="M12 2.800l2.8 5.9 6.400.9-4.6 4.5 1.1 6.4-5.7-3.1-5.7 3.1 1.1-6.4-4.6-4.5 6.4-.9z" fill="#ffb300" stroke="#ffb300" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 5.500l-1.9 4.3-4.600.6 4.2 1.600z" fill="#ffe08a"/>', '0 0 24 24')}
   ${sym('i-plus', `<path d="M12 5v14M5 12h14" ${li}/>`, '0 0 24 24')}
