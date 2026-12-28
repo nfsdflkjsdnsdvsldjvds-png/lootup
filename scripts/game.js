@@ -1685,7 +1685,7 @@ window.LOOTUP_RUN = () => {
     let spot = { x: 0, y: 0 }, trail = [], ballAt = MIDDLE; // where the point X in the circle (its coordinates, 1 is the radius) and the ball on the sine (0 is the left end, 100 the right end) stand. Both show the same roll
 
     // The usual look of the upgrade: a circle in a coordinate system. The roll is the angle, counted from 0 to 2π against the clock like in geometry, so a chance of 30% is the sector from 0 to 0.6π,
-    // from the origin to the edge. The point X flies about inside the circle and stops at the angle of the roll. How far from the origin it stops means nothing
+    // from the origin to the edge. The point X flies about inside the circle, bounces off its edge and stops at the angle of the roll. How far from the origin it stops means nothing
     const CX = 175, CY = 176, CR = 118, at2 = (a, r) => [CX + Math.cos(a) * CR * r, CY - Math.sin(a) * CR * r];
     const xy = (a, r) => at2(a, r).map(n => n.toFixed(2)).join(' ');
     // The angles in twelfths of π
@@ -1711,20 +1711,24 @@ window.LOOTUP_RUN = () => {
         $('#zone').setAttribute('d', !part ? '' : part >= 99.99 ? `M${CX - CR} ${CY}a${CR} ${CR} 0 1 0 ${CR * 2} 0a${CR} ${CR} 0 1 0 ${-CR * 2} 0` : `M${CX} ${CY}L${xy(0, 1)}A${CR} ${CR} 0 ${a > Math.PI ? 1 : 0} 0 ${xy(a, 1)}Z`);
         putSpot();
     }
-    // A smooth way through random places inside the circle, from where the point is to where it has to stop: a function of 0 to 1
-    function flight(stop, legs) {
-        const way = [spot];
-        for (let i = 1; i < legs; i++) {
-            let p; do { const a = rnd() * 2 * Math.PI, r = .35 + rnd() * .55; p = { x: Math.cos(a) * r, y: Math.sin(a) * r }; } while (Math.hypot(p.x - way[i - 1].x, p.y - way[i - 1].y) < .7);
-            way.push(p);
+    // The way of the point: straight lines, and at the edge it bounces off like a billiard ball. It is made backwards from the place where the point has to stop, so it always ends there.
+    // at: the point after a part of the way, tail: the last piece of it, hits: how many bounces there have been
+    const WALL = .905;                 // the edge for the middle of the point
+    function flight(stop, bounces) {
+        const way = [stop], hit = (p, a) => { const dx = Math.cos(a), dy = Math.sin(a), b = p.x * dx + p.y * dy, l = -b + Math.sqrt(Math.max(0, b * b + WALL * WALL - p.x * p.x - p.y * p.y)); return { x: p.x + dx * l, y: p.y + dy * l }; };
+        const slant = (a, w) => { const d = a + Math.PI - Math.atan2(w.y, w.x) - Math.PI; return Math.atan2(Math.sin(d), Math.cos(d)); };      // the angle to the straight way inwards, with its side
+        let a, w, s, n = 0; do { a = rnd() * 2 * Math.PI; w = hit(stop, a); s = slant(a, w); } while ((Math.abs(s) < .35 || Math.abs(s) > .95 || Math.hypot(w.x - stop.x, w.y - stop.y) < .5) && ++n < 200);
+        for (let i = 0; i < bounces; i++) {
+            way.push(w); s = Math.sign(s || 1) * clamp(Math.abs(s) + (rnd() - .5) * .16, .3, 1);      // a little spin, so that no two flights look the same
+            a = Math.atan2(w.y, w.x) + Math.PI - s; w = hit(w, a); s = slant(a, w);
         }
-        way.push(stop); const get = i => way[clamp(i, 0, way.length - 1)];
-        return p => {
-            const n = p * (way.length - 1), i = Math.min(way.length - 2, Math.floor(n)), f = n - i, [a, b, c, d] = [get(i - 1), get(i), get(i + 1), get(i + 2)];
-            const mid = k => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f);
-            const x = mid('x'), y = mid('y'), far = Math.max(1, Math.hypot(x, y) / .9); return { x: x / far, y: y / far };      // never over the edge
-        };
+        way.push(spot); way.reverse();
+        const sum = [0]; for (let i = 1; i < way.length; i++) sum.push(sum[i - 1] + Math.hypot(way[i].x - way[i - 1].x, way[i].y - way[i - 1].y));
+        const all = sum[sum.length - 1], leg = l => { let i = 1; while (i < way.length - 1 && sum[i] < l) i++; return i; };
+        const on = l => { const i = leg(l), f = clamp((l - sum[i - 1]) / (sum[i] - sum[i - 1] || 1), 0, 1), p = way[i - 1], q = way[i]; return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f }; };
+        return { at: p => p >= 1 ? stop : on(p * all), hits: p => leg(p * all) - 1, tail: (p, len) => { const l = p * all, from = Math.max(0, l - len); return [on(from), ...way.slice(leg(from), leg(l)), on(l)]; } };
     }
+    const glide = p => 1 - Math.pow(1 - p, 2.7);   // fast at first, then slower and slower
 
     // The other look of the upgrade: a sine in a coordinate system. The x axis goes from -50 to 50. A roll of 0 is in the middle and a roll of 100 at either end, so the green part lies around the zero and is exactly as wide as the chance: 30% is -15 to 15.
     // It is only a picture: the roll and the chance are the same as in the circle
@@ -1885,10 +1889,11 @@ window.LOOTUP_RUN = () => {
         // In the circle a roll close to a border of the sector stops a little beside the line, so that everyone sees on which side it is
         const gap = Math.min(2.4, (won ? u.chance : 100 - u.chance) / 2), turn = won ? clamp(roll, gap, u.chance - gap) : clamp(roll, u.chance + gap, 100 - gap), angle = turn / 100 * 2 * Math.PI;
         const nearLine = Math.min(turn, Math.abs(turn - u.chance), 100 - turn) < 6, out = nearLine ? .76 + rnd() * .12 : .4 + rnd() * .46, fly = flight({ x: Math.cos(angle) * out, y: Math.sin(angle) * out }, S.fast ? 5 : 13);
+        let hits = 0;
         // The ball on the sine runs from edge to edge and back, and stops at the same roll, left or right of the zero
         const from = ballAt, stop = MIDDLE + side * shown / 2, to100 = 200 * (S.fast ? 2 : 4) + (rnd() < .5 ? 1 : -1) * stop, fold = x => { const m = (x % 200 + 200) % 200; return m > 100 ? 200 - m : m; };
         // At most six or seven ticks a second, evenly spaced, then slower together with the point
-        let last = S.sine ? from : 0, lastT = 0;
+        let last = from, lastT = 0;
         await animate(Math.max(700, total() - spent()), p => {
             if (S.sine) {
                 const x = from + (to100 - from) * p, now = performance.now(); ballAt = fold(x);
@@ -1896,11 +1901,11 @@ window.LOOTUP_RUN = () => {
                 if (x - last >= 12 && now - lastT >= 150) { last = x; lastT = now; Haptic.tick(); Sound.tap(); }
                 return;
             }
-            const was = spot, now = performance.now(); spot = fly(p); trail.push(spot); if (trail.length > 9) trail.shift(); putSpot();
-            last += Math.hypot(spot.x - was.x, spot.y - was.y);
-            if (last >= .28 && now - lastT >= 150) { last = 0; lastT = now; Haptic.tick(); Sound.tap(); }
-        }, spinEase());
-        ballAt = stop; if (!S.sine) { spot = fly(1); trail = []; putSpot(); } else spot = { x: Math.cos(angle) * out, y: Math.sin(angle) * out };
+            spot = fly.at(p); trail = fly.tail(p, .75 * Math.pow(1 - p, .62)); putSpot();
+            const n = fly.hits(p), now = performance.now();
+            if (n > hits) { hits = n; if (now - lastT >= 90) { lastT = now; Haptic.tick(); Sound.tap(); } }
+        }, S.sine ? spinEase() : glide);
+        ballAt = stop; if (!S.sine) { spot = fly.at(1); trail = []; putSpot(); } else spot = { x: Math.cos(angle) * out, y: Math.sin(angle) * out };
         Haptic.note(won ? 'success' : 'error'); Sound[won ? 'upWin' : 'upLose']();
         setBusy(false);
         $('#up').classList.remove('locked');
@@ -2192,7 +2197,7 @@ window.LOOTUP_RUN = () => {
         lang: l => { S.lang = l; save(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; if (sheet) demoSheet(); },
         next: v => { S.next = v; save(); renderBar(); demoSheet(); },
         fail: () => { S.fail = !S.fail; save(); renderBar(); demoSheet(); },
-        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
+        reset: () => { const { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib } = S; S = Object.assign(START(), { lang, next, fail, fast, sine, q, hide, calm: less, sound, vib }); S.fair = freshSeed(); shownBalance = S.balance; spot = { x: 0, y: 0 }; ballAt = MIDDLE; save(); refresh(); boot(true); },
         share: async uid => {
             const g = giftBy(+uid); if (!g) return;
             return shareText(t('shareText', { a: GIFTS[g.id].en, b: g.lk[0] }), refLink());

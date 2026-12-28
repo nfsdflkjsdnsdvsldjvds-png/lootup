@@ -36,7 +36,7 @@
   "rewards": {"friend": 0.05, "author": 0.01},
   "withdrawals": {"maxNfts": 10, "maxWaiting": 3},
   "history": 60,
-  "times": {"upgrade": {"normal": 7000, "fast": 2500}, "case": 7000},
+  "times": {"upgrade": {"normal": 9000, "fast": 3200}, "case": 7000},
   "casesShown": 8,
   "links": {
     "coinPrice": "https://raw.githubusercontent.com/Atlannn/telegram-gifts-floor-price/main/docs/api/v1/latest.json",
