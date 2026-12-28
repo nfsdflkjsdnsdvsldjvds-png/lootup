@@ -115,6 +115,7 @@ class Market:
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
         self.gifts, self.sales = Cache(5000), Cache(2000)
         self.ids, self.parts = dict(IDS), {}      # collection: its number at Telegram; number: {'m': {model: its number}, 'b': {}, 's': {}}
+        self.models = {}                          # (collection number, kind, name): the model of its cheapest offer. Kind and name '': the whole collection
         self.rest = 2.0                           # seconds between two questions of the hourly look
         self.star = 0.0                           # dollars for a withdrawn Star, as Telegram says
         self.share, self.ratio = 0, 0.0           # what a seller gets of 1000 nanoTON; Stars for 1 TON, learned from offers that show both prices
@@ -262,6 +263,8 @@ class Market:
                 if isinstance(g, t.StarGiftUnique):
                     self.gifts.keep(g.slug.lower(), g)
                     if (p := self.ton(g)) > 0:
+                        if p < min((x[0] for x in out), default=1e18):
+                            self.models[gift_id, kind, plain(name)] = self.model(g)
                         out.append((p, g.slug.lower()))
                 seen.add(type(g).__name__ + ':' + '+'.join(type(a).__name__ for a in getattr(g, 'resell_amount', None) or ['none']))
             offset = r.next_offset
@@ -270,6 +273,10 @@ class Market:
         if not out and (seen or r.count):                 # there are offers, so this is not "nobody sells it"
             raise Problem(f'no price: {r.count} offers, {", ".join(sorted(seen)) or "empty"}'[:120], 502)
         return sorted(out)
+
+    @staticmethod
+    def model(gift):
+        return next((a.name for a in gift.attributes or [] if isinstance(a, t.StarGiftAttributeModel)), '')
 
     async def lows(self, gift_id, kind, names):
         """The lowest offers of many models, backdrops or symbols of a collection: {name: TON}. Telegram takes them all in one question and
@@ -284,7 +291,8 @@ class Market:
             for g in r.gifts:
                 name = next((plain(a.name) for a in getattr(g, 'attributes', None) or [] if isinstance(a, word)), '')
                 if name in left and (p := self.ton(g)) > 0:
-                    new[name] = min(new.get(name, 1e18), p)
+                    if p < new.get(name, 1e18):
+                        new[name], self.models[gift_id, kind, name] = p, self.model(g)
             if new:
                 out.update(new)
                 left = {n: i for n, i in left.items() if n not in new}
@@ -474,7 +482,7 @@ def build(market=None, support=None, game=None):
         async def work():
             slow_down(req)
             more = {'ks': game.at.get('ks', {}), 'usd': game.at['usd'], 'looked': game.looks.looked} if 'looks' in req.query else {}      # for checking every price from outside
-            return {**more, 'market': game.looks.source or 'data files', 'date': game.at['date'], 'ready': bool(game.looks.at), 'stars': game.at['stars'], 'none': game.at['none']}
+            return {**more, 'market': game.looks.source or 'data files', 'date': game.at['date'], 'ready': bool(game.looks.at), 'stars': game.at['stars'], 'none': game.at['none'], 'who': game.at.get('who', {})}
         return await guard(work, 0)
 
     def the_code(x):

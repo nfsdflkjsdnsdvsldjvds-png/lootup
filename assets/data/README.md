@@ -10,7 +10,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | --- | --- | --- |
 | `settings.json` | prices, chances, limits, levels, rewards, times | bot and game |
 | `gifts.json` | NFT collections, models, backdrops, rare models | bot and game |
-| `prices.json` | prices to start with, until the market answers | bot and game |
+| `prices.json` | prices to start with, until the market answers, and `models`: the model of the cheapest NFT of every collection | bot and game |
 | `cases.json` | all cases: names, prizes, colors | bot and game |
 | `texts.json` | texts of the game, `en` and `ru`. `inTelegram` replaces some of them inside Telegram | game |
 | `documents.json` | terms (`agree`), privacy policy, task rules, fairness, questions. The terms come from `terms-of-service.md` and `terms-of-service.ru.md`; `null` skips a clause number | game |

@@ -33,6 +33,7 @@ window.LOOTUP_RUN = () => {
         list(g, 'gifts.json', 'collections', x => Array.isArray(x) && typeof x[0] === 'string' && plus(x[2]), '[name, how many exist, price, older price]'); for (const k of ['backdrops', 'black']) list(g, 'gifts.json', k, x => Array.isArray(x) && x.length === 3 && x.every(y => typeof y === 'string'), '[name, color, color]');
         const ids = new Set(g.collections.map(x => x[0].toLowerCase().replace(/[^a-z]/g, ''))), known = (id, where) => { if (!ids.has(id)) bad(where, `there is no gift "${id}" in gifts.json`); };
         for (const id of ids) if (!Array.isArray(g.models && g.models[id]) || !g.models[id].length) bad('gifts.json', `models of "${id}" are missing`);
+        for (const id of ids) if (typeof (p.models || {})[id] !== 'string' || !p.models[id]) bad('prices.json', `models: "${id}" needs the name of a model`);
         g.rareModels.forEach(x => { known(x[0], 'gifts.json, rareModels'); if (!plus(x[2])) bad('gifts.json', 'rareModels: the third value is a price multiple'); }); Object.keys(p.stars).forEach(id => known(id, 'prices.json'));
         s.demo.gifts.forEach(x => known(x.id, 'settings.json, demo'));
         const all = [c.free, ...c.cases, ...c.single, ...c.cheap], seen = new Set();
@@ -62,8 +63,17 @@ window.LOOTUP_RUN = () => {
         for (const id in GIFTS) { const g = GIFTS[id]; g.gram = live[id] > 0 ? inGram(live[id]) : g.list * mid; g.none = (none || []).includes(id); }   // a price in Stars stays exactly that many Stars
     }
     useMarket(MARKET_SEEN.stars);
+    // Every prize names its exact model: the one of the cheapest offer, because its price is the price of that very offer. The server knows it (WHO),
+    // before that the cheapest model of the last look counts. look: '' the collection, '*Black' a backdrop, '#Paw' a symbol
+    let WHO = {};
+    const whose = (id, look = '') => (WHO[id] || {})[look] || (look ? '' : D.prices.models[id] || LOOKS[id][0]);
+    const withModel = c => { for (const x of c.prizes || []) if (x.id && !x.lk) { x.lk = [whose(x.id), hashOf(x.id + c.id) % ORDINARY]; x.any = true; } };   // any: the price of the collection, no look of its own
     let ORDER = [];
     function reprice() {
+        price();
+        CASES.forEach(withModel);
+    }
+    function price() {
         for (const id in GIFTS) { const g = GIFTS[id]; g.market = g.gram * MARKET.usd / STAR_USD; g.full = Math.max(1, Math.round(g.market * (1 + MARKUP))); g.v = saleOf(g.market); }
         ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
         // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
@@ -110,11 +120,11 @@ window.LOOTUP_RUN = () => {
             if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
             if (c.trait !== 'm') {
                 let at = hashOf(m + c.id) % all.length; while (used.has(at) && used.size < all.length) at = (at + 1) % all.length;   // every prize of the case is another model
-                used.add(at); const kind = traitOf(m), model = all[at], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
+                used.add(at); const kind = traitOf(m), model = whose(c.face, m) || all[at], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
                 return { id: c.face, v: worth(c.face, k), p: 0, k, lk: kind === 's' ? [model, b, bare(m)] : [model, b], nm: bare(m), dark: b >= ORDINARY };
             }
             const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
-            return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [plainModel, dark], dark: dark >= 0 };
+            return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [whose(c.face, m) || plainModel, dark], dark: dark >= 0 };
         }).sort((a, b) => b.v - a.v);
         setOdds(c);
         c.flk = c.prizes[0].lk;
@@ -423,7 +433,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'ecb0aaed58';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '0b7726f5f4';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -499,13 +509,14 @@ window.LOOTUP_RUN = () => {
                 odds = { price: Math.ceil(list.reduce((n, x, i) => n + x.v * p[i], 0) / 100 / RETURN / 10) * 10, prizes: list.map((x, i) => ({ ...x, p: p[i] })) };
             }
             PLAYER.set(o.id, { id: o.id, player: true, mine, o, face: odds.prizes[0].id, box: TINT[o.box] ? o.box : 'royal', hue: 0, ru: o.name, en: o.name, price: odds.price, prizes: odds.prizes });
+            withModel(PLAYER.get(o.id));
         }
     }
     const refresh = () => { reprice(); setAims(); loadMine(); };
     // Prices the server sends: { usd, date, stars, none }. The server takes the same ones, so both count the same chances
     function takePrices(p) {
         for (const c of CASES) c.off = false;
-        KS = p.ks || {};
+        KS = p.ks || {}; WHO = p.who || {};
         MARKET.usd = p.usd; MARKET.date = p.date; MARKET.none = p.none; MARKET.live = Object.assign({}, MARKET_SEEN.stars, p.stars);
         useMarket(MARKET.live, MARKET.none); refresh();
     }
@@ -866,7 +877,7 @@ window.LOOTUP_RUN = () => {
         <span class="ln">${tag(c.price)}<span>${t('upto', { n: big(topOf(c)) })}</span></span>
       </button>`;
     function caseList() {
-        const q = homeQ.trim().toLowerCase(), fits = c => !q || (c.ru + ' ' + c.en + ' ' + (c.mono ? c.mono.map(m => m[0] || '').join(' ') + ' ' : '') + c.prizes.filter(x => x.id).map(x => GIFTS[x.id].en).join(' ')).toLowerCase().includes(q);
+        const q = homeQ.trim().toLowerCase(), fits = c => !q || (c.ru + ' ' + c.en + ' ' + (c.mono ? c.mono.map(m => m[0] || '').join(' ') + ' ' : '') + c.prizes.filter(x => x.id).map(x => GIFTS[x.id].en + ' ' + x.lk[0]).join(' ')).toLowerCase().includes(q);
         const list = CASES.filter(c => c.price && !c.off && fits(c) && (homeF === 'all' || homeF === kindOf(c) || (homeF === 'a' && c.price < 1000) || (homeF === 'b' && c.price >= 1000 && c.price < 5000) || (homeF === 'c' && c.price >= 5000))).sort((a, b) => a.price - b.price);
         if (!list.length) return `<p class="none">${t('findNo')}</p>`;
         return [['cheap', 'cheapT', 'cheapB'], ['one', 'monoT', 'monoB'], ['mix', 'mixT', '']].map(([k, h, b]) => {
@@ -1072,8 +1083,9 @@ window.LOOTUP_RUN = () => {
     };
 
     const rank = (x, i, tops = 1) => !x.id ? '' : i < tops ? 'r1' : i < tops + 4 ? 'r2' : '';   // tops: how many top drops the case has, they get the gold frame
-    const named = x => x.nm && (x.dark || x.lk[2]);   // a symbol, Black or Onyx Black. Other backdrops stay unnamed
-    const cell = tops => (x, i, all) => { const mixed = all.some(o => o.id && o.id !== x.id); return `<div>${ptile(x, '', rank(x, i, tops))}<b>${named(x) ? esc(x.nm) : x.lk && !mixed ? esc(x.lk[0]) : x.id ? GIFTS[x.id].en : t('onlyS')}</b>${x.lk && (mixed || named(x)) ? `<small>${esc(x.lk[0])}</small>` : x.nm ? `<small>${GIFTS[x.id].en}</small>` : ''}${x.dark && !x.nm ? `<small class="dark">${BACKDROPS[x.lk[1]][0]}</small>` : ''}<small>${val(x.v)}${SHOW_ODDS ? `<span>${odd(x.p)}</span>` : ''}</small></div>`; };
+    // Every NFT in a case: its model, its collection, and the backdrop when it is Black or Onyx Black, or the symbol the case is about
+    const special = x => x.lk[1] >= ORDINARY ? BACKDROPS[x.lk[1]][0] : x.lk[2] ? esc(x.lk[2]) : '';
+    const cell = tops => (x, i) => `<div>${ptile(x, '', rank(x, i, tops))}<b>${x.id ? esc(x.lk[0]) : t('onlyS')}</b>${x.id ? `<small>${GIFTS[x.id].en}</small>${special(x) ? `<small class="dark">${special(x)}</small>` : ''}` : ''}<small>${val(x.v)}${SHOW_ODDS ? `<span>${odd(x.p)}</span>` : ''}</small></div>`;
     const esc = x => x.replace(/[&<>"]/g, ch => '&#' + ch.charCodeAt(0) + ';');
     const match = (id, q) => !q || GIFTS[id].en.toLowerCase().replace(/’/g, "'").includes(q.trim().toLowerCase().replace(/’/g, "'"));
     // A withdrawal usually takes about a day, so it stays "in progress" for that long
@@ -1105,7 +1117,7 @@ window.LOOTUP_RUN = () => {
     }
     function histRow(h, i) {
         const nft = id => id && GIFTS[id] ? GIFTS[id].en : '', c = h.k === 'case' && caseBy(h.c), id = GIFTS[h.id] ? h.id : null;
-        const [title, sub] = h.k === 'case' ? [c ? esc(name(c)) : t('cases'), id ? (c && c.mono && h.lk ? `${nft(id)}, ${esc(h.lk[2] || h.lk[0])}` : nft(id)) : `${t('onlyS')}: ${S.hide.bal ? DOTS : nf(h.v)}`]
+        const [title, sub] = h.k === 'case' ? [c ? esc(name(c)) : t('cases'), id ? (h.lk ? `${nft(id)}, ${esc(h.lk[0])}` : nft(id)) : `${t('onlyS')}: ${S.hide.bal ? DOTS : nf(h.v)}`]
             : h.k === 'up' ? [t(h.won ? 'winT' : 'loseT'), h.won ? nft(h.to) : h.q > 1 ? t('lostQ', { n: h.q }) : h.from ? t('lostN', { n: nft(h.from) }) : t('onlyS')]
                 : h.k === 'sell' ? [t('hSell'), nft(id)] : h.k === 'all' ? [t('hSell'), t('hAll', { n: nf(h.q) })]
                     : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'Gram' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
@@ -1352,7 +1364,7 @@ window.LOOTUP_RUN = () => {
         const k = wons.length, cost = c.price * k; batch = gots.filter(Boolean).map(g => g.uid);
         const cash = batch.reduce((n, uid) => n + worthOf(giftBy(uid)), 0);
         openSheet(`<h2>${t('batchT', { n: k })}</h2><p>${t('demoTag')} ${t('batchB', { n: val(wons.reduce((n, x) => n + x.v, 0)) })}</p>
-    <div class="grid3">${wons.map((x, i) => `<div class="opt">${ptile(x, '', '', gots[i] && gots[i].lk)}<b>${x.id ? GIFTS[x.id].en : t('onlyS')}</b>${x.k ? `<small class="lk">${esc(x.lk[0])}</small>` : ''}<small>${val(x.v)}</small></div>`).join('')}</div>
+    <div class="grid3">${wons.map((x, i) => `<div class="opt">${ptile(x, '', '', gots[i] && gots[i].lk)}<b>${x.id ? esc((gots[i] ? gots[i].lk : x.lk)[0]) : t('onlyS')}</b>${x.id ? `<small class="lk">${GIFTS[x.id].en}</small>` : ''}<small>${val(x.v)}</small></div>`).join('')}</div>
     ${S.balance >= cost ? `<button class="pill q" style="width:100%;margin-top:18px" data-a="again">${t('againN', { k, n: nf(cost) })}</button>` : ''}${batch.length ? `<p class="kept">${t('keptN')}</p>` : ''}`,
             { text: t('keep'), on: closeSheet, side: batch.length ? { text: t('sellTg', { n: nf(cash) }), on: () => DO.sellBatch() } : null });
     }
@@ -2233,7 +2245,7 @@ window.LOOTUP_RUN = () => {
             for (const [nm, v] of Object.entries(d.stars)) if (GIFTS[idOf(nm)] && +v > 0) stars[idOf(nm)] = Math.round(+v);
             const none = (d.ready && Array.isArray(d.none) ? d.none : []).map(x => idOf(String(x))).filter(id => GIFTS[id]);
             if (Object.keys(stars).length) {
-                const old = keptPrices() || { stars: {}, at: {} }, now = Date.now(), m = { date: d.date, stars: {}, at: {}, none: none.length > 40 ? [] : none };   // more than 40 missing means the answer is not complete
+                const old = keptPrices() || { stars: {}, at: {} }, now = Date.now(), m = { date: d.date, stars: {}, at: {}, none: none.length > 40 ? [] : none, who: d.who || {} };   // more than 40 missing means the answer is not complete
                 for (const id in old.stars) if (now - old.at[id] < 3 * DAY && !m.none.includes(id)) { m.stars[id] = old.stars[id]; m.at[id] = old.at[id]; }
                 for (const id in stars) { m.stars[id] = stars[id]; m.at[id] = now; }
                 pending = Object.assign(pending || {}, { market: m });
@@ -2248,7 +2260,7 @@ window.LOOTUP_RUN = () => {
         const { list, market: m } = pending;
         if (list) MARKET.usd = list.rate.usd;                       // the TON rate
         if (list) for (const id in GIFTS) { const f = list.floors[id], n = f && (f.floor_fixed_gram || f.floor_gram); if (n > 0) GIFTS[id].list = n; }
-        if (m) { MARKET.live = Object.assign({}, MARKET_SEEN.stars, m.stars); MARKET.none = m.none; if (/^\d{4}-\d\d-\d\d$/.test(m.date)) MARKET.date = m.date; }
+        if (m) { WHO = m.who || {}; MARKET.live = Object.assign({}, MARKET_SEEN.stars, m.stars); MARKET.none = m.none; if (/^\d{4}-\d\d-\d\d$/.test(m.date)) MARKET.date = m.date; }
         useMarket(MARKET.live || MARKET_SEEN.stars, MARKET.none);
         pending = null; refresh();
     }

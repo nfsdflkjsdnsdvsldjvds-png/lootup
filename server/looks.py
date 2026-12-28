@@ -41,6 +41,7 @@ class Looks:
         self.at, self.ks, self.floors, self.tons, self.unsold, self.trouble, self.source, self.unread = 0, {}, {}, {}, [], '', '', {}
         self.addresses, self.missing, self.odd = {}, [], {}
         self.sure = {}                                     # collection: looks whose high price a second offer has confirmed
+        self.who = {}                                      # {collection: {'': model, '*Black': model, '#Paw': model}}: the model of the cheapest offer, that is the NFT the price is for
         self.looked = {}                                   # collection: when its looks were read from Telegram Market
         self.asked, self.sold, self.locks = deque(), {}, defaultdict(asyncio.Lock)
 
@@ -83,9 +84,18 @@ class Looks:
     def use(self, source, want, found, unsold, usd):
         if len(found) + len(unsold) < len(want) * .6:      # not a complete answer
             raise ValueError(f'{source}: only {len(found)} of {len(want)} collections')
+        if source == 'Getgems':                            # there the names of the models come with their prices. It doesn't say which model a backdrop is on
+            for id_, f in found.items():
+                low = min(f['m'], key=f['m'].get)
+                if name := next((m for m in GIFTS['models'].get(id_, []) if plain(m) == low), ''):
+                    self.known(id_, '', name)
         self.source = source
         self.take(want, found, unsold, usd)
         self.game.fresh_looks()
+
+    def known(self, id_, look, model):
+        if model:
+            self.who.setdefault(id_, dict(self.game.at.get('who', {}).get(id_, {})))[look] = model
 
     # ------------------------------------------------------------ Telegram Market
     async def patient(self, ask):
@@ -122,6 +132,7 @@ class Looks:
                 got = await self.patient(lambda: market.offers(numbers[id_])) if numbers[id_] else None
                 if got:
                     found[id_] = {'floor': got[0][0], 'm': {}, 'b': {}, 's': {}}
+                    self.known(id_, '', market.models.get((numbers[id_], '', '')))
                 elif got is not None:
                     unsold.append(id_)
             except ValueError:
@@ -138,6 +149,8 @@ class Looks:
                 for kind, list_ in want[id_].items():
                     if list_:
                         found[id_][kind] = await self.patient(lambda: market.lows(numbers[id_], kind, list_))
+                        for name in list_ if kind != 'm' else ():
+                            self.known(id_, ('*' if kind == 'b' else '#') + name, market.models.get((numbers[id_], kind, plain(name))))
                         await asyncio.sleep(market.rest * self.pace)
                 self.looked[id_] = int(time.time())
             except ValueError:

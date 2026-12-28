@@ -314,6 +314,7 @@ class Game:
 
     def renew(self, at):
         at['ks'] = self.looks.ks or self.at.get('ks', {})
+        at['who'] = {**self.at.get('who', {}), **{i: dict(w) for i, w in self.looks.who.items()}}
         if self.looks.looked:
             at['looked'] = dict(self.looks.looked)         # so that the look goes on after a restart
         if at != self.at:

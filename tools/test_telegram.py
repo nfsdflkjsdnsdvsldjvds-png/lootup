@@ -80,6 +80,9 @@ async def main():
     assert abs((await ask())['price'] - 95) < 1e-6, 'Telegram says how much the commission is'
     market.share, state['permille'] = 0, 900
 
+    # the model of the cheapest offer is remembered: the price of a prize is the price of that very NFT
+    assert market.models[BEAR, '', ''] == 'Frog' and market.models[BEAR, 'b', 'black'] == 'Frog', market.models
+
     # the cheapest offers come without a price
     offers[''] = [(100 + i, 0) for i in range(12)] + [(60, 40)]
     assert await market.offers(BEAR) == [(40.0, 'toybear-60')]
@@ -108,6 +111,14 @@ async def main():
     assert set(game.at['stars'].values()) == {2000} and game.at['none'] == [], '40 TON = 2 000 Stars: the full price, that is what the NFT costs'
     d = S.json.loads(game.js.eval("JSON.stringify([GIFTS.toybear.v, GIFTS.toybear.full, worth('toybear', 2.5)])"))
     assert d[0] == 2000 and d[2] == 5000 and d[1] == 2222, ('a prize is worth exactly the TON it costs, the shop takes 11% more', d)
+    assert game.at['who']['toybear'][''] == 'Frog'
+    look.known('toybear', '*Black', 'Other')
+    game.fresh_looks()
+    d = S.json.loads(game.js.eval("JSON.stringify([CASES.flatMap(c => c.prizes).filter(x => x.id === 'toybear' && x.any).map(x => x.lk[0]), CASES.find(c => c.id === 'b_toybear').prizes.find(x => x.nm === 'Black').lk[0]])"))
+    assert set(d[0]) <= {'Frog'} and d[1] == 'Other', d
+    # what is shown is what drops: the player gets exactly this model
+    d = S.json.loads(game.js.eval('''JSON.stringify((() => { S = NEW(); const c = CASES.find(c => c.cheap && !c.off), x = c.prizes.find(x => x.id), g = newGift(x.id, x.lk, x.k); return [g.lk[0], x.lk[0], priceOf(g), x.v]; })())'''))
+    assert d[0] == d[1] and d[2] == d[3], d
     assert market.star == .013 and 'CHANGE' not in look.status()['withdrawn Star']
     assert 'Telegram Market' in look.status()['hourly prices']
     # Telegram asks to wait in the middle: the look goes on afterwards, and a look nobody sells keeps its last price

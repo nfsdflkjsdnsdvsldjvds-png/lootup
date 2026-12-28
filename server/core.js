@@ -32,6 +32,7 @@ const D = window.LOOTUP_DATA;
     list(g, 'gifts.json', 'collections', x => Array.isArray(x) && typeof x[0] === 'string' && plus(x[2]), '[name, how many exist, price, older price]'); for (const k of ['backdrops', 'black']) list(g, 'gifts.json', k, x => Array.isArray(x) && x.length === 3 && x.every(y => typeof y === 'string'), '[name, color, color]');
     const ids = new Set(g.collections.map(x => x[0].toLowerCase().replace(/[^a-z]/g, ''))), known = (id, where) => { if (!ids.has(id)) bad(where, `there is no gift "${id}" in gifts.json`); };
     for (const id of ids) if (!Array.isArray(g.models && g.models[id]) || !g.models[id].length) bad('gifts.json', `models of "${id}" are missing`);
+    for (const id of ids) if (typeof (p.models || {})[id] !== 'string' || !p.models[id]) bad('prices.json', `models: "${id}" needs the name of a model`);
     g.rareModels.forEach(x => { known(x[0], 'gifts.json, rareModels'); if (!plus(x[2])) bad('gifts.json', 'rareModels: the third value is a price multiple'); }); Object.keys(p.stars).forEach(id => known(id, 'prices.json'));
     s.demo.gifts.forEach(x => known(x.id, 'settings.json, demo'));
     const all = [c.free, ...c.cases, ...c.single, ...c.cheap], seen = new Set();
@@ -61,8 +62,17 @@ function useMarket(live, none) {
     for (const id in GIFTS) { const g = GIFTS[id]; g.gram = live[id] > 0 ? inGram(live[id]) : g.list * mid; g.none = (none || []).includes(id); }   // a price in Stars stays exactly that many Stars
 }
 useMarket(MARKET_SEEN.stars);
+// Every prize names its exact model: the one of the cheapest offer, because its price is the price of that very offer. The server knows it (WHO),
+// before that the cheapest model of the last look counts. look: '' the collection, '*Black' a backdrop, '#Paw' a symbol
+let WHO = {};
+const whose = (id, look = '') => (WHO[id] || {})[look] || (look ? '' : D.prices.models[id] || LOOKS[id][0]);
+const withModel = c => { for (const x of c.prizes || []) if (x.id && !x.lk) { x.lk = [whose(x.id), hashOf(x.id + c.id) % ORDINARY]; x.any = true; } };   // any: the price of the collection, no look of its own
 let ORDER = [];
 function reprice() {
+    price();
+    CASES.forEach(withModel);
+}
+function price() {
     for (const id in GIFTS) { const g = GIFTS[id]; g.market = g.gram * MARKET.usd / STAR_USD; g.full = Math.max(1, Math.round(g.market * (1 + MARKUP))); g.v = saleOf(g.market); }
     ORDER = Object.keys(GIFTS).filter(id => !GIFTS[id].none).sort((x, y) => GIFTS[x].v - GIFTS[y].v || (GIFTS[x].en < GIFTS[y].en ? -1 : 1));
     // A case always costs a quarter of its best prize, so its price follows the market together with the prizes
@@ -109,11 +119,11 @@ function monoPrizes(c) {
         if (!m) return { id: null, v: Math.round(c.price * k), p: 0 };
         if (c.trait !== 'm') {
             let at = hashOf(m + c.id) % all.length; while (used.has(at) && used.size < all.length) at = (at + 1) % all.length;   // every prize of the case is another model
-            used.add(at); const kind = traitOf(m), model = all[at], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
+            used.add(at); const kind = traitOf(m), model = whose(c.face, m) || all[at], b = kind === 'b' ? BACKDROPS.findIndex(x => x[0] === bare(m)) : hashOf(c.id + m) % ORDINARY;
             return { id: c.face, v: worth(c.face, k), p: 0, k, lk: kind === 's' ? [model, b, bare(m)] : [model, b], nm: bare(m), dark: b >= ORDINARY };
         }
         const dark = m[0] === '*' ? BACKDROPS.findIndex(b => b[0] === m.slice(1)) : -1;
-        return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [plainModel, dark], dark: dark >= 0 };
+        return { id: c.face, v: worth(c.face, k), p: 0, k, lk: dark < 0 ? [m, hashOf(m + c.id) % ORDINARY] : [whose(c.face, m) || plainModel, dark], dark: dark >= 0 };
     }).sort((a, b) => b.v - a.v);
     setOdds(c);
     c.flk = c.prizes[0].lk;
@@ -382,13 +392,14 @@ function loadMine() {
             odds = { price: Math.ceil(list.reduce((n, x, i) => n + x.v * p[i], 0) / 100 / RETURN / 10) * 10, prizes: list.map((x, i) => ({ ...x, p: p[i] })) };
         }
         PLAYER.set(o.id, { id: o.id, player: true, mine, o, face: odds.prizes[0].id, box: TINT[o.box] ? o.box : 'royal', hue: 0, ru: o.name, en: o.name, price: odds.price, prizes: odds.prizes });
+        withModel(PLAYER.get(o.id));
     }
 }
 const refresh = () => { reprice(); setAims(); loadMine(); };
 // Prices the server sends: { usd, date, stars, none }. The server takes the same ones, so both count the same chances
 function takePrices(p) {
     for (const c of CASES) c.off = false;
-    KS = p.ks || {};
+    KS = p.ks || {}; WHO = p.who || {};
     MARKET.usd = p.usd; MARKET.date = p.date; MARKET.none = p.none; MARKET.live = Object.assign({}, MARKET_SEEN.stars, p.stars);
     useMarket(MARKET.live, MARKET.none); refresh();
 }
