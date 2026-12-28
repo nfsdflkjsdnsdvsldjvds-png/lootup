@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS gifts (
   backdrop   INTEGER NOT NULL,
   symbol     TEXT NOT NULL DEFAULT '',
   k          DOUBLE PRECISION NOT NULL DEFAULT 1,
+  free       INTEGER NOT NULL DEFAULT 0,
   state      TEXT NOT NULL CHECK (state IN ('owned', 'waiting', 'sent', 'sold', 'staked', 'removed')),
   withdrawal BIGINT,
   created_at BIGINT NOT NULL,
@@ -93,7 +94,7 @@ LEFT = {'sell': 'sold', 'upgrade': 'staked', '!settle': 'sent'}      # why a gif
 PAY = ('id', 'player_id', 'stars', 'code', 'brpt', 'status', 'charge_id', 'created_at', 'paid_at', 'refunded_at')      # brpt: what was credited. charge_id: Telegram's number of the payment
 # kind: ton or nft. asset: the NFT. amount: nanoTON. rate: BRPT for 1 TON. proof: the transaction or Telegram's message, see deposits.py
 DEPOSIT = ('id', 'player_id', 'kind', 'asset', 'amount', 'brpt', 'rate', 'status', 'proof', 'sender', 'details', 'created_at', 'paid_at')
-GIFT = {'uid', 'id', 'lk', 'k'}
+GIFT = {'uid', 'id', 'lk', 'k', 'f'}
 dump = lambda d: json.dumps(d, ensure_ascii=False, separators=(',', ':'))
 
 
@@ -120,6 +121,8 @@ class Db:
                 self.db.execute(DEPOSITS)
         if not self.has_symbol():                         # came later too
             self.ask("ALTER TABLE gifts ADD COLUMN symbol TEXT NOT NULL DEFAULT ''")
+        if not self.has('free'):                          # 1: bought or won with free BRPT, can't be withdrawn
+            self.ask('ALTER TABLE gifts ADD COLUMN free INTEGER NOT NULL DEFAULT 0')
         found = self.meta().get('schema')
         if found not in (None, VERSION):
             raise RuntimeError(f'the database has schema {found}, this program needs {VERSION}')
@@ -127,9 +130,12 @@ class Db:
             self.put_meta({'schema': VERSION})
 
     def has_symbol(self):
+        return self.has('symbol')
+
+    def has(self, column):
         if self.url:
-            return bool(self.ask("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'gifts' AND column_name = 'symbol'").fetchone())
-        return any(r[1] == 'symbol' for r in self.ask('PRAGMA table_info(gifts)'))
+            return bool(self.ask("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'gifts' AND column_name = ?", column).fetchone())
+        return any(r[1] == column for r in self.ask('PRAGMA table_info(gifts)'))
 
     def connect(self):
         if self.url:                                      # through Neon's pooler, which doesn't keep prepared statements for one client
@@ -263,8 +269,8 @@ class Db:
             if n not in was:
                 if set(g) - GIFT or len(g['lk']) not in (2, 3):    # a new field in core.js needs a column here, otherwise it would get lost
                     raise ValueError(f'the table gifts has no place for {sorted(g)}')
-                self.ask('INSERT INTO gifts (player_id, uid, gift_id, model, backdrop, symbol, k, state, withdrawal, created_at, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                         uid, n, g['id'], g['lk'][0], g['lk'][1], g['lk'][2] if len(g['lk']) > 2 else '', g.get('k') or 1, state, out, now, now)
+                self.ask('INSERT INTO gifts (player_id, uid, gift_id, model, backdrop, symbol, k, free, state, withdrawal, created_at, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                         uid, n, g['id'], g['lk'][0], g['lk'][1], g['lk'][2] if len(g['lk']) > 2 else '', g.get('k') or 1, 1 if g.get('f') else 0, state, out, now, now)
             elif was[n] != (state, out):
                 self.ask('UPDATE gifts SET state = ?, withdrawal = ?, changed_at = ? WHERE player_id = ? AND uid = ?', state, out, now, uid, n)
         for n in was.keys() - live.keys():
@@ -278,11 +284,13 @@ class Db:
     def players(self):
         """All players, the way game.py and core.js know them"""
         gifts = {}
-        for uid, n, gift, model, backdrop, symbol, k, out in self.ask("""SELECT player_id, uid, gift_id, model, backdrop, symbol, k, withdrawal FROM gifts
+        for uid, n, gift, model, backdrop, symbol, k, free, out in self.ask("""SELECT player_id, uid, gift_id, model, backdrop, symbol, k, free, withdrawal FROM gifts
                 WHERE state IN ('owned', 'waiting') ORDER BY changed_at DESC, uid DESC"""):
             g = {'uid': n, 'id': gift, 'lk': [model, backdrop, symbol] if symbol else [model, backdrop]}
             if k != 1:
                 g['k'] = k
+            if free:
+                g['f'] = 1
             gifts.setdefault((uid, out), []).append(g)
         all_ = {}
         for uid, name, username, lang, balance, next_uid, blocked, request, created, seen, rest in self.ask(

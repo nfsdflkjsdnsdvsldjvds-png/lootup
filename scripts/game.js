@@ -435,7 +435,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '63314c4528';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = 'dc86b90890';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -681,7 +681,7 @@ window.LOOTUP_RUN = () => {
         return d.res || {};
     }
     // Why nothing happened, in words
-    const whyNot = e => { const k = { prices: 'svPrices', changed: 'svPrices', build: 'svBuild', blocked: 'svBlocked', 'too many': 'okMany', gone: 'svGone', sending: 'outLocked', waiting: 'svWaiting', 'used code': 'promoUsed', 'no code': 'promoNo', 'open it in Telegram': 'svOld', 'no pay': 'payOff', 'no group': 'svNoGroup', 'done already': 'svDone' }[e instanceof Refusal ? e.message : '']; return t(k || 'failT'); };
+    const whyNot = e => { const k = { prices: 'svPrices', changed: 'svPrices', build: 'svBuild', blocked: 'svBlocked', 'too many': 'okMany', gone: 'svGone', sending: 'outLocked', free: 'freeLock', waiting: 'svWaiting', 'used code': 'promoUsed', 'no code': 'promoNo', 'open it in Telegram': 'svOld', 'no pay': 'payOff', 'no group': 'svNoGroup', 'done already': 'svDone' }[e instanceof Refusal ? e.message : '']; return t(k || 'failT'); };
     // After a refusal the page is drawn again with fresh data
     function refused(e) {
         Haptic.note('error'); if (e instanceof Refusal && ['build', 'blocked', 'open it in Telegram'].includes(e.message)) { deadWhy = e.message; dropSheet(); stack = [{ s: 'dead' }]; render(); return; }
@@ -1005,7 +1005,7 @@ window.LOOTUP_RUN = () => {
             e.sel = (e.sel || []).filter(giftBy);
             return `
     <div class="pg"><h1>${t('withdraw')}</h1><p>${t('outB')}</p></div>${S.gifts.length ? outTime() : ''}
-    ${S.gifts.length ? `<div class="inv" style="margin-top:14px">${S.gifts.map(g => { const on = e.sel.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mark" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${val(worthOf(g))}</small></button>`; }).join('')}</div>` : noItems()}${waitHtml()}`;
+    ${S.gifts.length ? `<div class="inv" style="margin-top:14px">${S.gifts.map(g => { const on = e.sel.includes(g.uid); return `<button class="opt tick ${on ? 'on' : ''}" aria-pressed="${on}" data-a="mark" data-v="${g.uid}">${tile(g.id, '', '', g.lk, true)}<b>${name(GIFTS[g.id])}</b><small class="lk">${esc(g.lk[0])}</small><small>${g.f ? t('freeTag') : val(worthOf(g))}</small></button>`; }).join('')}</div>` : noItems()}${waitHtml()}`;
         },
 
         shop: () => `
@@ -1381,7 +1381,7 @@ window.LOOTUP_RUN = () => {
         const d = GIFTS[g.id];
         openSheet(`<div class="prize"${glowOf(g.lk)}>${tile(g.id, '', '', g.lk)}<h2>${name(d)}</h2>${lookHtml(g.lk)}<p>${t('valued', { n: val(worthOf(g)) })}</p></div>
     <div class="two"><button class="pill q" data-a="outOne" data-v="${uid}">${ico('i-out')}${t('outGo')}</button><button class="pill q" data-a="sell" data-v="${uid}">${t('sell', { n: val(worthOf(g)) })}</button></div>
-    ${outTime()}<div class="shr"><button class="share" data-a="giftStory" data-v="${uid}">${t('toStory')}</button><button class="share" data-a="share" data-v="${uid}">${t('share')}</button></div>`,
+    ${g.f ? `<p class="kept">${t('freeLock')}</p>` : outTime()}<div class="shr"><button class="share" data-a="giftStory" data-v="${uid}">${t('toStory')}</button><button class="share" data-a="share" data-v="${uid}">${t('share')}</button></div>`,
             { text: t('upThis'), on: () => go(upEntry(uid), true), shine: true });
     }
     // Top-up with Telegram Stars: the user types the amount
@@ -2154,7 +2154,7 @@ window.LOOTUP_RUN = () => {
         page: v => { go(v === 'withdraw' ? { s: v, sel: [] } : { s: v }); sync(); },
         doc: d => go({ s: 'doc', d }),
         buy: buySheet,
-        mark: uid => { const e = cur(), id = +uid, on = !e.sel.includes(id), b = $(`.tick[data-v="${id}"]`); e.sel = on ? e.sel.concat(id) : e.sel.filter(x => x !== id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); syncMain(); },
+        mark: uid => { if (giftBy(+uid).f) return toast(t('freeLock')); const e = cur(), id = +uid, on = !e.sel.includes(id), b = $(`.tick[data-v="${id}"]`); e.sel = on ? e.sel.concat(id) : e.sel.filter(x => x !== id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); syncMain(); },
         hide: k => { S.hide[k] = !S.hide[k]; save(); $(`.sw[data-v="${k}"]`).setAttribute('aria-checked', S.hide[k]); renderBar(); },
         langs: () => openSheet(`<h2>${t('lang')}</h2><div class="lg">${[['ru', 'Русский'], ['en', 'English']].map(([v, l]) => `<button class="${v === S.lang ? 'on' : ''}" aria-pressed="${v === S.lang}" data-a="setLang" data-v="${v}">${l}</button>`).join('')}</div>`, null),
         setLang: l => { S.lang = l; save(); dropSheet(); const y = $('#screen').scrollTop; render(); $('#screen').scrollTop = y; },
@@ -2220,7 +2220,7 @@ window.LOOTUP_RUN = () => {
             closeSheet(); syncBalance(); syncMain(); Haptic.note('success'); toast(t('sold', { n: nf(sum) }));
         },
         again: () => { closeSheet(); openCase(); },
-        outOne: uid => withdrawSheet([+uid]),
+        outOne: uid => giftBy(+uid).f ? toast(t('freeLock')) : withdrawSheet([+uid]),
         sell: uid => {
             const g = giftBy(+uid); if (!g) return;
             if (LIVE) return sellNow([+uid]);

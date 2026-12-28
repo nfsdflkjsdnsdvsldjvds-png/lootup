@@ -166,6 +166,8 @@ Prices, chances, cases, texts, limits and the list of first admins are in JSON f
 
 Commands work in the chat with the bot and in the admins' group. In a player's topic `/player`, `/give 500`, `/block` work without a name.
 
+BRPT from `/give` is free BRPT. The game counts it apart from paid BRPT and spends the paid part first. An NFT that was bought, won or upgraded with free BRPT can be played and sold (which gives free BRPT back), but not withdrawn. `/player` shows how much of a balance and how many NFTs come from admins. BRPT given before December 28, 2026 is not marked.
+
 ## Withdrawals
 
 The bot makes one topic in the admins' group, "Выводы", and posts every withdrawal there: the number of the request, the amount in Stars (the price of the NFT in the game, 90% of the shop price), the NFTs and the player. The NFTs are frozen. "Start sending" locks the request, so the player can't cancel any more, and only then the message shows who the NFT goes to. Send it by hand, within 24 hours, and press "Sent" to close the request. "Give back" (before the start) and "Couldn't send" (after it) return the NFTs to the player. A Reply to such a message goes to the player. `/gifts` shows all NFTs players have now.
