@@ -1003,7 +1003,7 @@ window.LOOTUP_RUN = () => {
             const u = !S.hide.name && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}, nm = playerName();
             const all = allSum(), st = S.stats;
             const row = (a, v, icon, label, extra = '') => `<button class="pm-i" data-a="${a}" data-v="${v}"><i>${ico(icon)}</i><b>${label}</b>${extra ? `<span>${extra}</span>` : ''}${ico('i-chev')}</button>`;
-            return `
+            return `${spaceHtml()}
     <div class="me">${ava()}
       <div><h1>${esc(nm)}</h1>${u.username ? `<p>@${esc(u.username)}</p>` : ''}</div></div>
     <button class="lv" data-a="page" data-v="level">${badge()}<div><b>${t('levelN', { n: level() })}</b>${levelBar()}</div>${ico('i-chev')}</button>
@@ -1122,7 +1122,7 @@ window.LOOTUP_RUN = () => {
     ${who ? `<p class="daily">${who}</p>` : ''}<button class="pill q" style="width:100%;margin-top:14px" data-a="page" data-v="support">${t('supBtn')}</button>`;
         },
 
-        topup: () => `<h1 style="font-size:26px;margin-top:4px">${t('topup')}</h1><p style="margin-top:6px;color:var(--hint)">${topIntro()}</p>${topHtml()}`
+        topup: () => `${spaceHtml()}<h1 style="font-size:26px;margin-top:4px">${t('topup')}</h1><p style="margin-top:6px;color:var(--hint)">${topIntro()}</p>${topHtml()}`
     };
 
     const rank = (x, i, tops = 1) => !x.id ? '' : i < tops ? 'r1' : i < tops + 4 ? 'r2' : '';   // tops: how many top drops the case has, they get the gold frame
@@ -1749,7 +1749,11 @@ window.LOOTUP_RUN = () => {
         return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'>${Array.from({ length: n }, () => `<circle cx='${(r() * size).toFixed(1)}' cy='${(r() * size).toFixed(1)}' r='${(.35 + r() * r() * big).toFixed(2)}' fill='${tint[Math.floor(r() * 5)]}' opacity='${(.35 + r() * .65).toFixed(2)}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
     };
     const SKY = [starSky(70, 360, .9, 11), starSky(24, 480, 1.7, 47)];
-    const spaceHtml = () => `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]}'></i><i class="near" style='background-image:${SKY[1]}'></i><i class="planet"></i><i class="meteor"></i></div>`;
+    // The stars go by the clock, so they don't jump back when a page is drawn again
+    const spaceHtml = () => {
+        const late = (from = 0) => `animation-delay:${(from - performance.now() / 1000).toFixed(2)}s`;
+        return `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]};${late()}'></i><i class="near" style='background-image:${SKY[1]};${late()}'></i><i class="planet"></i><i class="meteor" style="${late(3)}"></i></div>`;
+    };
     // Over the space behind the sine: long waves that drift past each other
     const waveTile = (wide, high, lines) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${wide}' height='${high}'>${lines.map(([a, c, w, o, shift]) => `<path d='${Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${(wide * i / 60).toFixed(1)} ${(high / 2 - Math.sin(i / 30 * Math.PI + shift) * a).toFixed(1)}`).join('')}' fill='none' stroke='${c}' stroke-width='${w}' opacity='${o}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
     const WAVES = [waveTile(520, 300, [[96, '#4cd07d', 1.5, .5, 0], [82, '#35b8a0', 1.2, .38, .35], [68, '#2f86d8', 1, .3, .7]]), waveTile(760, 300, [[118, '#ff5a64', 1.4, .4, 2], [102, '#c43f8e', 1.1, .32, 2.3], [86, '#7a4be0', 1, .28, 2.6]])];
