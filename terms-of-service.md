@@ -138,6 +138,8 @@
 
 **6.16.** In games that show opponents, tables or participant lists, some participants may be demonstration participants (bots) of the Service without a special label.
 
+**6.17.** **Backdrop and symbol of an NFT.** Cases and upgrades show the collection and the model of an NFT. The backdrop is stated only if it is Black or Onyx Black. In all other cases the backdrop and the symbol are not known in advance: a player cannot find out which backdrop and symbol the NFT will come with. If a Black or Onyx Black backdrop is stated, only the symbol is not known in advance.
+
 ---
 
 ## 7. Inventory and gifts
@@ -213,8 +215,6 @@
 **9.14.** If a gift or transfer has not arrived, send support the request number. There is no need to create the request again or write several times — this does not speed up the review.
 
 **9.15.** The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests.
-
-**9.16.** **Simultaneous withdrawal of one NFT.** If two or more users withdraw the same NFT gift at the same time, LootUp may deliver to one or more of them another instance of the same collection and model with a different symbol, number and backdrop. A Black or Onyx Black backdrop is not replaced with another one. LootUp guarantees that the market value of that instance at the time of sending equals the value of the original one. In this case this clause applies instead of clause 9.9.
 
 ---
 

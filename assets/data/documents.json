@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "faq": {
     "en": [
       [
@@ -128,7 +128,8 @@
             "Game software, collusion, several accounts of one person playing against each other, transferring BRPT and items to another player through games, and exploiting game errors are forbidden. Results obtained this way are annulled.",
             "New games and modes may be opened in test mode to a limited group of users. These Terms apply to them; such games may be changed or closed at any time.",
             "The win feed, round histories and other players' results are shown for information. They may include results of the accounts described in clause 10.4.",
-            "In games that show opponents, tables or participant lists, some participants may be demonstration participants (bots) of the Service without a special label."
+            "In games that show opponents, tables or participant lists, some participants may be demonstration participants (bots) of the Service without a special label.",
+            "<b>Backdrop and symbol of an NFT.</b> Cases and upgrades show the collection and the model of an NFT. The backdrop is stated only if it is Black or Onyx Black. In all other cases the backdrop and the symbol are not known in advance: a player cannot find out which backdrop and symbol the NFT will come with. If a Black or Onyx Black backdrop is stated, only the symbol is not known in advance."
           ]
         ],
         [
@@ -175,8 +176,7 @@
             "<b>What is sent cannot be recalled.</b> After sending, a gift or transfer cannot be returned. Any further Telegram restrictions on transferring, selling or exchanging a gift are set by Telegram; the Service does not control them (Telegram Terms, section 4).",
             "To receive a gift, a username (@username) must be set in your Telegram profile. Without it the request goes to manual review, and the gift may arrive with restrictions on transfer and sale. If you change or remove your username after the request, sending may fail.",
             "If a gift or transfer has not arrived, send support the request number. There is no need to create the request again or write several times — this does not speed up the review.",
-            "The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests.",
-            "<b>Simultaneous withdrawal of one NFT.</b> If two or more users withdraw the same NFT gift at the same time, LootUp may deliver to one or more of them another instance of the same collection and model with a different symbol, number and backdrop. A Black or Onyx Black backdrop is not replaced with another one. LootUp guarantees that the market value of that instance at the time of sending equals the value of the original one. In this case this clause applies instead of clause 9.9."
+            "The Service is not responsible for delays and refusals on the side of Telegram, the TON network, gift markets and payment services, but it does handle enquiries about its own requests."
           ]
         ],
         [
@@ -281,7 +281,6 @@
           [
             "On our server: your Telegram ID, name, username and language, your balance and items, top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.",
             "The data are in our database at Neon (neon.com), a hosting service, on servers in Germany. An encrypted backup is kept in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.",
-            "If several players withdraw the same NFT at the same time, we compare their requests to pick a replacement of the same market value (clause 9.16 of the Terms). We don’t tell the other players who else made a request.",
             "LootUp and our main game share one database, so your Telegram ID, account and BRPT balance are used in both.",
             "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."
           ]
@@ -399,7 +398,7 @@
           "It is decided and saved before the animation starts. Skipping it or changing the speed doesn’t change the result."
         ],
         ["The wheel shows a calculated chance", "It is calculated from the value of your stake and of the prize. It is a guide, not a guarantee: under clause 6.4 of the Terms the actual probability may differ from it in either direction and change from spin to spin."],
-        ["You know the prize", "If you win, the NFT in your items has the model and backdrop shown before the upgrade."],
+        ["You know the prize", "If you win, your items get the NFT with the model shown before the upgrade. The backdrop is known in advance only if it is Black or Onyx Black, the symbol is not known in advance."],
         [
           "How to check a game",
           "Before a game you see the hash of a secret seed. After it, the seed opens in History, and you can see that it matches the hash and gives the same number. For an upgrade that number is the wheel position: below your chance is a win. For a case it picks the prize. The check confirms that the number was not replaced after your stake. It does not mean that the probability equals the chance on the screen (clause 6.9 of the Terms)."
@@ -497,7 +496,8 @@
             "Запрещены программы для игры, сговор, игра нескольких аккаунтов одного человека друг против друга, передача BRPT и предметов другому игроку через игры и использование ошибок игр. Полученные таким образом результаты аннулируются.",
             "Новые игры и режимы могут открываться в тестовом режиме для ограниченной группы пользователей. На них распространяются эти Условия; такие игры могут быть изменены или закрыты в любое время.",
             "Лента выигрышей, история раундов и результаты других игроков показываются для информации. В них могут входить результаты аккаунтов, описанных в пункте 10.4.",
-            "В играх, где показаны соперники, столы или списки участников, часть участников может быть демонстрационными участниками (ботами) Сервиса без специальной пометки."
+            "В играх, где показаны соперники, столы или списки участников, часть участников может быть демонстрационными участниками (ботами) Сервиса без специальной пометки.",
+            "<b>Фон и символ NFT.</b> В кейсах и апгрейде показаны коллекция и модель NFT. Фон указан, только если это Black или Onyx Black. Во всех остальных случаях фон и символ заранее не известны: игрок не может узнать, с каким фоном и символом ему выпадет NFT. Если указан фон Black или Onyx Black, заранее не известен только символ."
           ]
         ],
         [
@@ -544,8 +544,7 @@
             "<b>Отправленное нельзя отозвать.</b> После отправки подарок или перевод вернуть нельзя. Дальнейшие ограничения Telegram на передачу, продажу или обмен подарка устанавливает Telegram; Сервис ими не управляет (Условия Telegram, раздел 4).",
             "Чтобы получить подарок, в вашем профиле Telegram должно быть указано имя пользователя (@username). Без него заявка переходит на ручную проверку, а подарок может прийти с ограничениями на передачу и продажу. Если вы измените или удалите имя пользователя после заявки, отправка может не состояться.",
             "Если подарок или перевод не пришёл, отправьте поддержке номер заявки. Создавать заявку заново или писать несколько раз не нужно — это не ускоряет проверку.",
-            "Сервис не отвечает за задержки и отказы на стороне Telegram, сети TON, рынков подарков и платёжных сервисов, но рассматривает обращения по собственным заявкам.",
-            "<b>Одновременный вывод одного NFT.</b> Если два или несколько пользователей одновременно выводят один и тот же NFT-подарок, LootUp вправе передать одному или нескольким из них другой экземпляр той же коллекции и модели, у которого отличаются символ, номер и фон. Фон Black и Onyx Black на другой не заменяется. LootUp гарантирует, что рыночная стоимость такого экземпляра на момент отправки равна стоимости исходного. В этом случае вместо пункта 9.9 применяется этот пункт."
+            "Сервис не отвечает за задержки и отказы на стороне Telegram, сети TON, рынков подарков и платёжных сервисов, но рассматривает обращения по собственным заявкам."
           ]
         ],
         [
@@ -650,7 +649,6 @@
           [
             "На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, пополнения, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.",
             "Данные хранятся в нашей базе данных у хостинга Neon (neon.com), на серверах в Германии. Зашифрованная резервная копия лежит в закрытой группе наших админов в Telegram, сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.",
-            "Если один и тот же NFT одновременно выводят несколько игроков, мы сопоставляем их заявки, чтобы подобрать замену той же рыночной стоимости (пункт 9.16 Условий). Другим игрокам мы не сообщаем, кто ещё подал заявку.",
             "У LootUp и нашей основной игры общая база данных, поэтому ваш ID в Telegram, аккаунт и баланс BRPT используются в обеих.",
             "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."
           ]
@@ -765,7 +763,7 @@
       "fair": [
         ["Сначала результат", "Он определяется и сохраняется до начала анимации. Пропуск и скорость на него не влияют."],
         ["Колесо показывает расчётный шанс", "Он рассчитан из стоимости ставки и приза. Это ориентир, а не гарантия: по пункту 6.4 Условий фактическая вероятность может отличаться от него в любую сторону и меняться от вращения к вращению."],
-        ["Приз известен заранее", "При удаче в ваши предметы попадёт NFT с той моделью и фоном, которые показаны перед апгрейдом."],
+        ["Приз известен заранее", "При удаче в ваши предметы попадёт NFT с той моделью, которая показана перед апгрейдом. Фон известен заранее, только если это Black или Onyx Black, символ заранее не известен."],
         [
           "Как проверить игру",
           "До игры виден хеш секретного сида. После игры сид открывается в «Истории»: там видно, что он подходит к хешу и даёт то же число. В апгрейде это положение стрелки: если число меньше шанса, вы выиграли. В кейсе по нему выбирается приз. Проверка подтверждает, что число не подменили после ставки. Она не означает, что вероятность равна шансу на экране (пункт 6.9 Условий)."
