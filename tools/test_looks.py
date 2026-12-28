@@ -55,7 +55,7 @@ async def main():
     first = check('data files', 16)
 
     want = game.wanted()
-    assert len(want) == 125 and 'Black' in want['toybear']['b'] and want['toybear']['s']
+    assert len(want) == 125 and 'Black' in want['toybear']['b'] and not any(w['s'] or set(w['b']) - {'Black', 'Onyx Black'} for w in want.values()), 'only what players see is a prize'
     names = {L.key_of(x[0]): x[0] for x in json.load(open(os.path.join(ROOT, 'assets/data/gifts.json')))['collections']}
     asked, down, floor, history, looks_of = [], [], {'x': 30}, {}, {}
     async def get(url, headers=None, body=None, **p):

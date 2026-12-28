@@ -114,7 +114,7 @@ async def main():
     assert game.at['who']['toybear'][''] == 'Frog'
     look.known('toybear', '*Black', 'Other')
     game.fresh_looks()
-    d = S.json.loads(game.js.eval("JSON.stringify([CASES.flatMap(c => c.prizes).filter(x => x.id === 'toybear' && x.any).map(x => x.lk[0]), CASES.find(c => c.id === 'b_toybear').prizes.find(x => x.nm === 'Black').lk[0]])"))
+    d = S.json.loads(game.js.eval("JSON.stringify([CASES.flatMap(c => c.prizes).filter(x => x.id === 'toybear' && x.any).map(x => x.lk[0]), CASES.find(c => c.id === 'm_toybear').prizes.find(x => x.dark && BACKDROPS[x.lk[1]][0] === 'Black').lk[0]])"))
     assert set(d[0]) <= {'Frog'} and d[1] == 'Other', d
     # what is shown is what drops: the player gets exactly this model
     d = S.json.loads(game.js.eval('''JSON.stringify((() => { S = NEW(); const c = CASES.find(c => c.cheap && !c.off), x = c.prizes.find(x => x.id), g = newGift(x.id, x.lk, x.k); return [g.lk[0], x.lk[0], priceOf(g), x.v]; })())'''))
