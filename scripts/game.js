@@ -844,12 +844,14 @@ window.LOOTUP_RUN = () => {
         if (sheet) return closeSheet();
         if (stack.length > 1) { stack.pop(); usePrices(); render(true); }
     }
+    let depth = 1;                  // how many pages lay on each other the last time
     function render(anim) {
         const e = cur(), scr = $('#screen'), app = $('#app'), from = scr.dataset.v, turn = anim && !calm && from !== e.s, old = turn && leaveSpace();
         $('#bar').hidden = e.s === 'boot' || e.s === 'dead' || e.s === 'minor'; $('#demo-line').hidden = $('#bar').hidden || LIVE;   // the line is only for the demo in a browser
         $('#demo-line').textContent = t('demoLine'); scr.dataset.v = e.s;
         root.lang = S.lang;
-        scr.innerHTML = VIEWS[e.s](e);
+        const html = VIEWS[e.s](e), own = e.s === 'boot' || html.includes('class="space"');
+        scr.innerHTML = own ? html : spaceHtml() + html; scr.classList.toggle('sky', !['boot', 'home', 'cow', 'upgrade'].includes(e.s));
         scr.classList.remove('in');
         const fly = turn && scr.querySelector('.space');           // between two pages in space the camera turns, other pages just slide in
         if (anim && !fly) { void scr.offsetWidth; scr.classList.add('in'); }
@@ -858,7 +860,8 @@ window.LOOTUP_RUN = () => {
         if (READY[e.s]) READY[e.s](e);
         fillGoals();
         Main.set(sheet ? sheet.main : MAIN[e.s](e)); placeMain();
-        if (fly) { const [a, b] = [from, e.s].map(s => VIEWPOINT[s]); turnSpace(old, ...(a && b ? [Math.sign(b[0] - a[0]), b[1] - a[1]] : [0, -.6])); }
+        if (fly) { const [a, b] = [from, e.s].map(s => VIEWPOINT[s]); turnSpace(old, ...(a && b ? [Math.sign(b[0] - a[0]), b[1] - a[1]] : [0, stack.length < depth ? -.6 : .6])); }   // a page on top lies below, the way back leads up
+        depth = stack.length;
         if (!S.adult && !sheet && !['boot', 'dead', 'minor', 'doc', 'support'].includes(e.s)) ageSheet();
     }
     function ageSheet() {
@@ -1005,7 +1008,7 @@ window.LOOTUP_RUN = () => {
             const u = !S.hide.name && inTG && tg.initDataUnsafe && tg.initDataUnsafe.user || {}, nm = playerName();
             const all = allSum(), st = S.stats;
             const row = (a, v, icon, label, extra = '') => `<button class="pm-i" data-a="${a}" data-v="${v}"><i>${ico(icon)}</i><b>${label}</b>${extra ? `<span>${extra}</span>` : ''}${ico('i-chev')}</button>`;
-            return `${spaceHtml()}
+            return `
     <div class="me">${ava()}
       <div><h1>${esc(nm)}</h1>${u.username ? `<p>@${esc(u.username)}</p>` : ''}</div></div>
     <button class="lv" data-a="page" data-v="level">${badge()}<div><b>${t('levelN', { n: level() })}</b>${levelBar()}</div>${ico('i-chev')}</button>
@@ -1124,7 +1127,7 @@ window.LOOTUP_RUN = () => {
     ${who ? `<p class="daily">${who}</p>` : ''}<button class="pill q" style="width:100%;margin-top:14px" data-a="page" data-v="support">${t('supBtn')}</button>`;
         },
 
-        topup: () => `${spaceHtml()}<h1 style="font-size:26px;margin-top:4px">${t('topup')}</h1><p style="margin-top:6px;color:var(--hint)">${topIntro()}</p>${topHtml()}`
+        topup: () => `<h1 style="font-size:26px;margin-top:4px">${t('topup')}</h1><p style="margin-top:6px;color:var(--hint)">${topIntro()}</p>${topHtml()}`
     };
 
     const rank = (x, i, tops = 1) => !x.id ? '' : i < tops ? 'r1' : i < tops + 4 ? 'r2' : '';   // tops: how many top drops the case has, they get the gold frame
@@ -1224,7 +1227,13 @@ window.LOOTUP_RUN = () => {
     }
     function openSupport() {
         if (!SUPPORT_LINK) return toast(t('supDemo'));
-        if (inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(SUPPORT_LINK)) tg.openTelegramLink(SUPPORT_LINK); else window.open(SUPPORT_LINK, '_blank', 'noopener');
+        if (!(inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(SUPPORT_LINK))) return window.open(SUPPORT_LINK, '_blank', 'noopener');
+        // The chat must not stay behind the game. Telegram on phones and tablets folds the game itself when a chat opens; where it does not, and on computers, the game closes: there is no command to fold it
+        if (tg.isFullscreen && tg.exitFullscreen) tg.exitFullscreen();
+        if (ver('6.2')) tg.disableClosingConfirmation();
+        tg.openTelegramLink(SUPPORT_LINK);
+        const phone = /^(ios|android|android_x)$/.test(tg.platform);
+        setTimeout(() => { if (!(phone && (document.hidden || tg.isActive === false))) tg.close(); }, phone ? 900 : 250);
     }
     const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { if (!CASES_ON) rocketReady(); }, cow: () => cowReady() };
 
@@ -1753,8 +1762,52 @@ window.LOOTUP_RUN = () => {
     const SKY = [starSky(70, 360, .9, 11), starSky(24, 480, 1.7, 47)];
     // The stars go by the clock, so they don't jump back when a page is drawn again
     const late = (from = 0) => `animation-delay:${(from - performance.now() / 1000).toFixed(2)}s`;
-    const spaceHtml = () => {
-        return `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]};${late()}'></i><i class="near" style='background-image:${SKY[1]};${late()}'></i><i class="planet"></i><i class="meteor" style="${late(3)}"></i></div>`;
+    // A planet as a picture: a ball lit from the top left, 200 wide in a field of 400, with what its page asks for. c: colours from light to dark
+    const planetPic = ({ c, bands, spot, land, craters, cracks, ring, tilt = -18, glow = c[1], seed = 5, kind }) => {
+        let k = seed * 7919; const r = () => (k = (k * 16807) % 2147483647) / 2147483647, n1 = x => x.toFixed(1);
+        const halo = `<radialGradient id='h'><stop offset='.6' stop-color='${glow}' stop-opacity='.55'/><stop offset='1' stop-color='${glow}' stop-opacity='0'/></radialGradient>`;
+        let body;
+        if (kind === 'sun') body = `<defs><radialGradient id='h'><stop offset='.35' stop-color='${glow}' stop-opacity='.8'/><stop offset='.6' stop-color='${glow}' stop-opacity='.22'/><stop offset='1' stop-color='${glow}' stop-opacity='0'/></radialGradient><radialGradient id='b'><stop offset='0' stop-color='${c[0]}'/><stop offset='.7' stop-color='${c[1]}'/><stop offset='1' stop-color='${c[2]}'/></radialGradient></defs><circle r='200' fill='url(#h)'/>${Array.from({ length: 18 }, (_, i) => `<path d='M0 -${n1(108 + r() * 8)}v-${n1(18 + r() * 42)}' transform='rotate(${i * 20 + r() * 9})' stroke='${c[0]}' stroke-width='3' stroke-linecap='round' opacity='${n1(.3 + r() * .4)}'/>`).join('')}<circle r='100' fill='url(#b)'/>${Array.from({ length: 7 }, () => `<ellipse cx='${n1(r() * 120 - 60)}' cy='${n1(r() * 120 - 60)}' rx='${n1(6 + r() * 14)}' ry='${n1(4 + r() * 7)}' fill='${c[2]}' opacity='.35'/>`).join('')}`;
+        else if (kind === 'eclipse') body = `<defs><radialGradient id='h'><stop offset='.46' stop-color='${c[0]}'/><stop offset='.56' stop-color='${glow}' stop-opacity='.5'/><stop offset='1' stop-color='${glow}' stop-opacity='0'/></radialGradient></defs><circle r='200' fill='url(#h)'/><circle r='98' fill='#04050d'/><circle r='99' fill='none' stroke='${c[0]}' stroke-width='2.500'/><circle cx='70' cy='-70' r='9' fill='#fff'/><circle cx='70' cy='-70' r='22' fill='#fff' opacity='.3'/>`;
+        else {
+            const half = up => ring ? `<g transform='rotate(${tilt})' fill='none'>${[[186, 7, .5], [172, 13, .85], [153, 9, .6], [138, 5, .35]].map(([x, w, o]) => `<path d='M${-x} 0A${x} ${n1(x * .24)} 0 0 ${up ? 1 : 0} ${x} 0' stroke='${ring}' stroke-width='${w}' opacity='${o}'/>`).join('')}</g>` : '';
+            let y = -100, skin = '';
+            if (bands) while (y < 100) { const h = 8 + r() * 22; skin += `<path d='M-110 ${n1(y)}Q0 ${n1(y + 22)} 110 ${n1(y)}v${n1(h)}Q0 ${n1(y + h + 22)} -110 ${n1(y + h)}z' fill='${bands[Math.floor(r() * bands.length)]}' opacity='${n1(.25 + r() * .45)}'/>`; y += h + r() * 8; }
+            if (spot) skin += `<ellipse cx='30' cy='34' rx='25' ry='14' fill='${spot}'/><ellipse cx='30' cy='34' rx='15' ry='7' fill='#fff' opacity='.25'/>`;
+            if (land) skin += `<g fill='${land}'><path d='M-70 -62Q-40 -88 -12 -70Q6 -56 -14 -38Q-22 -14 -44 -20Q-52 0 -36 14Q-22 40 -40 66Q-58 50 -58 20Q-88 -10 -70 -62z'/><path d='M22 -48Q52 -70 84 -44Q100 -10 78 6Q70 40 48 50Q30 34 36 10Q12 -4 22 -48z'/><path d='M4 74Q30 62 52 76Q40 96 14 92z'/></g><g fill='none' stroke='#fff' stroke-width='7' stroke-linecap='round' opacity='.6'><path d='M-88 -30Q-50 -44 -20 -28'/><path d='M-10 -4Q30 -20 70 -6'/><path d='M-60 44Q-20 32 20 46'/><path d='M30 28Q50 22 74 30'/></g>`;
+            if (craters) skin += Array.from({ length: craters }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * 88, q = 4 + r() * r() * 20, x = Math.cos(a) * d, z = Math.sin(a) * d; return `<circle cx='${n1(x)}' cy='${n1(z)}' r='${n1(q)}' fill='#000' opacity='.24'/><circle cx='${n1(x + q * .16)}' cy='${n1(z + q * .16)}' r='${n1(q * .84)}' fill='${c[0]}' opacity='.2'/>`; }).join('');
+            if (cracks) skin += `<g fill='none' stroke='${cracks}' stroke-linecap='round' stroke-linejoin='round'>${Array.from({ length: 11 }, () => { let x = r() * 180 - 90, z = r() * 180 - 90, d = `M${n1(x)} ${n1(z)}`; for (let i = 0; i < 4; i++) d += `L${n1(x += r() * 54 - 27)} ${n1(z += r() * 54 - 27)}`; return `<path d='${d}' stroke-width='7' opacity='.3'/><path d='${d}' stroke-width='2.400'/>`; }).join('')}</g>`;
+            body = `<defs>${halo}<radialGradient id='b' cx='.32' cy='.28' r='.85'>${c.map((x, i) => `<stop offset='${[0, .4, .72, 1][i]}' stop-color='${x}'/>`).join('')}</radialGradient><radialGradient id='s' cx='.3' cy='.26' r='.86'><stop offset='.35' stop-opacity='0'/><stop offset='1' stop-opacity='.82'/></radialGradient><clipPath id='q'><circle r='100'/></clipPath></defs><circle r='165' fill='url(#h)'/>${half(true)}<circle r='100' fill='url(#b)'/><g clip-path='url(#q)'><g transform='rotate(${tilt})'>${skin}</g></g><circle r='100' fill='url(#s)'/>${half(false)}`;
+        }
+        return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-200 -200 400 400'>${body}</svg>`).replace(/'/g, '%27')}")`;
+    };
+    const MOON = { c: ['#f1f3fa', '#a3abc0', '#4e566e', '#171b2b'], craters: 22 };
+    // Every page has its own place in space. neb: three clouds, [x %, y %, colour, strength]. sky: planets, [x %, y %, width in pixels on a phone, how clearly it shows, the planet, y % on a large screen when it is another one]
+    const SPACES = {
+        home: { neb: [[20, 20, '60, 110, 235', .4], [88, 36, '255, 63, 127', .2], [50, 96, '40, 170, 230', .26]], sky: [[100, 47, 150, .85, { c: ['#b6ecff', '#3b8fe0', '#143f94', '#061230'], land: '#4fae6c', glow: '#5cb8ff' }], [7, 57, 26, .8, MOON]] },
+        cow: { neb: [[18, 26, '70, 190, 110', .3], [90, 30, '120, 70, 220', .3], [50, 94, '200, 220, 80', .14]], sky: [[99, 16, 92, .85, { c: ['#d8ffc0', '#6cc46a', '#2a6b46', '#0a2018'], bands: ['#a8e58a', '#3d8f56', '#e6f7b0'], ring: '#d9e8a4', tilt: -24, seed: 11 }], [5, 47, 12, .75, MOON, 76], [15, 49, 18, .75, { ...MOON, seed: 8 }, 79], [28, 52.5, 27, .75, { ...MOON, seed: 13 }, 84]] },
+        upgrade: { neb: [[22, 24, '108, 60, 220', .42], [86, 38, '255, 63, 127', .24], [55, 92, '30, 110, 230', .28]], sky: [[99, 47, 92, .8, { c: ['#dccbff', '#8b62e6', '#40238f', '#120832'], bands: ['#b79bff', '#5d3bc0', '#f0d6ff'], ring: '#e2c9ff', tilt: -22, seed: 3 }], [3, 50, 24, .8, { c: ['#ffc9dd', '#f0578f', '#8a1f55', '#2a0719'], craters: 9, seed: 21 }]] },
+        waves: { neb: [[50, 38, '40, 190, 140', .26], [0, 30, '210, 60, 110', .26], [100, 46, '120, 60, 220', .3]], sky: [[100, 53, 116, .8, { c: ['#c9fff0', '#35b8a4', '#11595f', '#04191f'], bands: ['#7ff0d4', '#1d7f86', '#d2fff2', '#2a9ab0'], tilt: 14, seed: 17 }], [4, 13, 22, .8, { c: ['#ffd9a8', '#e98a4a', '#7c3416', '#250d05'], bands: ['#ffc07a', '#b8582a'], seed: 9 }]] },
+        profile: { neb: [[80, 12, '60, 120, 255', .36], [10, 48, '130, 70, 230', .34], [70, 96, '255, 63, 127', .2]], sky: [[90, 14, 84, .9, { c: ['#f4fdff', '#a5dcf6', '#4a86c4', '#12264a'], bands: ['#ffffff', '#7fbfe8', '#d6f3ff'], ring: '#d4f1ff', tilt: 20, seed: 6 }], [2, 66, 58, .6, { c: ['#ffd3e2', '#e06a9a', '#7a2450', '#240a18'], craters: 14, seed: 4 }]] },
+        topup: { neb: [[18, 14, '255, 176, 46', .24], [92, 42, '130, 70, 230', .36], [40, 96, '30, 110, 230', .28]], sky: [[96, 74, 150, .85, { c: ['#fff3c4', '#f3b63c', '#935214', '#2c1304'], bands: ['#ffe08a', '#d68a24', '#fff0b8', '#b96a1a'], ring: '#ffd874', tilt: -16, seed: 14 }], [9, 80, 34, .8, { c: ['#ffd9b0', '#c9814a', '#6a3516', '#200d04'], craters: 12, seed: 2 }]] },
+        items: { neb: [[84, 16, '255, 90, 170', .3], [12, 44, '90, 80, 240', .3], [60, 96, '255, 140, 80', .16]], sky: [[95, 64, 128, .75, { c: ['#ffe0f2', '#f067b0', '#8a2a86', '#270a33'], bands: ['#ffb3dc', '#c044a4', '#ffd9c2'], tilt: -30, seed: 23 }], [5, 88, 40, .6, { c: ['#d9ddff', '#7c86f0', '#343a9a', '#0d0f33'], ring: '#c4c9ff', bands: ['#a6aeff', '#5059cc'] }]] },
+        history: { neb: [[80, 14, '150, 165, 210', .22], [8, 52, '70, 90, 170', .3], [60, 98, '110, 80, 190', .22]], sky: [[88, 62, 176, .7, { ...MOON, craters: 34, seed: 31 }], [6, 88, 20, .7, { c: ['#cfe4ff', '#6f9be0', '#2b4a8a', '#0a142c'] }]] },
+        withdraw: { neb: [[86, 18, '255, 100, 60', .26], [10, 46, '190, 50, 90', .24], [60, 96, '90, 70, 200', .24]], sky: [[97, 62, 136, .75, { c: ['#ffc9a0', '#d9633a', '#7a2716', '#240a06'], craters: 18, bands: ['#f0884f', '#a83f24'], seed: 12 }], [70, 53, 14, .8, { ...MOON, seed: 40 }], [6, 82, 22, .7, { ...MOON, seed: 44 }]] },
+        shop: { neb: [[84, 22, '255, 150, 70', .24], [8, 40, '230, 60, 130', .22], [50, 98, '80, 70, 220', .28]], sky: [[106, 9, 130, .5, { c: ['#fff0dc', '#e0a878', '#8f5636', '#2a140c'], bands: ['#fbe3c4', '#c07a4c', '#f3c79a', '#9a5a38', '#fff4e0'], spot: '#cf4f30', tilt: -12, seed: 19 }], [5, 78, 24, .7, { c: ['#fff6b8', '#e8c84a', '#8a6a14', '#2a1e04'], cracks: '#ff9a3c' }]] },
+        level: { neb: [[84, 10, '255, 190, 70', .32], [8, 50, '255, 90, 90', .2], [60, 98, '120, 70, 220', .26]], sky: [[102, 5, 78, .6, { kind: 'sun', c: ['#fffbe0', '#ffd257', '#ff8a2a'], glow: '#ffb02e' }], [6, 80, 26, .75, { c: ['#ffd2b0', '#c26a3c', '#5c2512', '#1a0804'], craters: 8, seed: 16 }]] },
+        friends: { neb: [[78, 16, '80, 200, 220', .26], [94, 30, '255, 100, 160', .24], [20, 90, '90, 80, 230', .3]], sky: [[70, 62, 70, .8, { c: ['#d2fbff', '#4fc4dc', '#1c6484', '#061e2c'], bands: ['#98eef8', '#2a93b0'], seed: 25 }], [93, 71, 96, .8, { c: ['#ffdbe8', '#f0709e', '#8c2c5c', '#2a0a1c'], bands: ['#ffb0cc', '#c44878'], seed: 26, tilt: 24 }], [5, 80, 18, .7, MOON]] },
+        settings: { neb: [[84, 14, '140, 110, 255', .3], [8, 54, '50, 110, 220', .26], [60, 98, '170, 60, 180', .2]], sky: [[96, 8, 84, .8, { kind: 'eclipse', c: ['#efe8ff'], glow: '#8f74ff' }], [6, 86, 30, .6, { ...MOON, seed: 50 }]] },
+        support: { neb: [[84, 16, '40, 200, 190', .28], [8, 50, '60, 100, 240', .3], [60, 98, '120, 70, 220', .22]], sky: [[91, 77, 104, .75, { c: ['#e2fff8', '#58d6c0', '#1c7480', '#07222c'], bands: ['#aef5e6', '#2f9fa2'], ring: '#aef0ea', tilt: -34, seed: 28 }], [7, 88, 26, .7, { c: ['#d6e2ff', '#7a96e6', '#33478e', '#0d1430'], craters: 10 }]] },
+        doc: { neb: [[88, 8, '50, 90, 240', .3], [6, 56, '90, 60, 190', .24], [60, 98, '30, 120, 200', .2]], sky: [[97, 8, 104, .5, { c: ['#cfdcff', '#4a6fe8', '#1c2f94', '#070d30'], bands: ['#8ba6ff', '#2c48c0', '#b8caff'], tilt: 28, seed: 33 }]] },
+        make: { neb: [[86, 16, '255, 90, 40', .28], [8, 50, '160, 40, 90', .26], [60, 98, '90, 60, 200', .22]], sky: [[98, 64, 116, .7, { c: ['#7a4a44', '#3c1f24', '#1c0d14', '#0a0408'], cracks: '#ff7a2e', glow: '#ff5a1e', seed: 36 }], [6, 82, 22, .7, { ...MOON, seed: 60 }]] }
+    };
+    Object.assign(SPACES, { mine: SPACES.make, drops: SPACES.items, case: SPACES.items, dead: SPACES.settings, minor: SPACES.settings });
+    const skyOf = () => { const s = cur().s; return s === 'upgrade' && S.sine ? 'waves' : SPACES[s] ? s : 'doc'; };
+    const drawn = {};                                              // the pictures of a page are drawn when it is opened for the first time
+    const spaceHtml = (name = skyOf()) => {
+        const { neb, sky } = SPACES[name], at = (Object.keys(SPACES).indexOf(name) * 137) % 360, pics = drawn[name] || (drawn[name] = sky.map(p => planetPic(p[4])));
+        const clouds = neb.map(([x, y, rgb, a]) => `radial-gradient(ellipse 60% 34% at ${x}% ${y}%, rgba(${rgb}, ${a}), transparent 71%)`).join(', ');
+        return `<div class="space" aria-hidden="true"><i class="neb" style="background:${clouds}"></i><i class="far" style='background-image:${SKY[0]};background-position:${at}px ${at * 2}px;${late()}'></i><i class="near" style='background-image:${SKY[1]};background-position:${at * 2}px ${at}px;${late()}'></i>${sky.map(([x, y, w, o, , y2 = y], i) => `<i class="planet" data-w="${w}" style='left:${x}%;--y:${y}%;--y2:${y2}%;--w:${w * 2}px;opacity:${o};background-image:${pics[i]}'></i>`).join('')}<i class="meteor" style="${late(3)}"></i></div>`;
     };
     // Over the space behind the sine: long waves that drift past each other
     const waveTile = (wide, high, lines) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${wide}' height='${high}'>${lines.map(([a, c, w, o, shift]) => `<path d='${Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${(wide * i / 60).toFixed(1)} ${(high / 2 - Math.sin(i / 30 * Math.PI + shift) * a).toFixed(1)}`).join('')}' fill='none' stroke='${c}' stroke-width='${w}' opacity='${o}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
@@ -1768,11 +1821,10 @@ window.LOOTUP_RUN = () => {
         let k = 29; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
         return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='420'>${Array.from({ length: 34 }, () => { const w = 50 + r() * 150; return `<rect x='${(r() * (600 - w)).toFixed(0)}' y='${(r() * 418).toFixed(0)}' width='${w.toFixed(0)}' height='${(.7 + r() * 1.1).toFixed(1)}' rx='1' fill='${r() < .7 ? '#dfe9ff' : '#d9b8ff'}' opacity='${(.25 + r() * .6).toFixed(2)}'/>`; }).join('')}</svg>`).replace(/'/g, '%27')}")`;
     })();
-    // A copy of the sky as it is now, with the colours of its page, because these depend on the page around it
+    // A copy of the sky as it is now
     function leaveSpace() {
         const sky = $('#screen .space:not(.gone)'); if (!sky) return null;
         const copy = sky.cloneNode(true), sea = $('#up > .sea');
-        for (const c of ['neb', 'planet']) { const st = getComputedStyle(sky.querySelector('.' + c)), to = copy.querySelector('.' + c).style; for (const k of ['backgroundImage', 'boxShadow', ...(c === 'planet' ? ['top', 'width', 'height'] : [])]) to[k] = st[k]; }
         if (sea && getComputedStyle(sea).display !== 'none') copy.append(sea.cloneNode(true));
         copy.querySelectorAll('.far, .near, .w1, .w2').forEach(el => { el.style.animationDelay = `${(-performance.now() / 1000).toFixed(2)}s`; });
         copy.querySelectorAll('.meteor, .dash').forEach(el => el.remove());
@@ -1784,12 +1836,13 @@ window.LOOTUP_RUN = () => {
         document.querySelectorAll('.space.gone, .space .dash').forEach(el => el.remove());
         // Measured on the sky itself: on a computer the page is zoomed, and vw would be too long there. A large screen gets a longer way and a little more time
         const W = sky.offsetWidth, H = sky.offsetHeight, wide = W >= 740, far = 40 + W * .06;
-        const time = { duration: wide ? 950 : 800, easing: 'cubic-bezier(.55, 0, .12, 1)', fill: 'both' }, away = (c, k) => `${(dx * DEPTH[c] * k * W).toFixed(1)}px ${(dy * DEPTH[c] * k * H).toFixed(1)}px`;
-        const layers = (box, c) => c === 'sea' ? [box === sky ? $('#up.waves > .sea') : box.querySelector('.sea')] : [box.querySelector('.' + c)];
+        const time = { duration: wide ? 950 : 800, easing: 'cubic-bezier(.55, 0, .12, 1)', fill: 'both' }, deep = (c, el) => c === 'planet' ? .8 + el.dataset.w / 200 : DEPTH[c];     // a large planet is near, a small one far
+        const away = (c, el, k) => `${(dx * deep(c, el) * k * W).toFixed(1)}px ${(dy * deep(c, el) * k * H).toFixed(1)}px`;
+        const layers = (box, c) => c === 'sea' ? [box === sky ? $('#up.waves > .sea') : box.querySelector('.sea')] : [...box.querySelectorAll('.' + c)];
         const runs = [], big = c => c === 'neb' ? 1.5 : 1;             // the nebula is larger while it moves, so that its edge never shows
         for (const c of Object.keys(DEPTH)) {
-            for (const el of layers(sky, c)) if (el) { const o = getComputedStyle(el).opacity; runs.push(el.animate([{ translate: away(c, 1), scale: big(c), opacity: 0 }, { opacity: o, offset: .7 }, { translate: '0 0', scale: 1, opacity: o }], time)); }
-            if (old) for (const el of layers(old, c)) if (el) runs.push(el.animate([{ translate: '0 0', scale: 1 }, { translate: away(c, -1), scale: big(c) }], time));
+            for (const el of layers(sky, c)) if (el) { const o = getComputedStyle(el).opacity; runs.push(el.animate([{ translate: away(c, el, 1), scale: big(c), opacity: 0 }, { opacity: o, offset: .7 }, { translate: '0 0', scale: 1, opacity: o }], time)); }
+            if (old) for (const el of layers(old, c)) if (el) runs.push(el.animate([{ translate: '0 0', scale: 1 }, { translate: away(c, el, -1), scale: big(c) }], time));
         }
         if (old) { sky.after(old); runs.push(old.animate([{ opacity: 1 }, { opacity: 1, offset: .25 }, { opacity: 0, offset: .8 }, { opacity: 0 }], time)); }
         const dash = document.createElement('i'), a = Math.atan2(dy * H, dx * W), way = Math.max(300, W * .35), long = Math.hypot(W, H);
@@ -1817,9 +1870,8 @@ window.LOOTUP_RUN = () => {
             document.querySelectorAll('.space.gone, .space .dash').forEach(el => el.remove());
             // Forward, the old sky grows out of the picture over the new one. Back, the new one shrinks into its place. Nothing gets smaller than the screen, so no edge shows
             for (const [c, z] of Object.entries(ZOOM)) {
-                const el = c === 'sea' ? sea : sky.querySelector('.' + c), was = old.querySelector('.' + c);
-                if (el) { const o = getComputedStyle(el).opacity; runs.push(el.animate([{ scale: into ? c === 'planet' ? .2 : 1 : z, opacity: 0 }, { opacity: o, offset: .75 }, { scale: 1, opacity: o }], time)); }
-                if (was && into) runs.push(was.animate([{ scale: 1 }, { scale: z }], time));
+                for (const el of c === 'sea' ? [sea] : sky.querySelectorAll('.' + c)) if (el) { const o = getComputedStyle(el).opacity; runs.push(el.animate([{ scale: into ? c === 'planet' ? .2 : 1 : z, opacity: 0 }, { opacity: o, offset: .75 }, { scale: 1, opacity: o }], time)); }
+                if (into) for (const was of old.querySelectorAll('.' + c)) runs.push(was.animate([{ scale: 1 }, { scale: z }], time));
             }
             sky.after(old); runs.push(old.animate([{ opacity: 1 }, { opacity: 1, offset: .2 }, { opacity: 0, offset: .75 }, { opacity: 0 }], time));
             const dash = document.createElement('i'), way = into ? [.35, 1.5] : [1.5, .35];
@@ -1947,7 +1999,7 @@ window.LOOTUP_RUN = () => {
         if (busy || S.sine === sine || cur().s !== 'upgrade') return;
         const e = cur(), old = calm ? null : leaveSpace(); S.sine = sine; save();
         $('#look').outerHTML = sineHtml(); $('#look2').outerHTML = unitHtml();
-        $('#up').classList.remove('waves', 'cosmos'); $('#up').classList.add(upLook());
+        $('#up').classList.remove('waves', 'cosmos'); $('#up').classList.add(upLook()); $('#up > .space').outerHTML = spaceHtml();
         $('.wheel').classList.remove('graph', 'circ'); $('.wheel').classList.add(wheelLook());
         $('#wheelS').setAttribute('viewBox', wheelBox()); $('#wheelS').innerHTML = wheelSvg();
         drawWheel(e.result ? e.result.ch : calc(e).chance); Haptic.tick();
