@@ -254,10 +254,6 @@ svg { display: block; }
 .mid .dsp { font-size: 42px; letter-spacing: -.03em; }
 .mid .dsp.long { font-size: 34px; }
 .mid .dsp.say { max-width: 60%; font-size: 25px; line-height: 1.15; letter-spacing: 0; animation: say .35s cubic-bezier(.2, 1.5, .4, 1); }
-.needle { transform-origin: 150px 150px; will-change: transform; } .wheel.lost .needle { opacity: .45; }
-.wheel .zone { filter: drop-shadow(0 0 9px rgba(255,63,127,.45)); } .wheel.win .zone { filter: none; animation: green .5s ease-out both; } .wheel.lost .zone { filter: none; animation: red .7s ease-out both; }
-@keyframes green { 30% { stroke: #fff; stroke-width: 32; } to { stroke: #4cd07d; } }
-@keyframes red { 25% { stroke: #ff5a64; } to { stroke: #7a2a31; } }
 /* The circle in a coordinate system: the sector is the chance, the point X flies inside */
 .wheel.circ { aspect-ratio: 350 / 402; border-radius: 16px; } .circ svg { position: absolute; inset: auto 0 0; height: auto; aspect-ratio: 1; }
 .circ .mid { inset: 0 0 auto; height: 13%; flex-direction: row; gap: 8px; align-items: baseline; justify-content: center; } .circ .mid .dsp { font-size: 34px; } .circ.win .mid, .circ.lost .mid { flex-direction: column; align-items: center; gap: 3px; } .circ .mid .dsp.say { max-width: 74%; font-size: 17px; line-height: 1.1; } .circ.win .mid small, .circ.lost .mid small { font-size: 12px; }
@@ -283,8 +279,6 @@ svg { display: block; }
 .space .meteor { left: 78%; top: 9%; width: 120px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(140, 200, 255, .5) 30%, transparent); opacity: 0; animation: meteor 11s ease-in 3s infinite; }
 @keyframes meteor { 0% { opacity: 0; transform: rotate(-32deg) translateX(0); } 1.5% { opacity: 1; } 8% { opacity: 0; transform: rotate(-32deg) translateX(-560px); } 100% { opacity: 0; transform: rotate(-32deg) translateX(-560px); } }
 #up:not(.waves) > .sea { display: none; }
-#up.classic .neb { background: radial-gradient(ellipse 60% 34% at 50% 34%, rgba(255, 63, 127, .3), transparent 70%), radial-gradient(ellipse 50% 30% at 8% 16%, rgba(130, 60, 220, .36), transparent 70%), radial-gradient(ellipse 70% 34% at 70% 94%, rgba(90, 50, 200, .3), transparent 72%); }
-#up.classic .planet { right: auto; left: -34px; top: 47%; background: radial-gradient(circle at 66% 30%, #ff9fc0, #b03a72 42%, #3d1035 74%, #14061a); box-shadow: 0 0 46px rgba(255, 90, 150, .35); }
 #up.waves .neb { background: radial-gradient(ellipse 50% 30% at 50% 38%, rgba(40, 190, 140, .26), transparent 72%), radial-gradient(ellipse 44% 32% at 0 30%, rgba(210, 60, 110, .26), transparent 70%), radial-gradient(ellipse 44% 32% at 100% 46%, rgba(120, 60, 220, .3), transparent 70%), radial-gradient(ellipse 80% 30% at 50% 100%, rgba(30, 110, 230, .28), transparent 72%); }
 #up.waves .planet { top: 62%; width: 70px; height: 70px; background: radial-gradient(circle at 32% 30%, #8ff0d0, #1f8f86 42%, #0b3a4a 74%, #041420); box-shadow: 0 0 46px rgba(60, 220, 180, .3); }
 #up .slot, #up .chip, #up .gear { background: rgba(24, 24, 52, .72); box-shadow: inset 0 0 0 1px rgba(140, 160, 255, .2); } #up .chip.on { background: linear-gradient(180deg, #fff, #d5dcff); box-shadow: 0 0 16px rgba(130, 150, 255, .5); }
@@ -292,7 +286,7 @@ svg { display: block; }
 /* The sine: the same chance and roll in a coordinate system */
 #up > .sea { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; } .sea i { position: absolute; pointer-events: none; }
 .sea .w1, .sea .w2 { top: calc(39% - 150px); height: 300px; background-repeat: repeat-x; opacity: .5; } .sea .w1 { left: 0; right: -520px; animation: drift 26s linear infinite; --go: -520px; } .sea .w2 { left: -760px; right: 0; animation: drift 44s linear infinite; --go: 760px; }
-@media (min-width: 820px) { .sea .w1, .sea .w2 { top: calc(58% - 150px); } #up.classic .planet { top: 66%; } }
+@media (min-width: 820px) { .sea .w1, .sea .w2 { top: calc(58% - 150px); } }
 .wheel.graph { width: min(345px, 100%, 47.8vh); aspect-ratio: 10 / 9; border-radius: 16px; }
 .graph .mid { inset: 0 0 auto; height: 36%; }
 .graph .grid { fill: none; stroke: rgba(255, 255, 255, .09); stroke-width: 1; }
@@ -815,7 +809,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=9f5408040b"></script>
+<script src="scripts/game.js?v=cecaad793c"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>
