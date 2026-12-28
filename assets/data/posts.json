@@ -2,14 +2,14 @@
   "hello": {
     "picture": "upgrade.jpg",
     "en": {
-      "headline": "Raise it. Upgrade it. Take it.",
-      "frame": "The Parabola grows with every second: take your BRPT before the graph breaks off. Or upgrade one of 125 NFT collections.",
+      "headline": "Catch your maximum",
+      "frame": "The Parabola grows until it breaks off, the Progression multiplies with every step, and in the upgrade you set the chance yourself.",
       "last": "The Play button at the bottom left always opens the game. Questions? Just write here, support answers in this chat.",
       "button": "Play"
     },
     "ru": {
-      "headline": "Поднял. Улучшил. Забрал.",
-      "frame": "«Парабола» растёт с каждой секундой: успейте забрать BRPT, пока график не оборвался. Или улучшайте NFT из 125 коллекций.",
+      "headline": "Поймай свой максимум",
+      "frame": "«Парабола» растёт, пока не оборвётся, «Прогрессия» умножает с каждым шагом, а в апгрейде шанс выбираете вы.",
       "last": "Кнопка «Играть» слева внизу всегда открывает игру. Есть вопрос? Напишите сюда, поддержка ответит в этом чате.",
       "button": "Играть"
     }
