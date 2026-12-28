@@ -2028,15 +2028,13 @@ window.LOOTUP_RUN = () => {
         <svg viewBox="0 0 350 315" aria-hidden="true">
           <defs>
             <linearGradient id="gFly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="f0"/><stop offset="1" class="f1"/></linearGradient>
-            <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fb4dc"/></linearGradient>
-            <linearGradient id="gFire" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff6c8"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3f7f" stop-opacity="0"/></linearGradient>
           </defs>
           <g id="rkT"></g>
           <path class="axis" d="M${RX} ${RY + 6}V${RY - RH - 26}M${RX - 4} ${RY - RH - 20}l4-6 4 6M${RX - 6} ${RY}H${RX + RW + 8}M${RX + RW + 2} ${RY - 4}l6 4-6 4"/>
           <path class="under" id="rkA"/><path class="way" id="rkC"/>
           ${S.hide.lab ? '' : `<text class="ax" x="${RX + RW + 4}" y="${RY + 17}">x</text><text class="ax" x="${RX - 12}" y="${RY - RH - 20}">y</text><text class="law" x="${RX + 12}" y="${RY - RH + 12}">y = 1 + x²/${ROCKET.curve}</text>`}
           <circle class="nova" id="rkN2" r="13"/>
-          <g id="rkR"><g class="ship"><path class="fire" d="M-11 0C-18-5-26-4-36 0C-26 4-18 5-11 0Z" fill="url(#gFire)"/><path d="M-8-6L-17-13L-13-2ZM-8 6L-17 13L-13 2Z" fill="#ff3f7f"/><path d="M20 0C13-8 2-9-11-6.500V6.500C2 9 13 8 20 0Z" fill="url(#gBody)"/><path d="M20 0C17-3.600 13.500-5.700 10-6.900C11.500-2.500 11.500 2.500 10 6.900C13.500 5.700 17 3.600 20 0Z" fill="#ff5f97"/><circle cx="3" cy="0" r="3.300" fill="#1b2a5c" stroke="#4cc3ff" stroke-width="1.600"/></g></g>
+          <circle class="dot" id="rkR" r="6"/>
         </svg>
         <span class="mid"><span class="dsp" id="rkX" aria-live="off"></span><small id="rkS"></small></span>
       </div>
@@ -2057,9 +2055,7 @@ window.LOOTUP_RUN = () => {
         const h = sec * sec / ROCKET.curve, X = Math.max(4.8, sec * 1.16), Y = Math.max(1.25, h * 1.22), px = x => RX + x / X * RW, py = y => RY - y / Y * RH, x = px(sec), y = py(h);
         const d = `M${RX} ${RY}Q${px(sec / 2).toFixed(2)} ${RY} ${x.toFixed(2)} ${y.toFixed(2)}`;
         box.setAttribute('d', d); $('#rkA').setAttribute('d', `${d}V${RY}Z`);
-        const turn = Math.atan2(2 * sec / ROCKET.curve / Y * RH, RW / X) * 180 / Math.PI;
-        $('#rkR').setAttribute('transform', `translate(${(x + (sec ? 0 : 20)).toFixed(2)} ${(y - (sec ? 0 : 7)).toFixed(2)}) rotate(${(-turn).toFixed(2)})`);
-        $('#rkN2').setAttribute('cx', x); $('#rkN2').setAttribute('cy', y);
+        for (const id of ['#rkR', '#rkN2']) { $(id).setAttribute('cx', x.toFixed(2)); $(id).setAttribute('cy', y.toFixed(2)); }
         const sx = nice(X / 4), sy = nice(Y / 3.5), up = [], over = [];
         for (let v = sx; v < X * .97; v += sx) over.push(v); for (let v = sy; v < Y * 1.02; v += sy) up.push(v);
         const label = v => +v.toFixed(2);

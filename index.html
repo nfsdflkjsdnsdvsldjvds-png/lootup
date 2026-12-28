@@ -273,8 +273,8 @@ svg { display: block; }
 /* The space behind the upgrade, in other colours for every look. Everything moves with transform and opacity only, so phones draw it without effort */
 .rock .grid { stroke: rgba(140, 170, 255, .13); } .rock .axis { stroke: rgba(170, 200, 255, .6); } .wheel.rock text { fill: #cfdcf7; font-size: 11.5px; } .wheel.rock text.r { text-anchor: end; } .wheel.rock .ax { font-style: italic; fill: #fff; } .wheel.rock .law { text-anchor: start; font-style: italic; font-size: 13px; fill: #9fc4ff; }
 .rock .way { fill: none; stroke: #4cc3ff; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(76, 195, 255, .8)); } .rock .under { fill: url(#gFly); } .rock .f0 { stop-color: #4cc3ff; stop-opacity: .42; } .rock .f1 { stop-color: #7a5cff; stop-opacity: .04; }
-.rock .fire { opacity: 0; transform-origin: -11px 0; } .rock.go .fire { opacity: 1; animation: fire .11s linear infinite alternate; } @keyframes fire { from { transform: scale(.72, .85); } to { transform: scale(1.12, 1.08); } }
-.rock.win .way { stroke: #4cd07d; } .rock.win .f0 { stop-color: #4cd07d; } .rock.lost .way { stroke: #ff5a64; } .rock.lost .f0 { stop-color: #ff5a64; } .rock.lost .ship { opacity: 0; } .rock.win #rkX { color: #6df0a0; } .rock.lost #rkX { color: #ff7a82; }
+.rock .dot { fill: #fff; stroke: #4cc3ff; stroke-width: 3; }
+.rock.win .way { stroke: #4cd07d; } .rock.win .f0 { stop-color: #4cd07d; } .rock.lost .way { stroke: #ff5a64; } .rock.lost .f0 { stop-color: #ff5a64; } .rock.win .dot { stroke: #4cd07d; } .rock.lost .dot { stroke: #ff5a64; } .rock.win #rkX { color: #6df0a0; } .rock.lost #rkX { color: #ff7a82; }
 .rock .nova { fill: none; stroke-width: 4; opacity: 0; transform-box: fill-box; transform-origin: center; } .rock.lost .nova { stroke: #ffb02e; animation: nova .8s ease-out; } .rock.win .nova { stroke: #8dffc0; animation: nova .9s ease-out; }
 .rock .mid { inset: 0 0 auto; height: 23%; } .rock .mid .dsp { font-variant-numeric: tabular-nums; } .rock .mid small { font-size: 14px; }
 .last { display: flex; gap: 6px; overflow: hidden; height: 26px; margin-top: 10px; } .last i { flex: none; padding: 0 9px; border-radius: 13px; font: 700 12px/26px var(--sans, inherit); background: rgba(24, 24, 52, .72); } .last .lo { color: #ff8a92; } .last .mi { color: #7cc8ff; } .last .hi { color: #ffcf5c; }
@@ -818,7 +818,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=37d9f499d7"></script>
+<script src="scripts/game.js?v=7769a042fb"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>
