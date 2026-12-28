@@ -2197,39 +2197,44 @@ window.LOOTUP_RUN = () => {
       ${spaceHtml()}
       <div class="wheel graph rock cow" id="rkBox">
         <div class="nline" aria-hidden="true"><i class="ray"></i><div class="track" id="cwLine"></div>
-          <svg class="moo" id="cwC" viewBox="-26 -34 58 36">
-            <path d="M-13-8V0M-7-7V0M7-7V0M13-8V0" stroke="#e9edf7" stroke-width="3.600" stroke-linecap="round"/><path d="M-13-1.200V0M-7-1.200V0M7-1.200V0M13-1.200V0" stroke="#2a2c38" stroke-width="3.800" stroke-linecap="round"/>
-            <path d="M-17-17q-6 3-4.500 11" fill="none" stroke="#e9edf7" stroke-width="1.800" stroke-linecap="round"/><circle cx="-21.300" cy="-5" r="2" fill="#2a2c38"/>
-            <rect x="-18" y="-21" width="34" height="15" rx="7" fill="#fff"/><path d="M-12-21q8-1 8 5t-7 5q-5-3-1-10zM5-10q1-6 7-4 4 4-1 8-6 1-6-4z" fill="#2a2c38"/><ellipse cx="3" cy="-6.500" rx="3.600" ry="2.200" fill="#ff9db8"/>
-            <path d="M15-28l-2-4M24-28l2.500-4" stroke="#e8c98a" stroke-width="2.200" stroke-linecap="round"/><path d="M13-25l-6-1.500 5 5zM26-25l5-1.500-4 5z" fill="#2a2c38"/>
-            <rect x="12.500" y="-29" width="14" height="15" rx="6" fill="#fff"/><path d="M12.500-23q0-6 6-6 1 6-2 9-4 1-4-3z" fill="#2a2c38"/><rect x="14.500" y="-19.500" width="13.500" height="7.500" rx="3.700" fill="#ff9db8"/><circle cx="19" cy="-16" r="1" fill="#a8405f"/><circle cx="24" cy="-16" r="1" fill="#a8405f"/><circle cx="17" cy="-23.500" r="1.300" fill="#fff"/><circle cx="23.300" cy="-23.500" r="1.400" fill="#16171f"/>
-          </svg></div>
+          <svg class="moo" id="cwC" viewBox="-20 -20 40 40"><circle class="glow" r="15"/><path d="M-7-7L7 7M7-7L-7 7"/></svg></div>
         ${S.hide.lab ? '' : '<span class="law" id="cwL"></span>'}
         <span class="mid"><span class="dsp" id="rkX"></span><small id="rkS"></small></span>
       </div>
       ${stakeSide()}
     </div>`;
-    // The number line, as in the method of intervals: every step is a hollow point with what it pays inside, the cow jumps over the arcs between them. + is behind it, − is where it fell through
-    const GAP = 28;      // from one point to the next, in % of the picture
+    // The number line, as in the method of intervals: every step is a hollow point with what it pays inside, X flies along the arcs between them. + is behind it, − is the arc that fell apart
+    const GAP = 47, REST = 10.5;      // from one point to the next in % of the picture, and how high X stands over the line on a point
+    // An arc in its own coordinates: 470 wide, 205 high. HOLE is where it breaks when the player loses, as a part of the way from one point to the next
+    const HOLE = .6, WIDE = .12, onArc = p => [470 * p, 205 - 200 * Math.sqrt(Math.max(0, 1 - (2 * p - 1) ** 2))];
+    const arcPath = (a, b) => Array.from({ length: 33 }, (_, i) => onArc(a + (b - a) * i / 32).map(v => v.toFixed(1)).join(' ')).reduce((d, v, i) => d + (i ? 'L' : 'M') + v, '');
+    const BITS = 9;      // the pieces the hole falls apart into
+    const arcHtml = left => `<span class="arc" style="left:${left}%"><svg viewBox="0 0 470 205"><path d="${arcPath(0, 1)}"/></svg><b></b></span>`;
+    const brokenArc = () => `<path d="${arcPath(0, HOLE - WIDE)}"/><path d="${arcPath(HOLE + WIDE, 1)}"/>` + Array.from({ length: BITS }, (_, i) => { const w = 2 * WIDE / BITS, a = HOLE - WIDE + i * w; return `<g class="bit"><path d="${arcPath(a + w * .1, a + w * .9)}"/></g>`; }).join('');
     function drawLine() {
         const c = S.cow, r = moo.res; if (c) moo.line = { bet: c.bet, q: c.q, prizes: c.prizes }; else if (!r && !busy || !moo.line) moo.line = { bet: fly.bet, q: moo.q, prizes: stepPrizes(fly.bet, moo.q) };
         const l = moo.line, all = !!(c || r || busy), key = [l.bet, l.q, all, l.prizes.map(p => p && p.id + p.lk[0] + p.v)].join(), el = $('#cwLine'); if (el.dataset.key === key) return;
         el.dataset.key = key;
-        el.innerHTML = '<span class="pt zero" style="left:12%"></span>' + l.prizes.slice(1, all ? undefined : 5).map((p, i) => { const n = i + 1, has = paysOut(l.bet, term(l.q, n)); return `<span class="arc" style="left:${12 + i * GAP}%"><b></b></span><span class="pt" style="left:${12 + n * GAP}%">${p ? tile(p.id, '', '', p.lk) : `<em>${nf(has)}</em>`}<small><b>${times2(term(l.q, n))}</b>${p ? `+${nf(has - p.v)} ${STAR}` : 'BRPT'}</small></span>`; }).join('');
+        el.innerHTML = '<span class="pt zero" style="left:0"></span>' + l.prizes.slice(1, all ? undefined : 4).map((p, i) => { const n = i + 1, has = paysOut(l.bet, term(l.q, n)); return `${arcHtml(i * GAP)}<span class="pt" style="left:${n * GAP}%">${p ? tile(p.id, '', '', p.lk) : `<em>${nf(has)}</em>`}<small><b>${times2(term(l.q, n))}</b>${p ? `+${nf(has - p.v)} ${STAR}` : 'BRPT'}</small></span>`; }).join('');
     }
-    // at: the place of the cow. hop: how high it is over the point, fall: 0 to 1 when it goes down through the point
-    function drawCow(at, hop = 0, fall = 0) {
+    // at: the place of X, 2.5 is the top of the arc between the second and the third point. fall: 0 to 1 when the arc has broken and X goes down through the hole
+    function drawCow(at, fall = 0) {
         const el = $('#cwC'); if (!el) return; drawLine();
-        const cam = Math.max(0, at - 1), done = Math.floor(at + 1e-6), hole = $('#rkBox').classList.contains('lost') ? done : -1;
-        $('#cwLine').style.transform = `translateX(${(-cam * GAP).toFixed(2)}%)`; $('.ray').style.setProperty('--x', Math.min(100, 12 + (at - cam) * GAP).toFixed(2) + '%');
-        document.querySelectorAll('#cwLine .pt').forEach((p, n) => { p.classList.toggle('on', n <= done && n !== hole); p.classList.toggle('now', n === done && !hop && n !== hole); p.classList.toggle('bad', n === hole); });
-        document.querySelectorAll('#cwLine .arc').forEach((a, i) => { const n = i + 1, m = n === hole ? '−' : n <= done ? '+' : n === done + 1 && hole < 0 ? '?' : ''; a.className = 'arc' + (m === '+' ? ' on' : m === '−' ? ' bad' : ''); if (a.firstChild.textContent !== m) a.firstChild.textContent = m; });
+        const x = 13 + 14 * Math.min(at, 1), done = Math.floor(at + 1e-6), part = at - done < 1e-6 ? 0 : at - done, hole = $('#rkBox').classList.contains('lost') ? done : -1;
+        $('#cwLine').style.transform = `translateX(${(x - at * GAP).toFixed(2)}%)`; $('.ray').style.setProperty('--x', x.toFixed(2) + '%');
+        document.querySelectorAll('#cwLine .pt').forEach((p, n) => { p.classList.toggle('on', n <= done); p.classList.toggle('now', n === done && !part); });
+        document.querySelectorAll('#cwLine .arc').forEach((a, i) => {
+            const bad = i === hole, m = bad ? '−' : i < done ? '+' : i === done && hole < 0 ? '?' : '', svg = a.firstChild; a.className = 'arc' + (bad ? ' bad' : m === '+' ? ' on' : ''); if (a.lastChild.textContent !== m) a.lastChild.textContent = m;
+            if (bad !== !!svg.dataset.broken) { svg.dataset.broken = bad ? 1 : ''; svg.innerHTML = bad ? brokenArc() : `<path d="${arcPath(0, 1)}"/>`; }
+            // The pieces nearest to X go first. They fall, turn and fade
+            if (bad) svg.querySelectorAll('.bit').forEach((b, k) => { const off = k - (BITS - 1) / 2, f = clamp(fall * 1.35 - Math.abs(off) * .07, 0, 1), [bx, by] = onArc(HOLE + off * 2 * WIDE / BITS); b.setAttribute('transform', `translate(${(off * 9 * f).toFixed(1)} ${(f * f * 330).toFixed(1)}) rotate(${(off * 70 * f + 40 * f).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)})`); b.style.opacity = clamp((1 - f) * 2, 0, 1); });
+        });
         if ($('#cwL')) $('#cwL').textContent = `bₙ = qⁿ, q = ${plain(moo.line.q)}`;
-        const up = at < 1 ? clamp(at, 0, 1) : 1;      // the start is a small point, the others are bigger
-        el.style.left = 12 + (at - cam) * GAP + '%'; el.style.bottom = `calc(var(--ln) + ${(2 + up * 7.500 + hop * 10 - fall * fall * 34).toFixed(2)}%)`;
-        el.style.transform = `translateX(-46%) rotate(${(fall * 150).toFixed(1)}deg) scale(${(1 - fall * .45).toFixed(2)})`; el.style.opacity = clamp((1 - fall) * 2.5, 0, 1);
+        const low = done ? REST : 0, next = REST, over = part ? Math.max((205 - onArc(part)[1]) / 470 * GAP * 10 / 9, part < .5 ? low : next) : low;      // in % of the height
+        el.style.left = x + '%'; el.style.bottom = `calc(var(--ln) + ${(over - fall * fall * 52).toFixed(2)}%)`;
+        el.style.transform = `translate(-50%, 50%) rotate(${(fall * 200).toFixed(1)}deg) scale(${(1 - fall * .4).toFixed(2)})`; el.style.opacity = clamp((1 - fall) * 2.5, 0, 1);
     }
-    const poseCow = () => moo.res && !moo.res.won ? drawCow(moo.res.s + 1, 0, 1) : drawCow(moo.at);
+    const poseCow = () => moo.res && !moo.res.won ? drawCow(moo.res.s + HOLE, 1) : drawCow(moo.at);
     const glideTo = (ms, step) => new Promise(done => { if (calm) { step(1); return done(); } const start = performance.now(), run = now => { const p = clamp((now - start) / ms, 0, 1); step(p); p < 1 ? requestAnimationFrame(run) : done(); }; requestAnimationFrame(run); });
     function syncCow(typing) {
         if (!$('#cwC')) return;
@@ -2268,17 +2273,19 @@ window.LOOTUP_RUN = () => {
             if (LIVE && !(e instanceof Refusal)) { try { await server('state', {}, 20000); } catch (e2) { } }
             const last = S.hist.find(h => h.k === 'cow'); if (!(S.cow && (!c || S.cow.n !== c.n)) && !(last && last !== seen && (!seen || last.r !== seen.r))) { setBusy(false); if (LIVE && e instanceof Refusal && e.message !== 'gone') { cowReady(); return refused(e); } Haptic.note('error'); showErr(t('cwErr')); cowReady(); return syncMain(); }
         }
-        const now = S.cow, h = now ? null : S.hist.find(x => x.k === 'cow'), to = now ? now.n : h.won ? h.s : h.s + 1;
+        const now = S.cow, h = now ? null : S.hist.find(x => x.k === 'cow'), to = now ? now.n : h.s, lost = h && !h.won;
         if (now) moo.id = now.at;
         for (let n = from; n < to; n++) {
-            const good = now || h.won || n + 1 < to; Haptic.tap('light'); Sound.soft();
-            await glideTo(430, p => { moo.at = n + p; drawCow(n + p, Math.sin(p * Math.PI)); });
-            if (good) { Sound.tap(); $('#rkX') && ($('#rkX').textContent = times2(term(now ? now.q : h.q, n + 1))); }
+            Haptic.tap('light'); Sound.soft();
+            await glideTo(750, p => { const e = p < .5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2; moo.at = n + e; drawCow(n + e); });
+            Sound.tap(); $('#rkX') && ($('#rkX').textContent = times2(term(now ? now.q : h.q, n + 1)));
         }
+        // The same start as a good step, so nothing tells in advance how it ends
+        if (lost) { Haptic.tap('light'); Sound.soft(); const stop = Math.sqrt((1 - HOLE) / 2); await glideTo(750 * (1 - stop), p => { const u = p * (1 - stop), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2; drawCow(to + e); }); }
         if (h) {
             moo.res = h; if ($('#rkBox')) $('#rkBox').classList.add(h.won ? 'win' : 'lost');
             Haptic.note(h.won ? 'success' : 'error'); Sound[h.won ? 'upWin' : 'upLose']();
-            if (!h.won) { syncCow(); await glideTo(620, p => drawCow(to, 0, p)); }
+            if (lost) { syncCow(); await glideTo(900, p => drawCow(to + HOLE, p)); }
         }
         setBusy(false); syncBalance(); syncCow(); syncMain();
     }
