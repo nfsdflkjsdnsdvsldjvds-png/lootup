@@ -937,6 +937,7 @@ window.LOOTUP_RUN = () => {
 
         upgrade: () => `
     <div id="up" class="${S.sine ? 'black' : ''}">
+      ${spaceHtml()}
       ${speedHtml()}${sineHtml()}
       <button class="wheel ${S.sine ? 'graph' : 'circ'}" data-a="wheel" aria-label="${t('myChance')}">
         <svg viewBox="${wheelBox()}" aria-hidden="true" id="wheelS">${wheelSvg()}</svg>
@@ -1690,21 +1691,36 @@ window.LOOTUP_RUN = () => {
     const xy = (a, r) => at2(a, r).map(n => n.toFixed(2)).join(' ');
     // The angles in twelfths of π
     const RADIANS = [[0, '0, 2π'], [2, 'π/6'], [3, 'π/4'], [4, 'π/3'], [6, 'π/2'], [8, '2π/3'], [9, '3π/4'], [10, '5π/6'], [12, 'π'], [14, '7π/6'], [15, '5π/4'], [16, '4π/3'], [18, '3π/2'], [20, '5π/3'], [21, '7π/4'], [22, '11π/6']];
+    // The space behind the upgrade: two layers of stars that drift past each other, a nebula, a planet and now and then a shooting star. The stars are drawn once, always the same ones
+    const starSky = (n, size, big, seed) => {
+        let k = seed; const r = () => (k = (k * 16807) % 2147483647) / 2147483647, tint = ['#fff', '#fff', '#cfe4ff', '#ffe3c4', '#e3d1ff'];
+        return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'>${Array.from({ length: n }, () => `<circle cx='${(r() * size).toFixed(1)}' cy='${(r() * size).toFixed(1)}' r='${(.35 + r() * r() * big).toFixed(2)}' fill='${tint[Math.floor(r() * 5)]}' opacity='${(.35 + r() * .65).toFixed(2)}'/>`).join('')}</svg>`).replace(/'/g, '%27')}")`;
+    };
+    const SKY = [starSky(70, 360, .9, 11), starSky(24, 480, 1.7, 47)];
+    const spaceHtml = () => `<div class="space" aria-hidden="true"><i class="neb"></i><i class="far" style='background-image:${SKY[0]}'></i><i class="near" style='background-image:${SKY[1]}'></i><i class="planet"></i><i class="meteor"></i></div>`;
     const unitGrid = Array.from({ length: 13 }, (_, i) => { const d = (i - 6) * CR / 5; return `M${(CX + d).toFixed(1)} ${CY - CR * 1.2}v${CR * 2.4}M${CX - CR * 1.2} ${(CY + d).toFixed(1)}h${CR * 2.4}`; }).join('');
     const unitSvg = () => `
-          <path class="grid" d="${unitGrid}"/>
+          <defs>
+            <radialGradient id="gDisc"><stop offset="0" stop-color="#3a2a7a" stop-opacity=".75"/><stop offset=".55" stop-color="#17143c" stop-opacity=".7"/><stop offset="1" stop-color="#070817" stop-opacity=".85"/></radialGradient>
+            <radialGradient id="gZone" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${CR}"><stop offset="0" class="z0"/><stop offset="1" class="z1"/></radialGradient>
+            <linearGradient id="gTail" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a5cff" stop-opacity="0"/><stop offset=".6" stop-color="#4cc3ff" stop-opacity=".6"/><stop offset="1" stop-color="#e8fbff"/></linearGradient>
+          </defs>
           <circle class="disc" cx="${CX}" cy="${CY}" r="${CR}"/>
+          <path class="grid" d="${unitGrid}"/>
           <path class="sector" id="zone"/>
+          <g class="orbit slow"><circle cx="${CX}" cy="${CY}" r="${CR * .72}"/><circle class="moon" cx="${CX + CR * .72}" cy="${CY}" r="2.6"/></g>
+          <g class="orbit"><circle cx="${CX}" cy="${CY}" r="${CR * .4}"/><circle class="moon" cx="${CX - CR * .4}" cy="${CY}" r="1.9"/></g>
           <path class="axis" d="M${CX - 158} ${CY}H${CX + 162}M${CX + 156} ${CY - 4}l6 4-6 4M${CX} ${CY + 158}V${CY - 162}M${CX - 4} ${CY - 156}l4-6 4 6"/>
           <circle class="rim" cx="${CX}" cy="${CY}" r="${CR}"/>
           <path class="marks" d="${RADIANS.map(([k]) => `M${xy(k * Math.PI / 12, .965)}L${xy(k * Math.PI / 12, 1.035)}`).join('')}"/>
           ${S.hide.lab ? '' : `${RADIANS.map(([k, label]) => { const [x, y] = at2(k * Math.PI / 12, 1.17), side = k % 12 === 0, up = k % 12 === 6; return `<text x="${(x + (up ? 19 : side && k ? 2 : side ? 6 : 0)).toFixed(1)}" y="${(y + (side ? -5 : 4)).toFixed(1)}">${label}</text>`; }).join('')}<text class="ax" x="${CX + 158}" y="${CY + 16}">x</text><text class="ax" x="${CX - 12}" y="${CY - 153}">y</text>`}
-          <path class="tail" id="tail"/><circle class="halo" id="halo" r="17"/><circle class="ball" id="ball" r="11"/><path class="cross" id="cross"/>`;
+          <circle class="nova" id="nova" r="15"/><path class="tail" id="tail"/><circle class="halo" id="halo" r="18"/><circle class="ball" id="ball" r="11"/><path class="cross" id="cross"/>`;
     const putSpot = () => {
         const x = CX + spot.x * CR, y = CY - spot.y * CR;
-        for (const id of ['#ball', '#halo']) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', y); }
+        for (const id of ['#ball', '#halo', '#nova']) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', y); }
         $('#cross').setAttribute('d', `M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8`);
         $('#tail').setAttribute('d', trail.length > 1 ? 'M' + trail.map(p => `${(CX + p.x * CR).toFixed(1)} ${(CY - p.y * CR).toFixed(1)}`).join('L') : '');
+        if (trail.length > 1) { const g = $('#gTail'), o = trail[0]; for (const [k, v] of [['x1', CX + o.x * CR], ['y1', CY - o.y * CR], ['x2', x + .01], ['y2', y]]) g.setAttribute(k, v); }
     };
     function drawUnit(ch) {
         const part = ch ? Math.max(ch, .4) : 0, a = part / 100 * 2 * Math.PI;
