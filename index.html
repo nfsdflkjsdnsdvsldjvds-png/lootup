@@ -89,6 +89,10 @@ svg { display: block; }
 
 /* ---------- NFT tile ---------- */
 .g { position: relative; display: block; border-radius: 14px; overflow: hidden; aspect-ratio: 1; background: radial-gradient(circle at 50% 40%, hsl(var(--h) 38% 46%), hsl(var(--h) 46% 20%)); flex: none; }
+
+.anyb { margin: 2px 0 12px; color: var(--hint); font-size: 14px; line-height: 1.4; }
+/* A prize whose backdrop is not known before it drops */
+.g.any { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='%23fff' fill-opacity='.13' font-family='Arial,sans-serif' font-weight='700' font-size='15'%3E%3Ctext x='6' y='17'%3E?%3C/text%3E%3Ctext x='28' y='39'%3E?%3C/text%3E%3C/svg%3E") center / 44px, radial-gradient(circle at 50% 40%, #8b909a, #50545d); }
 .g > img { position: absolute; inset: 11%; width: 78%; height: 78%; object-fit: contain; opacity: 0; transition: opacity .25s; }
 .g > img.ok { opacity: 1; }
 .g > i { position: absolute; inset: 6px; display: none; place-items: center; text-align: center; color: #fff; font: 400 12px/1.2 var(--display); overflow-wrap: anywhere; }
@@ -769,7 +773,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=ef6b1e456b"></script>
+<script src="scripts/game.js?v=8ba47473dd"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>

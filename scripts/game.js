@@ -570,6 +570,7 @@ window.LOOTUP_RUN = () => {
     // Today's offer for an upgrade: new every day and after every try, and exactly what a win pays out
     const offer = id => look(id, today() + '#' + S.stats.ups);
     // Cases show a backdrop only when it is Black or Onyx Black. For all others the prize has just its model and collection
+    const anyBack = lk => !lk || lk[1] < ORDINARY;   // such a prize stands on neutral grey with question marks
     const caseLook = lk => lk && lk[1] < ORDINARY ? [lk[0], -1, ...lk.slice(2)] : lk;
     const lookHtml = lk => `<small class="lk">${t('model')}: <b>${esc(lk[0])}</b></small>${BACKDROPS[lk[1]] ? `<small class="lk">${t('backdrop')}: <b><i style="background:${BACKDROPS[lk[1]][1]}"></i>${BACKDROPS[lk[1]][0]}</b></small>` : ''}${lk[2] ? `<small class="lk">${t('symbol')}: <b>${esc(lk[2])}</b></small>` : ''}`;
     const symbolPic = (id, lk) => lk && lk[2] ? `<em class="sym" style="--sy:url(${ART}symbol/${encodeURIComponent(GIFTS[id].en).replace(/'/g, '%27')}/${encodeURIComponent(lk[2]).replace(/['()]/g, x => '%' + x.charCodeAt(0).toString(16))}.png?size=64)"></em>` : '';
@@ -918,7 +919,7 @@ window.LOOTUP_RUN = () => {
     ${c.price ? '' : freeBox()}
     ${c.mine ? `<div class="${isLive(c) ? 'two' : ''}" style="margin-top:14px">${isLive(c) ? `<button class="pill q" data-a="mineShare" data-v="${c.id}">${t('share')}</button>` : ''}<button class="pill q" data-a="mineDel" data-v="${c.id}" ${isLive(c) ? '' : 'style="width:100%"'}>${t('mineDel')}</button></div>
     ${!isLive(c) ? '' : `<div class="facts"><div><small>${t('mineOpens')}</small><b>${nf(c.o.opens || 0)}</b></div><div><small>${t('frGot')}</small><b>${own(val(c.o.got || 0))}</b></div></div>${LIVE ? '' : demoBtn('mineDemo', t('mineDemo'))}`}` : ''}
-    <section class="sec"><h2>${t('inside')}</h2><div class="odds">${c.prizes.slice().sort((a, b) => b.v - a.v).map(cell(jackpots(c).length)).join('')}</div></section>`;
+    <section class="sec"><h2>${t('inside')}</h2>${c.prizes.some(x => x.id && anyBack(x.lk)) ? `<p class="anyb">${t('anyBack')}</p>` : ''}<div class="odds">${c.prizes.slice().sort((a, b) => b.v - a.v).map(cell(jackpots(c).length)).join('')}</div></section>`;
         },
 
         upgrade: () => `
@@ -1202,7 +1203,7 @@ window.LOOTUP_RUN = () => {
         support: () => ({ text: t('supBtn'), on: openSupport })
     };
     const topOf = c => c.prizes.reduce((n, x) => Math.max(n, x.v), 0);
-    const ptile = (x, extra = '', cls = '', lk = null) => x.id ? tile(x.id, extra, cls, caseLook(lk || x.lk || null)) : `<span class="g coin ${cls}">${STAR}${extra}</span>`;
+    const ptile = (x, extra = '', cls = '', lk = null) => x.id ? tile(x.id, extra, `${cls} ${anyBack(lk || x.lk) ? 'any' : ''}`, caseLook(lk || x.lk || null)) : `<span class="g coin ${cls}">${STAR}${extra}</span>`;
     const showErr = msg => { const el = $('#err'); if (el) el.innerHTML = msg ? `<div class="err" role="alert">${ico('i-err')}<span>${msg}</span></div>` : ''; };
 
     // Only the dearest prize is a top drop: it gets its own reel ending
