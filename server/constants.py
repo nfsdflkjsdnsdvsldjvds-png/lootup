@@ -13,6 +13,16 @@ ONLINE = f'https://raw.githubusercontent.com/{_repo}/{_commit}/assets/data/' if 
 SOURCE = 'github' if ONLINE and not os.path.isdir(FOLDER) else 'folder'
 
 
+
+def avatar():
+    """The bot's profile picture, assets/avatar.jpg"""
+    if SOURCE == 'folder':
+        with open(os.path.join(os.path.dirname(FOLDER), 'avatar.jpg'), 'rb') as f:
+            return f.read()
+    with urlopen(ONLINE.replace('/data/', '/') + 'avatar.jpg', timeout=15) as f:
+        return f.read()
+
+
 class Broken(SystemExit):
     """A data file is missing or has a mistake. The new version does not start then, and Render keeps the old one running"""
 

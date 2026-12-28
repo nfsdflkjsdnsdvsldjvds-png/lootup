@@ -14,13 +14,13 @@ Admins also have commands, /admin lists them (game.py). Rights: owner, admin, su
 The bot also answers /start with a picture, sets the Play button and sends posts to all players when an admin asks for it with /post (texts: posts.py).
 Setting: BOT_TOKEN from @BotFather, as an environment variable. Never put it into this file or on GitHub.
 """
-import asyncio, base64, json, logging, os, re, time
+import asyncio, base64, hashlib, json, logging, os, re, time
 from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timezone
 
 from aiohttp import ClientSession, ClientTimeout, FormData
 
-from constants import BOT, SOURCE, TEXTS
+from constants import BOT, SOURCE, TEXTS, avatar
 from deposits import OPEN as DEPOSITS
 from game import COMMANDS, PAYLOAD, RANK, TEXT as ADMIN, Wait
 from posts import GAME, HELLO, POSTS, caption
@@ -116,6 +116,7 @@ class Support:
         self.web, self.lang, self.lock, self.started = None, 'ru', asyncio.Lock(), asyncio.Event()       # lang: the language of the admins
         self.seen, self.count, self.asked = OrderedDict(), defaultdict(deque), {}
         self.people, self.file, self.loaded, self.dirty, self.saver, self.sending, self.pics = {}, 0, False, False, None, None, {}   # player: language, or '' for no posts
+        self.wearing, self.face = None, 'waiting'
         self.open, self.topics = OrderedDict(), OrderedDict()            # player: (request, pinned message); request: player. Only to ask Telegram less often
 
     @property
@@ -238,6 +239,7 @@ class Support:
                 await self.load()
                 await self.try_shelf()
                 self.catching = asyncio.create_task(self.catch_up())
+                self.wearing = asyncio.create_task(self.wear())
                 self.game.deposits.start()
                 self.game.looks.start()
                 return
@@ -246,8 +248,9 @@ class Support:
                 await asyncio.sleep(pause)
 
     async def close(self):
-        if self.catching:
-            self.catching.cancel()
+        for job in (self.catching, self.wearing):
+            if job:
+                job.cancel()
         if self.saver:
             self.saver.cancel()
         if self.dirty:
@@ -263,7 +266,8 @@ class Support:
         """The Play button at the bottom left, the text before the first Start and the commands. Texts somebody has already written in @BotFather stay"""
         await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
         now = [str(((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) or '') for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]
-        long_, short = [not x or re.search(r'(Demo|Test version).*18\+', x) for x in now]      # empty until now, or the text this program wrote while it was a demo
+        # empty until now, or a text this program wrote itself: while it was a demo, or while there were cases
+        long_, short = [not x or re.search(r'(?s)(Demo|Test version|open cases and build your own|upgrades and cases with open chances).*18\+', x) for x in now]
         for code in ('', 'ru', 'uk', 'be', 'kk'):
             t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
             if long_:
@@ -271,6 +275,26 @@ class Support:
             if short:
                 await self.attempt('setMyShortDescription', short_description=t['short'], **more)
             await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'price', *(('deposit',) if DEPOSITS else ()), 'support', 'paysupport', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
+
+    async def wear(self):
+        """Puts assets/avatar.jpg on the bot, once for every new picture. The database remembers which one, so a picture somebody sets in @BotFather later stays"""
+        if self.game.db.kind != 'postgres':
+            self.face = 'off: no database to remember it'
+            return
+        for pause in (20, 60, 300, 0):
+            try:
+                await self.game.ready()
+                raw = await asyncio.get_running_loop().run_in_executor(None, avatar)
+                mark = hashlib.sha256(raw).hexdigest()[:16]
+                if (await self.game.use(self.game.db.meta)).get('avatar') != mark:
+                    await self.upload('setMyProfilePhoto', 'avatar.jpg', raw, 'image/jpeg', photo={'type': 'static', 'photo': 'attach://file'})
+                    await self.game.use(self.game.db.put_meta, {'avatar': mark})
+                self.face = 'set'
+                return
+            except Exception as e:                        # nothing else depends on the picture
+                self.face = 'not set: ' + (str(e)[:120] if isinstance(e, Refused) else type(e).__name__)
+                log.warning('The profile picture: %s', self.face)
+            await asyncio.sleep(pause)
 
     def menu(self, lang):
         return {'type': 'web_app', 'text': TEXT[lang]['play'], 'web_app': {'url': GAME}}
@@ -410,7 +434,7 @@ class Support:
 
     async def status(self):
         """For the owner: does support work, and is the group ready"""
-        out = {'support': self.state, 'constants': SOURCE, 'database': self.game.db.kind}
+        out = {'support': self.state, 'constants': SOURCE, 'database': self.game.db.kind, 'avatar': self.face}
         if self.on:
             chat = self.group and await self.attempt('getChat', chat_id=self.group)
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'

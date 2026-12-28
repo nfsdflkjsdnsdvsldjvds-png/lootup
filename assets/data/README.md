@@ -31,6 +31,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `topUp.limits` | smallest and largest top-up, in Stars |
 | `topUp.promoBonus` | percent on top with a promo code. The codes themselves are in `config.js` |
 | `topUp.gram` | Gram (formerly TON) at the top-up. The bot reads the rate on Fragment. `starUsd`: the price of a Star in dollars there, for when Fragment does not answer. `stars`: Stars for 1 Gram in the browser demo |
+| `../avatar.jpg` | the bot's profile picture. After a change the next deploy of the server puts it on the bot once; `/bot` says `avatar: set`. A picture set in @BotFather later stays |
 | `cases.on` | `false`: there are no cases, neither on the page nor on the server. Everything about them stays in the files, `true` brings them back |
 | `rocket.return` | what the rocket gives back on average, 0.95 = 95%. The page and the documents name this number too |
 | `rocket.curve` | the height is y = 1 + x² / this number, x in seconds. Smaller is faster |
