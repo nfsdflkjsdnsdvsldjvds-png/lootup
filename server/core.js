@@ -19,7 +19,7 @@ const D = window.LOOTUP_DATA;
     S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
     { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
     if (typeof at(s, 'cases.on') !== 'boolean') bad('settings.json', 'cases.on must be true or false');
-    S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
+    S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); S('rocket.holdSeconds', .5, 60); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
     { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
     S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
     for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
@@ -330,6 +330,14 @@ function flightNow(f, now, out) {
 }
 const flightEnd = f => f.at + (goalOf(f) <= f.gone ? timeOf(goalOf(f)) : timeOf(f.gone + .01)) + 5;
 const paysOut = (bet, y) => Math.floor(bet * y + 1e-6);
+// What a stake has grown to is paid as an NFT and the rest in BRPT. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the BRPT on top grow.
+// All of them are chosen at the start, so the page shows exactly what the server pays, whatever prices do in between. null: not enough for any NFT yet
+const HOLD = ROCKET.holdSeconds * 1000;
+const prizesOf = (bet, auto) => Array.from({ length: Math.floor((timeOf(goalOf({ auto })) + 1) / HOLD) + 1 }, (_, i) => {
+    const has = paysOut(bet, digits(heightAt(i * HOLD))); let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break;
+    return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v };
+});
+const prizeAt = (f, y) => (f.prizes || [])[Math.floor((timeOf(y) + 1) / HOLD)] || null;
 // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
 const LOOK = 'black';
 const DAY = 864e5;
@@ -515,15 +523,17 @@ const earn = (n, free) => { S.balance += n; S.free += free; };
 let NOW = 0;
 const land = out => {
   const f = S.rk, r = f && flightNow(f, NOW, out); if (!r) return null;
-  const n = r.won ? paysOut(f.bet, r.y) : 0; S.rk = null; earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); S.stats.rides = (S.stats.rides || 0) + 1;
-  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f }); return r;
+  const all = r.won ? paysOut(f.bet, r.y) : 0, p = r.won && prizeAt(f, r.y), n = p ? all - p.v : all; S.rk = null;
+  earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (f.free) g.f = 1; best(p.id, p.v); }
+  S.stats.rides = (S.stats.rides || 0) + 1;
+  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
 const ACT = {
   state() {},
   // auto: the multiplier at which the money is taken by itself, 0 is off
   rocket({ bet, auto = 0 }) {
     need(!S.rk, 'flying'); need(int(bet, ...ROCKET.bets), 'bad'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad'); need(S.balance >= bet, 'stars');
-    const free = spend(bet), proof = draw()[0]; S.rk = { bet, auto, free, at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
+    const free = spend(bet), proof = draw()[0]; S.rk = { bet, auto, free, prizes: prizesOf(bet, auto), at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
   },
   // The player takes the money
   land() { need(S.rk, 'gone'); need(NOW - S.rk.at >= timeOf(1.01), 'early'); land(true); },
@@ -663,7 +673,7 @@ globalThis.play = (state, act, args, random, me, day, now) => {
     S.hist.length = Math.min(S.hist.length, HIST);
     if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
     const { hist, shared, fair, outs, rk, ...open } = S;      // where the rocket will be gone never leaves the server before the end
-    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: name === 'state' || name === 'land' ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: name === 'state' || name === 'land' ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };

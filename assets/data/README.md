@@ -35,6 +35,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `rocket.return` | what the rocket gives back on average, 0.95 = 95%. The page and the documents name this number too |
 | `rocket.curve` | the height is y = 1 + x² / this number, x in seconds. Smaller is faster |
 | `rocket.maxX` | at this multiplier the money is taken by itself |
+| `rocket.holdSeconds` | the winnings are paid as an NFT and BRPT on top. After so many seconds a dearer NFT comes up |
 | `rocket.bets` | smallest and largest stake in BRPT. The largest win is the largest stake times `maxX` |
 | `rocket.quickBets`, `autos` | the six buttons: three stakes and three multipliers for taking the money by itself |
 | `cases.topPrize` | the best prize is worth this many case prices |

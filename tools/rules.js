@@ -18,15 +18,17 @@ const earn = (n, free) => { S.balance += n; S.free += free; };
 let NOW = 0;
 const land = out => {
   const f = S.rk, r = f && flightNow(f, NOW, out); if (!r) return null;
-  const n = r.won ? paysOut(f.bet, r.y) : 0; S.rk = null; earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); S.stats.rides = (S.stats.rides || 0) + 1;
-  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f }); return r;
+  const all = r.won ? paysOut(f.bet, r.y) : 0, p = r.won && prizeAt(f, r.y), n = p ? all - p.v : all; S.rk = null;
+  earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (f.free) g.f = 1; best(p.id, p.v); }
+  S.stats.rides = (S.stats.rides || 0) + 1;
+  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
 const ACT = {
   state() {},
   // auto: the multiplier at which the money is taken by itself, 0 is off
   rocket({ bet, auto = 0 }) {
     need(!S.rk, 'flying'); need(int(bet, ...ROCKET.bets), 'bad'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad'); need(S.balance >= bet, 'stars');
-    const free = spend(bet), proof = draw()[0]; S.rk = { bet, auto, free, at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
+    const free = spend(bet), proof = draw()[0]; S.rk = { bet, auto, free, prizes: prizesOf(bet, auto), at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
   },
   // The player takes the money
   land() { need(S.rk, 'gone'); need(NOW - S.rk.at >= timeOf(1.01), 'early'); land(true); },
@@ -166,7 +168,7 @@ globalThis.play = (state, act, args, random, me, day, now) => {
     S.hist.length = Math.min(S.hist.length, HIST);
     if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
     const { hist, shared, fair, outs, rk, ...open } = S;      // where the rocket will be gone never leaves the server before the end
-    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: name === 'state' || name === 'land' ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: name === 'state' || name === 'land' ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };

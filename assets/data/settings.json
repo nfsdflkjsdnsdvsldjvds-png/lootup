@@ -27,6 +27,7 @@
     "return": 0.95,
     "curve": 16,
     "maxX": 100,
+    "holdSeconds": 2,
     "bets": [10, 1000],
     "quickBets": [50, 100, 500],
     "autos": [1.5, 2, 5]

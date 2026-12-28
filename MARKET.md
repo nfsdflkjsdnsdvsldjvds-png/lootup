@@ -92,6 +92,7 @@ Inside Telegram every result, balance, item and withdrawal is decided and kept b
 Every player launches a rocket of their own. Its height is y = 1 + x²/16, x in seconds, and y is the multiplier of the stake. Where it is gone is decided before the start: 0.95 / (1 − number), with the same provably fair number as everywhere else. So on average 95% comes back, whatever a player waits for.
 
 - The page never hears where the rocket will be gone before the end. The server counts the time, and the moment counts when a request reaches it.
+- What the stake has grown to is paid as the dearest NFT it is enough for, plus the rest in BRPT. Every 2 seconds the next NFT comes up, meanwhile the BRPT on top grow. All NFTs of a flight are chosen at the start, at the prices of that moment. If free BRPT were in the stake, the NFT can't be withdrawn.
 - A flight is in the database from its start. It ends by itself at the multiplier the player has set, also when the page is closed or the server restarts.
 - Stakes, limits and the speed are in `rocket` in `assets/data/settings.json`. Test: `python tools/test_rocket.py`.
 

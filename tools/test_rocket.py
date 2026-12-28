@@ -58,7 +58,7 @@ async def main():
         await refused(act(1, 'rocket', **bad), 'bad')
     d = await act(1, 'rocket', bet=100)
     text = json.dumps(d)
-    assert d['view']['balance'] == 900 and set(d['view']['rk']) == {'bet', 'auto', 'at'} and 'gone' not in text and 'end' not in d['view']['rk'], 'the page must not know the end'
+    assert d['view']['balance'] == 900 and set(d['view']['rk']) == {'bet', 'auto', 'at', 'prizes'} and 'gone' not in text and 'end' not in d['view']['rk'], 'the page must not know the end'
     assert of(1)['rk']['f']['h'] == before and of(1)['rk']['f']['s'] not in text, 'the hash was shown before the flight, the seed comes after it'
     assert (await act(1, 'rocket', bet=100))['error'] == 'flying' and of(1)['balance'] == 900
     await rig(1, 5, 0)
@@ -102,13 +102,37 @@ async def main():
     await act(2, 'state')
     assert of(2)['stats']['rides'] == 1
 
+    # the winnings are an NFT and BRPT on top, exactly what the page was shown
+    await act(3, 'state'); await game.run('3', '!paid', {'n': 100000})
+    have = of(3)['balance']
+    d = await act(3, 'rocket', bet=1000)
+    shown = d['view']['rk']['prizes']
+    assert len(shown) == 20 and all(p['v'] <= int(1000 * js(f'digits(heightAt({i * 2000}))') + 1e-6) for i, p in enumerate(shown)) and [p['v'] for p in shown] == sorted(p['v'] for p in shown), shown
+    assert shown == json.loads(json.dumps(of(3)['rk']['prizes'])) and 'gone' not in json.dumps(d)
+    await rig(3, 90, 7.3)                                  # x4.33, the fourth NFT is on the screen
+    game.js.eval("GIFTS['toybear'].market *= 3; refresh(); 1")      # prices move in the middle, that changes nothing
+    d = await act(3, 'land'); h, g = d['hist'][0], d['view']['gifts'][0]
+    all_ = int(1000 * h['y'] + 1e-6)
+    assert h['id'] == g['id'] == shown[3]['id'] and g['lk'] == shown[3]['lk'] and h['v'] == shown[3]['v'] and d['view']['balance'] == have - 1000 + all_ - h['v'] and 'f' not in g, (h, shown[3])
+    # not enough for any NFT: BRPT only. By itself at a goal: the NFT of that moment
+    await act(3, 'rocket', bet=10); await rig(3, 90, 4.1); d = await act(3, 'land')
+    assert 'id' not in d['hist'][0] and d['hist'][0]['n'] == int(10 * d['hist'][0]['y'] + 1e-6) - 10
+    d = await act(3, 'rocket', bet=1000, auto=2); last = d['view']['rk']['prizes'][-1]; assert len(d['view']['rk']['prizes']) == 3
+    await rig(3, 50, 20); d = await act(3, 'state')
+    assert d['hist'][0]['id'] == last['id'] and d['hist'][0]['y'] == 2 and d['hist'][0]['n'] == 2000 - last['v'] - 1000
+    # free BRPT in the stake lock the NFT
+    await act(4, 'state'); await game.run('4', '!give', {'n': 500}); await game.run('4', '!paid', {'n': 500})
+    await act(4, 'rocket', bet=600); await rig(4, 90, 6.1); d = await act(4, 'land')
+    assert d['view']['gifts'][0]['f'] == 1
+    await refused(game.run('4', 'out', {'uids': [d['view']['gifts'][0]['uid']]}), 'free')
+
     # a restart in the middle of a flight
     await act(1, 'rocket', bet=100); kept = dict(of(1)['rk'])
     game.drop(); await game.ready()
     assert of(1)['rk'] == kept, 'the flight is in the database'
     # the ledger agrees with the balance
     await rig(1, 1, 5); await act(1, 'state')
-    for i in (1, 2):
+    for i in (1, 2, 3, 4):
         assert game.db.ask('SELECT SUM(amount) FROM ledger WHERE player_id = ?', str(i)).fetchone()[0] == of(i)['balance']
     # the cases are switched off
     assert (await act(1, 'open', id='x_pocket', n=1))['error'] == 'gone'

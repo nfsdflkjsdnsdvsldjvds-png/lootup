@@ -20,7 +20,7 @@ window.LOOTUP_RUN = () => {
         S('prices.starUsd', .0001, 10); S('prices.markup', 0, 1); S('prices.sellRate', .1, 1); S('topUp.brptPerStar', .01, 1000); S('topUp.promoBonus', 0, 50, true); S('topUp.gram.starUsd', .0001, 10); S('topUp.gram.stars', .01, 1e5);
         { const l = at(s, 'topUp.limits.stars'); if (!Array.isArray(l) || !(Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[0] > 0 && l[1] > l[0])) bad('settings.json', 'topUp.limits.stars must be [smallest, largest]'); }
         if (typeof at(s, 'cases.on') !== 'boolean') bad('settings.json', 'cases.on must be true or false');
-        S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
+        S('rocket.return', .5, .99); S('rocket.curve', 1, 1000); S('rocket.maxX', 2, 1e4); S('rocket.holdSeconds', .5, 60); list(s, 'settings.json', 'rocket.quickBets', x => Number.isInteger(x) && x > 0, 'three whole numbers'); list(s, 'settings.json', 'rocket.autos', x => plus(x) && x >= 1.01 && x <= s.rocket.maxX, 'three multipliers');
         { const b = at(s, 'rocket.bets'); if (!Array.isArray(b) || !(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] > 0 && b[1] >= b[0])) bad('settings.json', 'rocket.bets must be [smallest, largest]'); if (s.rocket.quickBets.length !== 3 || s.rocket.autos.length !== 3) bad('settings.json', 'rocket.quickBets and rocket.autos need three values each'); }
         S('cases.topPrize', 1.5, 100); S('cases.topChance', .01, 20); S('cases.winShare', 5, 90); S('cases.maxReturn', .1, .99); S('cases.averageReturn', .1, s.cases.maxReturn); S('cases.cheapReturn', .1, s.cases.maxReturn); S('cases.nftOnlyFrom', 0, 1e9); S('cases.pricedAt.coinUsd', .001, 1e5); S('cases.pricedAt.starUsd', .0001, 10);
         for (const k of ['winSteps', 'winWeights', 'lossSteps', 'brptSteps', 'cheapBrpt']) list(s, 'settings.json', 'cases.' + k, plus, 'numbers above 0');
@@ -337,6 +337,14 @@ window.LOOTUP_RUN = () => {
     }
     const flightEnd = f => f.at + (goalOf(f) <= f.gone ? timeOf(goalOf(f)) : timeOf(f.gone + .01)) + 5;
     const paysOut = (bet, y) => Math.floor(bet * y + 1e-6);
+    // What a stake has grown to is paid as an NFT and the rest in BRPT. Every holdSeconds the dearest NFT it is enough for comes up and stays until the next one, meanwhile the BRPT on top grow.
+    // All of them are chosen at the start, so the page shows exactly what the server pays, whatever prices do in between. null: not enough for any NFT yet
+    const HOLD = ROCKET.holdSeconds * 1000;
+    const prizesOf = (bet, auto) => Array.from({ length: Math.floor((timeOf(goalOf({ auto })) + 1) / HOLD) + 1 }, (_, i) => {
+        const has = paysOut(bet, digits(heightAt(i * HOLD))); let a = null; for (const x of AIMS) if (x.v <= has) a = x; else break;
+        return a && { id: a.id, lk: aimLook(a), k: a.k || 1, v: a.v };
+    });
+    const prizeAt = (f, y) => (f.prizes || [])[Math.floor((timeOf(y) + 1) / HOLD)] || null;
     // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
     const LOOK = 'black';
     const DAY = 864e5;
@@ -459,7 +467,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '875fc09ae6';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '8785f1fb60';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -1141,7 +1149,7 @@ window.LOOTUP_RUN = () => {
     function histRow(h, i) {
         const nft = id => id && GIFTS[id] ? GIFTS[id].en : '', c = h.k === 'case' && caseBy(h.c), id = GIFTS[h.id] ? h.id : null;
         const [title, sub] = h.k === 'case' ? [c ? esc(name(c)) : t('cases'), id ? (h.lk ? `${nft(id)}, ${esc(h.lk[0])}` : nft(id)) : `${t('onlyS')}: ${S.hide.bal ? DOTS : nf(h.v)}`]
-            : h.k === 'rk' ? [t('rocket'), h.won ? t('rkTook', { y: times2(h.y) }) : t('rkLost', { y: times2(h.gone) })]
+            : h.k === 'rk' ? [t('rocket'), h.won ? t('rkTook', { y: times2(h.y) }) + (id ? `: ${nft(id)}, ${esc(h.lk[0])}` : '') : t('rkLost', { y: times2(h.gone) })]
             : h.k === 'up' ? [t(h.won ? 'winT' : 'loseT'), h.won ? nft(h.to) : h.q > 1 ? t('lostQ', { n: h.q }) : h.from ? t('lostN', { n: nft(h.from) }) : t('onlyS')]
                 : h.k === 'sell' ? [t('hSell'), nft(id)] : h.k === 'all' ? [t('hSell'), t('hAll', { n: nf(h.q) })]
                     : h.k === 'top' ? [t('hTop'), (h.by === 'nft' ? `${nft(id)} #${h.num}` : h.by === 'ton' ? 'Gram' : 'Telegram Stars') + (h.p ? `, +${h.p}%` : '')] : h.k === 'back' ? [t('hBack'), 'Telegram Stars'] : h.k === 'buy' ? [t('hBuy'), nft(id)] : h.k === 'ref' ? [t('friends'), esc(h.who || '')] : h.k === 'code' ? [t('blogger'), esc(h.who || '')] : h.k === 'author' ? [t('mineOne'), esc(h.who || '')]
@@ -2036,6 +2044,7 @@ window.LOOTUP_RUN = () => {
           <circle class="nova" id="rkN2" r="13"/>
           <circle class="dot" id="rkR" r="6"/>
         </svg>
+        <span class="gain" id="rkP" hidden></span>
         <span class="mid"><span class="dsp" id="rkX" aria-live="off"></span><small id="rkS"></small></span>
       </div>
       <div class="side"><div id="err"></div>
@@ -2061,6 +2070,14 @@ window.LOOTUP_RUN = () => {
         const label = v => +v.toFixed(2);
         $('#rkT').innerHTML = `<path class="grid" d="${over.map(v => `M${px(v).toFixed(1)} ${RY}V${RY - RH - 8}`).join('')}${up.map(v => `M${RX} ${py(v).toFixed(1)}H${RX + RW}`).join('')}"/>` + (S.hide.lab ? '' : over.map(v => `<text x="${px(v).toFixed(1)}" y="${RY + 17}">${label(v)}</text>`).join('') + up.map(v => `<text class="r" x="${RX - 7}" y="${(py(v) + 4).toFixed(1)}">${label(1 + v)}</text>`).join('') + `<text class="r" x="${RX - 7}" y="${RY + 4}">1</text>`);
     }
+    // The NFT the player gets now, and the BRPT on top. The picture changes only together with the NFT
+    function drawGain(p, more) {
+        const el = $('#rkP'); if (!el) return; el.hidden = !p; if (!p) { el.dataset.key = ''; return; }
+        const key = p.id + p.lk[0] + p.v;
+        if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = `${tile(p.id, '', '', p.lk)}<span class="more" id="rkM"></span>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); art(); }
+        $('#rkM').innerHTML = `+${nf(more)} ${STAR}`;
+    }
+    const nftLine = (p, more) => `<small class="lk">${GIFTS[p.id].en}, <b>+${nf(more)} ${STAR}</b></small>`;
     function setBet(n, typed, field) {
         if (fly.on || busy) return;
         fly.bet = clamp(Math.round(n) || 0, 0, ROCKET.bets[1]); fly.res = null; $('#rkBox').classList.remove('win', 'lost'); if (!typed) Haptic.tick(); syncRocket(field); syncMain();
@@ -2080,8 +2097,9 @@ window.LOOTUP_RUN = () => {
         if (fly.on) return;
         // Between two flights: how the last one ended, or what this stake can bring
         $('#rkGt').textContent = r ? t(r.won ? 'rkGot' : 'rkGoneT') : t('rkAuto');
-        $('#rkG').innerHTML = r ? r.won ? val(r.b + r.n) : times2(r.gone) : fly.auto ? 'x' + plain(fly.auto) : t('rkSelf');
-        $('#rkGn').innerHTML = `<small class="lk">${r ? r.won ? t('rkFar', { y: times2(r.gone) }) : t('rkLoss', { n: nf(r.b) }) : `${t('rkBrings')}: <b>${fly.auto ? nf(paysOut(fly.bet, goal)) : t('to', { n: 'x' + goal })}</b>`}</small>`;
+        const got = r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null; drawGain(got, got && r.b + r.n);
+        $('#rkG').innerHTML = got ? esc(got.lk[0]) : r ? r.won ? val(r.b + r.n) : times2(r.gone) : fly.auto ? 'x' + plain(fly.auto) : t('rkSelf');
+        $('#rkGn').innerHTML = got ? nftLine(got, r.b + r.n) : `<small class="lk">${r ? r.won ? t('rkFar', { y: times2(r.gone) }) : t('rkLoss', { n: nf(r.b) }) : `${t('rkBrings')}: <b>${fly.auto ? nf(paysOut(fly.bet, goal)) : t('to', { n: 'x' + goal })}</b>`}</small>`;
         $('#rkX').textContent = r ? times2(r.won ? r.y : r.gone) : 'x1.00'; $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'rkOver') : t('rkIdle');
         drawRocket(r ? timeOf(r.won ? r.y : r.gone) / 1000 : 0);
     }
@@ -2102,7 +2120,7 @@ window.LOOTUP_RUN = () => {
         try { if (LIVE) await server('rocket', { bet, auto }); else await request(200); } catch (e) { $('#up').classList.remove('locked'); setBusy(false); if (LIVE && !(e instanceof Refusal && e.message === 'flying')) { syncRocket(); return refused(e); } if (!LIVE) { Haptic.note('error'); showErr(t('rkErr')); syncMain(); return; } }
         if (!LIVE) {
             const proof = draw()[0], gone = S.next === 'rnd' ? goneAt(proof.x) : S.next === 'lose' ? 1 + Math.floor(rnd() * 40) / 100 : S.next === 'top' ? 60 : 6 + Math.floor(rnd() * 400) / 100;
-            S.balance -= bet; S.rk = { bet, auto, at: Date.now(), gone, f: S.next === 'rnd' ? proof : 0 }; save();
+            S.balance -= bet; S.rk = { bet, auto, prizes: prizesOf(bet, auto), at: Date.now(), gone, f: S.next === 'rnd' ? proof : 0 }; save();
         }
         if (!S.rk) { $('#up').classList.remove('locked'); setBusy(false); syncRocket(); syncMain(); return; }
         syncBalance(); rise();
@@ -2121,12 +2139,12 @@ window.LOOTUP_RUN = () => {
         if (!fly.on) return;
         const f = S.rk, ms = performance.now() - fly.t0; if (!f) return settle();
         if (!LIVE) { const r = flightNow(f, f.at + ms, false); if (r) return demoEnd(r); }
-        const y = Math.min(digits(heightAt(ms)), goalOf(f)), sec = Math.min(ms, timeOf(goalOf(f))) / 1000;
+        const y = Math.min(digits(heightAt(ms)), goalOf(f)), sec = Math.min(ms, timeOf(goalOf(f))) / 1000, all = paysOut(f.bet, y), p = prizeAt(f, y), more = p ? all - p.v : all;
         if ($('#rkX')) {
-            drawRocket(sec); $('#rkX').textContent = times2(y); $('#rkG').innerHTML = val(paysOut(f.bet, y)); $('#rkGn').innerHTML = `<small class="lk">${f.auto ? `${t('rkAuto')}: <b>x${plain(f.auto)}</b>` : t('rkSelf')}</small>`;
+            drawRocket(sec); $('#rkX').textContent = times2(y); drawGain(p, more); $('#rkG').innerHTML = p ? esc(p.lk[0]) : val(all); $('#rkGn').innerHTML = p ? nftLine(p, more) : `<small class="lk">${f.auto ? `${t('rkAuto')}: <b>x${plain(f.auto)}</b>` : t('rkSelf')}</small>`;
         }
         if (y >= fly.beat) { fly.beat = Math.floor(y) + 1; Haptic.tick(); Sound.tap(); }
-        if (!fly.landing && performance.now() - fly.said > (inTG ? 220 : 90)) { fly.said = performance.now(); Main.set({ text: t('rkTake', { n: nf(paysOut(f.bet, y)) }), off: y < 1.01, on: takeIt }); }
+        if (!fly.landing && performance.now() - fly.said > (inTG ? 220 : 90)) { fly.said = performance.now(); Main.set({ text: t(p ? 'rkTakeN' : 'rkTake', { n: nf(more) }), off: y < 1.01, on: takeIt }); }
         requestAnimationFrame(frame);
     }
     async function takeIt() {
@@ -2137,8 +2155,8 @@ window.LOOTUP_RUN = () => {
         settle(); if (fly.on && fly.id === id) fly.landing = false;
     }
     function demoEnd(r) {
-        const f = S.rk, n = r.won ? paysOut(f.bet, r.y) : 0; S.rk = null; S.balance += n; S.stats.rides = (S.stats.rides || 0) + 1;
-        log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f }); save(); settle();
+        const f = S.rk, all = r.won ? paysOut(f.bet, r.y) : 0, p = r.won && prizeAt(f, r.y), n = p ? all - p.v : all; S.rk = null; S.balance += n; if (p) { newGift(p.id, p.lk, p.k); best(p.id, p.v); } S.stats.rides = (S.stats.rides || 0) + 1;
+        log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - f.bet, r: f.at, f: f.f, ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); save(); settle();
     }
     // The end of the flight as the history has it
     function settle() {

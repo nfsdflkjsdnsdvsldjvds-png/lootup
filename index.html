@@ -275,6 +275,8 @@ svg { display: block; }
 .rock .way { fill: none; stroke: #4cc3ff; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(76, 195, 255, .8)); } .rock .under { fill: url(#gFly); } .rock .f0 { stop-color: #4cc3ff; stop-opacity: .42; } .rock .f1 { stop-color: #7a5cff; stop-opacity: .04; }
 .rock .dot { fill: #fff; stroke: #4cc3ff; stroke-width: 3; }
 .rock.win .way { stroke: #4cd07d; } .rock.win .f0 { stop-color: #4cd07d; } .rock.lost .way { stroke: #ff5a64; } .rock.lost .f0 { stop-color: #ff5a64; } .rock.win .dot { stroke: #4cd07d; } .rock.lost .dot { stroke: #ff5a64; } .rock.win #rkX { color: #6df0a0; } .rock.lost #rkX { color: #ff7a82; }
+.rock .gain { position: absolute; left: 16%; top: 43%; display: flex; align-items: center; gap: 8px; } .rock .gain[hidden] { display: none; } .rock .gain .g { width: 58px; border-radius: 13px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 0 18px rgba(76, 195, 255, .6); } .rock .gain.pop .g { animation: gain .42s cubic-bezier(.2, 1.6, .4, 1); } @keyframes gain { from { transform: scale(.3); opacity: 0; } }
+.rock .more { padding: 5px 10px; border-radius: 11px; background: rgba(10, 12, 34, .82); font: 700 15px/1.2 var(--sans, inherit); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; } .rock .more .st { width: 15px; height: 15px; vertical-align: -2px; }
 .rock .nova { fill: none; stroke-width: 4; opacity: 0; transform-box: fill-box; transform-origin: center; } .rock.lost .nova { stroke: #ffb02e; animation: nova .8s ease-out; } .rock.win .nova { stroke: #8dffc0; animation: nova .9s ease-out; }
 .rock .mid { inset: 0 0 auto; height: 23%; } .rock .mid .dsp { font-variant-numeric: tabular-nums; } .rock .mid small { font-size: 14px; }
 .last { display: flex; gap: 6px; overflow: hidden; height: 26px; margin-top: 10px; } .last i { flex: none; padding: 0 9px; border-radius: 13px; font: 700 12px/26px var(--sans, inherit); background: rgba(24, 24, 52, .72); } .last .lo { color: #ff8a92; } .last .mi { color: #7cc8ff; } .last .hi { color: #ffcf5c; }
@@ -818,7 +820,7 @@ html.pc:not(.tg) body { background: var(--bg); }
 
 <!-- The order counts: pictures of the cases, the game, the start -->
 <script src="scripts/trunks.js?v=ca11c6b0b0"></script>
-<script src="scripts/game.js?v=7769a042fb"></script>
+<script src="scripts/game.js?v=5c06bbfca9"></script>
 <script src="scripts/start.js?v=b42faf8035"></script>
 </body>
 </html>
