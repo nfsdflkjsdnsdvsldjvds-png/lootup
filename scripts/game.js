@@ -1227,12 +1227,10 @@ window.LOOTUP_RUN = () => {
     function openSupport() {
         if (!SUPPORT_LINK) return toast(t('supDemo'));
         if (!(inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(SUPPORT_LINK))) return window.open(SUPPORT_LINK, '_blank', 'noopener');
-        // The chat must not stay behind the game. Telegram on phones and tablets folds the game itself when a chat opens; where it does not, and on computers, the game closes: there is no command to fold it
-        if (tg.isFullscreen && tg.exitFullscreen) tg.exitFullscreen();
+        // The game always closes, also where Telegram would only fold it. Soon after the link: a hidden page may be put to sleep before a longer timer fires
         if (ver('6.2')) tg.disableClosingConfirmation();
         tg.openTelegramLink(SUPPORT_LINK);
-        const phone = /^(ios|android|android_x)$/.test(tg.platform);
-        setTimeout(() => { if (!(phone && (document.hidden || tg.isActive === false))) tg.close(); }, phone ? 900 : 250);
+        setTimeout(() => tg.close(), 100);
     }
     const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { if (!CASES_ON) rocketReady(); }, cow: () => cowReady() };
 
