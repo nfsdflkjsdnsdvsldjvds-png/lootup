@@ -780,7 +780,7 @@ class Game:
         return t['gave'].format(n=self.tag(uid), q=('+' if n > 0 else '') + stars(n), b=stars(self.players[uid]['s']['balance']))
 
     async def do_luck(self, user, rest, t, here, mine, cmd):
-        """Demo mode of a player: /luck @name 20 raises the chances by 20%, 0 ends it. Counts only for free Stars from /give, and the player sees it at the top of the game"""
+        """Demo mode of a player: /luck @name 20 raises the chances by 20%, 0 ends it. Counts only for free Stars from /give, and the player sees a badge at the top of the game"""
         num = next((x for x in rest if re.fullmatch(r'\+?\d{1,3}%?', x)), None) if len(rest) > 1 or here else None
         who = next((x for x in rest if x != num), '') if rest else ''
         uid = self.find(who) if who else here

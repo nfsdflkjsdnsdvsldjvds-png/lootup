@@ -310,7 +310,7 @@ const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE
 const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
 const MAX_CHANCE = D.settings.upgrade.maxChance;
 // Demo mode, /luck of an admin: S.luck is by how many percent the chances of this account are higher. Only a stake that is all free Stars counts, and what it wins can't be withdrawn.
-// The page always shows the raised chance, because that is the one the server plays with, and the line at the top says that the mode is on
+// The page always shows the raised chance, because that is the one the server plays with, and the badge at the top says that the mode is on
 const LUCK_TOP = 95, luckOf = free => free && S.luck ? 1 + S.luck / 100 : 1;
 const allFree = (stars, gs) => gs.every(g => g.f) && (!stars || S.balance - S.free <= 0);      // paid Stars are spent first
 const MIN_CHANCE = D.settings.upgrade.minChance;

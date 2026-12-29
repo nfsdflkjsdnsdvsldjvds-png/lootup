@@ -317,7 +317,7 @@ window.LOOTUP_RUN = () => {
     const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
     const MAX_CHANCE = D.settings.upgrade.maxChance;
     // Demo mode, /luck of an admin: S.luck is by how many percent the chances of this account are higher. Only a stake that is all free Stars counts, and what it wins can't be withdrawn.
-    // The page always shows the raised chance, because that is the one the server plays with, and the line at the top says that the mode is on
+    // The page always shows the raised chance, because that is the one the server plays with, and the badge at the top says that the mode is on
     const LUCK_TOP = 95, luckOf = free => free && S.luck ? 1 + S.luck / 100 : 1;
     const allFree = (stars, gs) => gs.every(g => g.f) && (!stars || S.balance - S.free <= 0);      // paid Stars are spent first
     const MIN_CHANCE = D.settings.upgrade.minChance;
@@ -481,7 +481,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '3be23d487a';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '9592d98859';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -718,7 +718,7 @@ window.LOOTUP_RUN = () => {
         if (d.day) DAYKEY = d.day;
         if (d.view) {
             for (const k of ownKeys) if (d.view[k] !== undefined) S[k] = d.view[k];
-            S.hist = d.hist || (d.log || []).concat(S.hist).slice(0, 60); alive = Date.now(); if (!d.prices) loadMine(); save(); modeLine();
+            S.hist = d.hist || (d.log || []).concat(S.hist).slice(0, 60); alive = Date.now(); if (!d.prices) loadMine(); save(); if ($('#bar .mode') ? $('#bar .mode').dataset.v !== String(S.luck) : S.luck) renderBar();
         }
         if (d.prices) { priceV = d.v; takePrices(d.prices); }
         if (Array.isArray(d.promo)) { for (const k in PROMO) delete PROMO[k]; for (const k of d.promo) PROMO[k] = PROMO_BONUS; }
@@ -847,12 +847,11 @@ window.LOOTUP_RUN = () => {
         if (sheet) return closeSheet();
         if (stack.length > 1) { stack.pop(); usePrices(); render(true); }
     }
-    // The line at the top: for the demo in a browser and for the demo mode of an account
-    const modeLine = () => { $('#demo-line').hidden = $('#bar').hidden || LIVE && !S.luck; $('#demo-line').textContent = LIVE ? t('luckLine', { n: S.luck }) : t('demoLine'); };
     let depth = 1;                  // how many pages lay on each other the last time
     function render(anim) {
         const e = cur(), scr = $('#screen'), app = $('#app'), from = scr.dataset.v, turn = anim && !calm && from !== e.s, old = turn && leaveSpace();
-        $('#bar').hidden = e.s === 'boot' || e.s === 'dead' || e.s === 'minor'; modeLine(); scr.dataset.v = e.s;
+        $('#bar').hidden = e.s === 'boot' || e.s === 'dead' || e.s === 'minor'; $('#demo-line').hidden = $('#bar').hidden || LIVE;   // the line is only for the demo in a browser
+        $('#demo-line').textContent = t('demoLine'); scr.dataset.v = e.s;
         root.lang = S.lang;
         const html = VIEWS[e.s](e), own = e.s === 'boot' || html.includes('class="space"');
         scr.innerHTML = own ? html : spaceHtml() + html; scr.classList.toggle('sky', !['boot', 'home', 'cow', 'upgrade'].includes(e.s));
@@ -880,7 +879,7 @@ window.LOOTUP_RUN = () => {
         $('#bar').innerHTML = `
     ${showBack ? `<button class="back" data-a="back" aria-label="${t('back')}" ${busy ? 'disabled' : ''}>${ico('i-back')}</button>` : ''}
     <div class="brand">${logo()}${showBack ? '' : '<span>MathUP</span>'}</div>
-    ${LIVE ? '' : `<button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>`}
+    ${LIVE ? S.luck ? `<button class="demo on mode" data-a="mode" data-v="${S.luck}"><span>${t('demo')} +${S.luck}%</span></button>` : '' : `<button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>`}
     <div class="bal"><button class="bal-n" data-a="topup" aria-label="${t('balance')}: ${S.hide.bal ? DOTS : nf(S.balance)}. ${t('topup')}">${STAR}<span id="bal">${S.hide.bal ? DOTS : nf(shownBalance)}</span></button><button class="bal-p" data-a="tab" data-v="profile" aria-label="${t('profile')}">${ava()}</button></div>`;
     }
 
@@ -2593,6 +2592,7 @@ window.LOOTUP_RUN = () => {
         minor: () => { dropSheet(); stack = [{ s: 'minor' }]; render(true); },
         up1: uid => go(upEntry(+uid), true),
         proof: i => proofSheet(S.hist[+i]),
+        mode: () => toast(t('luckLine', { n: S.luck })),      // the badge of the demo mode
         copyProof: i => { const p = S.hist[+i].f; copy(`seed: ${p.s}\nhash: ${p.h}\nclient: ${p.c}\ngame: ${p.n}\nnumber: ${(p.x * 100).toFixed(4)}`); toast(t('copied2')); },
         toggle: k => { S[k] = !S[k]; save(); if (k === 'calm') setCalm(); $(`.sw[data-v="${k}"]`).setAttribute('aria-checked', S[k]); if (k === 'sound') { Sound.wake(); setTimeout(() => Sound.win(), 60); } else Haptic.tap('medium'); },
         client: async () => { const el = $('#client'), v = el.value.trim(); if (!v || busy) { el.focus(); return; } if (LIVE) { try { await server('client', { text: v }); } catch (e) { return refused(e); } } S.fair.client = v; save(); el.blur(); Haptic.note('success'); toast(t('savedB')); },

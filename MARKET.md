@@ -185,7 +185,7 @@ Commands work in the chat with the bot and in the admins' group. In a player's t
 
 Stars from `/give` are free Stars. The game counts it apart from paid Stars and spends the paid part first. An NFT that was bought, won or upgraded with free Stars can be played and sold (which gives free Stars back), but not withdrawn. `/player` shows how much of a balance and how many NFTs come from admins. Stars given before December 28, 2026 is not marked.
 
-`/luck @name 20` turns on the demo mode of a player: the chances of the upgrade, the rocket and the cow are 20% higher (1 to 200, 0 turns it off). It counts only for stakes that are all free Stars, so nothing won with it can be withdrawn. The page shows the raised chance and a line about the mode, shared pictures say it too, and the check of a game in the history comes out right.
+`/luck @name 20` turns on the demo mode of a player: the chances of the upgrade, the rocket and the cow are 20% higher (1 to 200, 0 turns it off). It counts only for stakes that are all free Stars, so nothing won with it can be withdrawn. The page shows the raised chance and a badge of the mode next to the logo, shared pictures say it too, and the check of a game in the history comes out right.
 
 ## Withdrawals
 
