@@ -1,5 +1,5 @@
 {
-  "name": "lootup",
+  "name": "mathup",
   "private": true,
   "scripts": {
     "build": "python3 tools/core.py --check && node --check scripts/game.js && python3 -m py_compile server/*.py",

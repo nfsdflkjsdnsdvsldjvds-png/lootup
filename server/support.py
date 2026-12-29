@@ -266,8 +266,11 @@ class Support:
         """The Play button at the bottom left, the text before the first Start and the commands. Texts somebody has already written in @BotFather stay"""
         await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
         now = [str(((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) or '') for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]
-        # empty until now, or a text this program wrote itself: while it was a demo, while there were cases, or while the balance was in BRPT
-        long_, short = [not x or re.search(r'(?s)(Demo|Test version|open cases and build your own|upgrades and cases with open chances|play Parabola and Progression|Use the BRPT you earn|Тратьте BRPT из|Parabola, Progression, NFT items).*18\+', x) for x in now]
+        # empty until now, or a text this program wrote itself: while it was a demo, while there were cases, while the balance was in BRPT, or while the game was called LootUp
+        long_, short = [not x or re.search(r'(?s)(Demo|Test version|open cases and build your own|upgrades and cases with open chances|play Parabola and Progression|Use the BRPT you earn|Тратьте BRPT из|(outside|вне) LootUp|Parabola, Progression, NFT items).*18\+', x) for x in now]
+        name = str(((await self.attempt('getMyName')) or {}).get('name') or '')
+        if re.search('(?i)lootup', name):                 # the old name of the game. What else the owner has put into the name stays
+            await self.attempt('setMyName', name=re.sub('(?i)lootup', 'MathUP', name))
         for code in ('', 'ru', 'uk', 'be', 'kk'):
             t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
             if long_:

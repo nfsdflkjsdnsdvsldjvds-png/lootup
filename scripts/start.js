@@ -4,7 +4,7 @@
     console.error(why);
     const ru = /^(ru|uk|be|kk)/i.test(((window.Telegram && Telegram.WebApp.initDataUnsafe || {}).user || {}).language_code || navigator.language || ''), el = document.createElement('div');
     el.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#000;color:#fff;text-align:center;font:600 17px/1.4 system-ui,sans-serif';
-    el.innerHTML = `<div>${ru ? 'LootUp обновляется.<br>Попробуйте через минуту.' : 'LootUp is being updated.<br>Try again in a minute.'}</div><button type="button" style="border:0;border-radius:12px;padding:14px 28px;background:#eef0f4;color:#000;font:inherit">${ru ? 'Попробовать снова' : 'Try again'}</button>`;
+    el.innerHTML = `<div>${ru ? 'MathUP обновляется.<br>Попробуйте через минуту.' : 'MathUP is being updated.<br>Try again in a minute.'}</div><button type="button" style="border:0;border-radius:12px;padding:14px 28px;background:#eef0f4;color:#000;font:inherit">${ru ? 'Попробовать снова' : 'Try again'}</button>`;
     el.querySelector('button').onclick = () => location.replace(location.pathname + '?r=' + Date.now() + location.hash);
     document.body.append(el); try { Telegram.WebApp.ready(); } catch (e) {}
   };

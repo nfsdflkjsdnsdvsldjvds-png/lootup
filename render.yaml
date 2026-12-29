@@ -1,4 +1,4 @@
-# One-click setup of the LootUp market server on Render, see MARKET.md
+# One-click setup of the MathUP market server on Render, see MARKET.md
 services:
   - type: web
     name: lootup-market

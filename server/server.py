@@ -1,4 +1,4 @@
-"""LootUp server. The prices come from Getgems, or from Telegram Market while there is no key for Getgems (looks.py).
+"""MathUP server. The prices come from Getgems, or from Telegram Market while there is no key for Getgems (looks.py).
 Telegram, through the connected account, says what an NFT is and whether it has arrived.
 
   /?gift=DurovsGlasses-716  model, backdrop and symbol of one NFT
@@ -111,7 +111,7 @@ class Cache(OrderedDict):
 
 class Market:
     def __init__(self, session='', make=None):
-        self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=1, raise_last_call_error=True, device_model='LootUp market', app_version='1'))
+        self.make = make or (lambda s: TelegramClient(StringSession(s), API_ID, API_HASH, flood_sleep_threshold=3, request_retries=1, raise_last_call_error=True, device_model='MathUP market', app_version='1'))
         self.session, self.client, self.lock, self.used = session, None, asyncio.Lock(), 0.0
         self.gifts, self.sales = Cache(5000), Cache(2000)
         self.ids, self.parts = dict(IDS), {}      # collection: its number at Telegram; number: {'m': {model: its number}, 'b': {}, 's': {}}
@@ -184,7 +184,7 @@ class Market:
         """The public page of an NFT, for the times when Telegram's own lookup fails: {model, backdrop, symbol}"""
         try:
             async with ClientSession(timeout=ClientTimeout(total=10)) as web_:
-                async with web_.get('https://t.me/nft/' + slug, headers={'User-Agent': 'Mozilla/5.0 (LootUp market)', 'Accept-Language': 'en'}, allow_redirects=False) as a:
+                async with web_.get('https://t.me/nft/' + slug, headers={'User-Agent': 'Mozilla/5.0 (MathUP market)', 'Accept-Language': 'en'}, allow_redirects=False) as a:
                     text = await a.text() if a.status == 200 else ''
         except Exception:
             raise Problem('Telegram did not answer', 502)
@@ -361,11 +361,11 @@ def read_page(text):
 
 
 # ---------------------------------------------------------------- one-time sign-in with a QR code
-PAGE = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>LootUp market server</title>
+PAGE = '''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MathUP market server</title>
 <style>body{margin:0 auto;max-width:460px;padding:32px 20px 60px;background:#000;color:#f5f6f8;font:16px/1.5 system-ui,sans-serif}h1{font-size:24px;margin:0 0 12px}p,li{color:#b9bdc6}b{color:#fff}
 input,textarea{box-sizing:border-box;width:100%;padding:14px;border-radius:12px;border:1px solid #2c2e34;background:#17181b;color:#fff;font:inherit}textarea{height:150px;font:12px/1.4 monospace;word-break:break-all}
 button{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;background:#f1f3f6;color:#08080a;font:600 16px system-ui;cursor:pointer}#qr{background:#fff;border-radius:16px;padding:14px;width:260px;margin:16px auto}#qr svg{display:block;width:100%;height:auto}#err{color:#ff6b74}</style>
-<h1>LootUp market server</h1><div id="x">BODY</div><p id="err" role="alert"></p><script>SCRIPT</script></html>'''
+<h1>MathUP market server</h1><div id="x">BODY</div><p id="err" role="alert"></p><script>SCRIPT</script></html>'''
 SCRIPT = r'''
 const x=document.querySelector('#x'),err=document.querySelector('#err');let token='',step='';
 const post=async(path,body)=>{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'The server did not answer');return d};
@@ -469,7 +469,7 @@ def build(market=None, support=None, game=None):
     async def root(req):
         gift = req.query.get('gift')
         if gift is None:
-            return web.Response(text='LootUp market server: ' + ('connected to Telegram' if market.ready else 'waiting for sign-in, open /setup'), headers=open_)
+            return web.Response(text='MathUP market server: ' + ('connected to Telegram' if market.ready else 'waiting for sign-in, open /setup'), headers=open_)
 
         async def work():
             if not re.fullmatch(r'[A-Za-z0-9]{2,40}-\d{1,9}', gift):

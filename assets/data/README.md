@@ -1,6 +1,6 @@
-# Constants of LootUp
+# Constants of MathUP
 
-The bot and the game read these files once when they start. After a change on GitHub the page has it in a minute or two, and the bot restarts by itself in about three minutes. Until both have the same files, players see "LootUp is being updated".
+The bot and the game read these files once when they start. After a change on GitHub the page has it in a minute or two, and the bot restarts by itself in about three minutes. Until both have the same files, players see "MathUP is being updated".
 
 A mistake (a missing comma, a wrong number, chances that don't add up) stops the start: Render keeps the old bot running and writes the file and the reason in its log. The game shows "being updated" until the mistake is fixed.
 

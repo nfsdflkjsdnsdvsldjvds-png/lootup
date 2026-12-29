@@ -1,10 +1,10 @@
-# LootUp Terms and Conditions
+# MathUP Terms and Conditions
 
 ---
 
 ## 1. General provisions
 
-**1.1.** LootUp is an entertainment gaming service in Telegram: the bot @LootUpBot, the mini app opened from the bot, the website lootup.io, the news channel @lootup and the support chat @lootupsupport. The Service includes games, partner tasks, bonuses, a gift inventory, top-ups and withdrawals.
+**1.1.** MathUP is an entertainment gaming service in Telegram: the bot @LootUpBot, the mini app opened from the bot, the website lootup.io, the news channel @lootup and the support chat @lootupsupport. The Service includes games, partner tasks, bonuses, a gift inventory, top-ups and withdrawals.
 
 **1.2.** Starting to use the Service — launching the bot, opening the mini app or signing in on the website lootup.io — means that you fully accept these Terms and the related documents listed in section 16. If you do not agree, do not use the Service.
 
@@ -14,7 +14,7 @@
 
 **1.5.** The Service is not intended for countries and territories where such services are prohibited or restricted by law. You check for yourself whether you are allowed to use the Service under the laws of your country, and you alone are responsible for complying with them, including paying taxes where required.
 
-**1.6.** LootUp is not affiliated with, endorsed or sponsored by Telegram. LootUp is also not a representative of gift platforms and markets, payment and crypto services, or the partners whose tasks are shown in the Service.
+**1.6.** MathUP is not affiliated with, endorsed or sponsored by Telegram. MathUP is also not a representative of gift platforms and markets, payment and crypto services, or the partners whose tasks are shown in the Service.
 
 **1.7.** The Service does not guarantee earnings, winnings, the availability of tasks, the constant availability of games, top-up and withdrawal methods, or that gift prices and valuations will stay the same.
 
@@ -24,9 +24,9 @@
 
 ## 2. Nature of the Service and Stars
 
-**2.1.** LootUp is a game and entertainment. The Service is not a bank, a payment system, an exchange, an investment product or a place of employment. Taking part in tasks and promotions does not create an employment or contractor relationship between you and the Service.
+**2.1.** MathUP is a game and entertainment. The Service is not a bank, a payment system, an exchange, an investment product or a place of employment. Taking part in tasks and promotions does not create an employment or contractor relationship between you and the Service.
 
-**2.2.** Stars on the LootUp balance ("Stars") are the in-game conventional unit of account of the Service. The balance is shown, stakes are placed, rewards are credited and items are valued in Stars. They share the name and the sign of Telegram Stars, which can be used to top up, but they are not Telegram Stars and cannot be withdrawn as Telegram Stars.
+**2.2.** Stars on the MathUP balance ("Stars") are the in-game conventional unit of account of the Service. The balance is shown, stakes are placed, rewards are credited and items are valued in Stars. They share the name and the sign of Telegram Stars, which can be used to top up, but they are not Telegram Stars and cannot be withdrawn as Telegram Stars.
 
 **2.3.** Stars are not money, not electronic money, not a security, not a deposit, not a cryptocurrency and not a digital financial asset. Stars exist only inside the Service; they cannot be transferred to another user or used outside the Service.
 
@@ -198,7 +198,7 @@
 
 **9.6.** The Service may delay a request for the duration of a review or reject it if there are signs of a breach of these Terms, a disputed or refunded payment, an erroneous credit, a sanction under section 12, or if the request cannot be executed. On rejection the Stars or item are returned to the account, except where they are deducted under section 12 or clause 13.6.
 
-**9.7.** **To yourself only.** Gifts are sent only to the Telegram account the LootUp account is tied to. GRAM is withdrawn to the wallet address you specified in the request; you are responsible for its accuracy. Withdrawing for third parties or to someone else's wallet is forbidden.
+**9.7.** **To yourself only.** Gifts are sent only to the Telegram account the MathUP account is tied to. GRAM is withdrawn to the wallet address you specified in the request; you are responsible for its accuracy. Withdrawing for third parties or to someone else's wallet is forbidden.
 
 **9.8.** **Gifts for Stars.** The gift's price in Stars is shown before confirmation and is debited when the request is created. If by the time of sending the gift has become more expensive in Telegram, has run out or is unavailable, the Service sends nothing automatically: the request goes to manual review and your Stars stay reserved for the request. If the same gift is no longer available in Telegram, the Service may send another gift of the same value or return the Stars.
 
@@ -224,7 +224,7 @@
 
 **10.2.** Payments and bonuses under such programmes are credited only on the programme's conditions and after the result has been checked. Inflated views, other people's videos, false promises to viewers and breaches of programme conditions forfeit the right to payment; amounts already paid may be deducted.
 
-**10.3.** A creator may not promise viewers guaranteed winnings or earnings, address minors, present a test balance as their own money without explanation, or sell promo codes, accounts and gifts on behalf of LootUp. Streamers' personal promo codes work within the limits set by the Service.
+**10.3.** A creator may not promise viewers guaranteed winnings or earnings, address minors, present a test balance as their own money without explanation, or sell promo codes, accounts and gifts on behalf of MathUP. Streamers' personal promo codes work within the limits set by the Service.
 
 **10.4.** Accounts of staff, testers, bloggers and streamers may operate on special conditions: with a balance issued by the Service for testing and demonstration, and with game settings, including chances, that differ from the settings of ordinary users. Special conditions of one account do not change the chances of other users. Results on such accounts, including in streams, videos and the win feed, do not show or guarantee the results of other users.
 
@@ -258,7 +258,7 @@
 
 **11.7.** The Service tries to answer quickly but does not guarantee a response time. Repeated messages on the same matter do not speed up the queue.
 
-**11.8.** Official LootUp accounts: the bot @MonnUpbot, the news channel @monn_up, support @lootupsupport and the support bot @lootupsupportbot; the official website is lootup.io. Staff do not write first asking you to transfer money, Stars or gifts, and do not sell "schemes". The Service is not responsible for the actions of those who impersonate LootUp.
+**11.8.** Official MathUP accounts: the bot @MonnUpbot, the news channel @monn_up, support @lootupsupport and the support bot @lootupsupportbot; the official website is lootup.io. Staff do not write first asking you to transfer money, Stars or gifts, and do not sell "schemes". The Service is not responsible for the actions of those who impersonate MathUP.
 
 ---
 
@@ -329,13 +329,13 @@
 
 ## 14. Intellectual property
 
-**14.1.** The LootUp name and logo, design, texts, images, games, software code and other materials of the Service belong to the Service or are used by it on a lawful basis.
+**14.1.** The MathUP name and logo, design, texts, images, games, software code and other materials of the Service belong to the Service or are used by it on a lawful basis.
 
-**14.2.** You are granted a simple personal right to use the Service for its intended purpose. It is forbidden to copy, modify, decompile and distribute the Service's materials and code, to create copies and "mirrors" of the Service, or to use the LootUp name in a way that makes you appear to be the Service.
+**14.2.** You are granted a simple personal right to use the Service for its intended purpose. It is forbidden to copy, modify, decompile and distribute the Service's materials and code, to create copies and "mirrors" of the Service, or to use the MathUP name in a way that makes you appear to be the Service.
 
 **14.3.** The names and images of Telegram gifts and the trademarks of Telegram and partners belong to their owners and are shown for descriptive purposes.
 
-**14.4.** By publishing a story or video about LootUp under a promotion or programme, you allow the Service to refer to it and show it in the Service's materials.
+**14.4.** By publishing a story or video about MathUP under a promotion or programme, you allow the Service to refer to it and show it in the Service's materials.
 
 ---
 

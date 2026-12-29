@@ -3,12 +3,12 @@
   "faq": {
     "en": [
       [
-        "What is LootUp?",
+        "What is MathUP?",
         "A game for entertainment, not a way to earn. How a flight of the rocket, a walk of the cow or an upgrade ends depends on chance, every game has a built-in advantage for the service, and a stake can be lost in full. Play only with what you are prepared to lose."
       ],
       [
         "Can I get a real NFT?",
-        "Yes, NFTs can be withdrawn. An item itself is a record inside LootUp. After you request a withdrawal and an admin approves it, the item leaves your profile, and the admin sends the NFT to your Telegram by hand, usually within 24 hours. In some cases it may take longer. Until the approval you can cancel the request. The other options from section 9 of the Terms are not available yet."
+        "Yes, NFTs can be withdrawn. An item itself is a record inside MathUP. After you request a withdrawal and an admin approves it, the item leaves your profile, and the admin sends the NFT to your Telegram by hand, usually within 24 hours. In some cases it may take longer. Until the approval you can cancel the request. The other options from section 9 of the Terms are not available yet."
       ],
       [
         "What happens if an upgrade fails?",
@@ -22,12 +22,12 @@
     ],
     "ru": [
       [
-        "Что такое LootUp?",
+        "Что такое MathUP?",
         "Игра для развлечения, а не способ заработка. Чем закончится полёт ракетки, прогулка коровки или апгрейд, зависит от случая, в каждую игру заложено преимущество сервиса, и ставку можно проиграть полностью. Играйте только на то, что готовы потерять."
       ],
       [
         "Можно получить настоящий NFT?",
-        "Да, NFT можно вывести. Сам предмет это запись внутри LootUp. Когда администратор одобрит вашу заявку, предмет исчезнет из профиля, а администратор отправит NFT в ваш Telegram вручную, обычно в течение 24 часов. В отдельных случаях это может занять больше времени. До одобрения заявку можно отменить. Остальные варианты из раздела 9 Условий пока недоступны."
+        "Да, NFT можно вывести. Сам предмет это запись внутри MathUP. Когда администратор одобрит вашу заявку, предмет исчезнет из профиля, а администратор отправит NFT в ваш Telegram вручную, обычно в течение 24 часов. В отдельных случаях это может занять больше времени. До одобрения заявку можно отменить. Остальные варианты из раздела 9 Условий пока недоступны."
       ],
       [
         "Что будет, если апгрейд не удался?",
@@ -46,12 +46,12 @@
         [
           "General provisions",
           [
-            "LootUp is an entertainment gaming service in Telegram: the bot @LootUpBot, the mini app opened from the bot, the website lootup.io, the news channel @lootup and the support chat @lootupsupport. The Service includes games, partner tasks, bonuses, a gift inventory, top-ups and withdrawals.",
+            "MathUP is an entertainment gaming service in Telegram: the bot @LootUpBot, the mini app opened from the bot, the website lootup.io, the news channel @lootup and the support chat @lootupsupport. The Service includes games, partner tasks, bonuses, a gift inventory, top-ups and withdrawals.",
             "Starting to use the Service — launching the bot, opening the mini app or signing in on the website lootup.io — means that you fully accept these Terms and the related documents listed in section 16. If you do not agree, do not use the Service.",
             "In some places the Service asks you to confirm your consent with a button (for example, before your first partner task). Such a confirmation supplements these Terms and does not cancel clause 1.2.",
             "By starting to use the Service, you confirm that you are at least 18 years old (or older, if the law of your country requires a higher age), and you are responsible for the accuracy of this confirmation. If it turns out that you do not, the Service may close the account; in that case your own unused top-ups are considered under clause 8.10.",
             "The Service is not intended for countries and territories where such services are prohibited or restricted by law. You check for yourself whether you are allowed to use the Service under the laws of your country, and you alone are responsible for complying with them, including paying taxes where required.",
-            "LootUp is not affiliated with, endorsed or sponsored by Telegram. LootUp is also not a representative of gift platforms and markets, payment and crypto services, or the partners whose tasks are shown in the Service.",
+            "MathUP is not affiliated with, endorsed or sponsored by Telegram. MathUP is also not a representative of gift platforms and markets, payment and crypto services, or the partners whose tasks are shown in the Service.",
             "The Service does not guarantee earnings, winnings, the availability of tasks, the constant availability of games, top-up and withdrawal methods, or that gift prices and valuations will stay the same.",
             "The set of games, tasks, bonuses, top-up and withdrawal methods, and their conditions, limits and rates may change. The conditions shown in the interface at the moment of the action apply."
           ]
@@ -59,8 +59,8 @@
         [
           "Nature of the Service and Stars",
           [
-            "LootUp is a game and entertainment. The Service is not a bank, a payment system, an exchange, an investment product or a place of employment. Taking part in tasks and promotions does not create an employment or contractor relationship between you and the Service.",
-            "Stars on the LootUp balance (\"Stars\") are the in-game conventional unit of account of the Service. The balance is shown, stakes are placed, rewards are credited and items are valued in Stars. They share the name and the sign of Telegram Stars, which can be used to top up, but they are not Telegram Stars and cannot be withdrawn as Telegram Stars.",
+            "MathUP is a game and entertainment. The Service is not a bank, a payment system, an exchange, an investment product or a place of employment. Taking part in tasks and promotions does not create an employment or contractor relationship between you and the Service.",
+            "Stars on the MathUP balance (\"Stars\") are the in-game conventional unit of account of the Service. The balance is shown, stakes are placed, rewards are credited and items are valued in Stars. They share the name and the sign of Telegram Stars, which can be used to top up, but they are not Telegram Stars and cannot be withdrawn as Telegram Stars.",
             "Stars are not money, not electronic money, not a security, not a deposit, not a cryptocurrency and not a digital financial asset. Stars exist only inside the Service; they cannot be transferred to another user or used outside the Service.",
             "Stars have no established monetary value outside the Service. The rates and valuations the Service shows for top-ups, withdrawals, and the purchase and sale of items are internal calculation values. The Service may change them.",
             "Your right to Stars is only the right to use them inside the Service under these Terms. Stars are not subject to mandatory exchange for money, cryptocurrency, Telegram Stars, gifts or anything else.",
@@ -168,7 +168,7 @@
             "Not all of the balance may be available for withdrawal: wagering, existing requests, limits and reviews are taken into account.",
             "<b>Review.</b> Some requests are executed automatically, some are reviewed manually by a staff member. The Service may send any request to manual review and ask you for explanations. Time frames shown in the interface or stated by support are approximate and are not a commitment. The statuses \"processing\", \"preparing to send\" or \"checking delivery\" do not yet mean delivery. A request may wait until the Service replenishes its reserve for sending; nothing is debited from you again.",
             "The Service may delay a request for the duration of a review or reject it if there are signs of a breach of these Terms, a disputed or refunded payment, an erroneous credit, a sanction under section 12, or if the request cannot be executed. On rejection the Stars or item are returned to the account, except where they are deducted under section 12 or clause 13.6.",
-            "<b>To yourself only.</b> Gifts are sent only to the Telegram account the LootUp account is tied to. GRAM is withdrawn to the wallet address you specified in the request; you are responsible for its accuracy. Withdrawing for third parties or to someone else's wallet is forbidden.",
+            "<b>To yourself only.</b> Gifts are sent only to the Telegram account the MathUP account is tied to. GRAM is withdrawn to the wallet address you specified in the request; you are responsible for its accuracy. Withdrawing for third parties or to someone else's wallet is forbidden.",
             "<b>Gifts for Stars.</b> The gift's price in Stars is shown before confirmation and is debited when the request is created. If by the time of sending the gift has become more expensive in Telegram, has run out or is unavailable, the Service sends nothing automatically: the request goes to manual review and your Stars stay reserved for the request. If the same gift is no longer available in Telegram, the Service may send another gift of the same value or return the Stars.",
             "<b>NFT gifts.</b> The Service delivers an instance of the same collection and the same model — from its own stock or bought on the market. The model cannot differ. If a Black or Onyx Black backdrop is stated for the item, it is kept too. Any other backdrop, the symbol and the number of the instance may differ. The valuation in Stars and the purchase price of the instance may differ; you do not need to pay anything extra. If the collection price has risen since the request or there is no suitable instance, the Service may wait, confirm the purchase at the new price, send an equivalent replacement with your consent or return the item to the inventory. If the market price changed between the request and sending, the difference is neither paid to you nor charged to you.",
             "<b>GRAM (TON).</b> The rate and the amount to be received are fixed in the request for a limited time and shown before confirmation. Network and payment service fees, if any, are shown before confirmation. If the rate source fails, GRAM top-ups and withdrawals are temporarily suspended.",
@@ -184,7 +184,7 @@
           [
             "Cooperation with bloggers, streamers and creators of videos and clips is carried out under separate arrangements with the Service and only with adults. If such an arrangement differs from these Terms, the arrangement applies to its subject matter, and these Terms apply to everything else.",
             "Payments and bonuses under such programmes are credited only on the programme's conditions and after the result has been checked. Inflated views, other people's videos, false promises to viewers and breaches of programme conditions forfeit the right to payment; amounts already paid may be deducted.",
-            "A creator may not promise viewers guaranteed winnings or earnings, address minors, present a test balance as their own money without explanation, or sell promo codes, accounts and gifts on behalf of LootUp. Streamers' personal promo codes work within the limits set by the Service.",
+            "A creator may not promise viewers guaranteed winnings or earnings, address minors, present a test balance as their own money without explanation, or sell promo codes, accounts and gifts on behalf of MathUP. Streamers' personal promo codes work within the limits set by the Service.",
             "Accounts of staff, testers, bloggers and streamers may operate on special conditions: with a balance issued by the Service for testing and demonstration, and with game settings, including chances, that differ from the settings of ordinary users. Special conditions of one account do not change the chances of other users. Results on such accounts, including in streams, videos and the win feed, do not show or guarantee the results of other users.",
             "Stars and items issued by the Service for testing and demonstration are not intended for withdrawal. Withdrawal requests from accounts that received such credits are reviewed manually.",
             "Special conditions do not give their holder administrator rights and do not release them from these Terms. The Service may revoke them at any time.",
@@ -204,7 +204,7 @@
             "Support does not hand out gifts or Stars on request, does not count tasks in place of the partner, does not compensate losses and does not disclose review criteria.",
             "Insults, threats, blackmail, spam, flooding, advertising, begging, deception and impersonating another person or a staff member are forbidden in support. The Service may leave such messages unanswered and limit or close access to support.",
             "The Service tries to answer quickly but does not guarantee a response time. Repeated messages on the same matter do not speed up the queue.",
-            "Official LootUp accounts: the bot @MonnUpbot, the news channel @monn_up, support @lootupsupport and the support bot @lootupsupportbot; the official website is lootup.io. Staff do not write first asking you to transfer money, Stars or gifts, and do not sell \"schemes\". The Service is not responsible for the actions of those who impersonate LootUp."
+            "Official MathUP accounts: the bot @MonnUpbot, the news channel @monn_up, support @lootupsupport and the support bot @lootupsupportbot; the official website is lootup.io. Staff do not write first asking you to transfer money, Stars or gifts, and do not sell \"schemes\". The Service is not responsible for the actions of those who impersonate MathUP."
           ]
         ],
         [
@@ -238,10 +238,10 @@
         [
           "Intellectual property",
           [
-            "The LootUp name and logo, design, texts, images, games, software code and other materials of the Service belong to the Service or are used by it on a lawful basis.",
-            "You are granted a simple personal right to use the Service for its intended purpose. It is forbidden to copy, modify, decompile and distribute the Service's materials and code, to create copies and \"mirrors\" of the Service, or to use the LootUp name in a way that makes you appear to be the Service.",
+            "The MathUP name and logo, design, texts, images, games, software code and other materials of the Service belong to the Service or are used by it on a lawful basis.",
+            "You are granted a simple personal right to use the Service for its intended purpose. It is forbidden to copy, modify, decompile and distribute the Service's materials and code, to create copies and \"mirrors\" of the Service, or to use the MathUP name in a way that makes you appear to be the Service.",
             "The names and images of Telegram gifts and the trademarks of Telegram and partners belong to their owners and are shown for descriptive purposes.",
-            "By publishing a story or video about LootUp under a promotion or programme, you allow the Service to refer to it and show it in the Service's materials."
+            "By publishing a story or video about MathUP under a promotion or programme, you allow the Service to refer to it and show it in the Service's materials."
           ]
         ],
         [
@@ -281,7 +281,7 @@
           [
             "On our server: your Telegram ID, name, username and language, your balance and items, top-ups, withdrawals, friends you invited, your own cases, your last 60 operations and the time of your last visit.",
             "The data are in our database at Neon (neon.com), a hosting service, on servers in Germany. An encrypted backup is kept in a private Telegram group of our admins, who can’t read the file itself. Admins see your balance, items and statistics when they check a request.",
-            "LootUp and our main game share one database, so your Telegram ID, account and Stars balance are used in both.",
+            "MathUP and our main game share one database, so your Telegram ID, account and Stars balance are used in both.",
             "Sound, language, streamer mode and other settings stay on your device. The demo in a browser keeps everything only on your device."
           ]
         ],
@@ -349,7 +349,7 @@
           [
             "A task is a request from a partner: join a channel, start a bot or open a link. You get Stars for doing it.",
             "The channels, bots and sites in tasks belong to partners, who are responsible for their content.",
-            "Tasks are optional. Everything else in LootUp works without them."
+            "Tasks are optional. Everything else in MathUP works without them."
           ]
         ],
         [
@@ -414,12 +414,12 @@
         [
           "Общие положения",
           [
-            "LootUp — развлекательный игровой сервис в Telegram: бот @LootUpBot, мини-приложение, которое открывается из бота, сайт lootup.io, новостной канал @lootup и чат поддержки @lootupsupport. Сервис включает игры, задания партнёров, бонусы, инвентарь подарков, пополнения и выводы.",
+            "MathUP — развлекательный игровой сервис в Telegram: бот @LootUpBot, мини-приложение, которое открывается из бота, сайт lootup.io, новостной канал @lootup и чат поддержки @lootupsupport. Сервис включает игры, задания партнёров, бонусы, инвентарь подарков, пополнения и выводы.",
             "Начало использования Сервиса — запуск бота, открытие мини-приложения или вход на сайте lootup.io — означает, что вы полностью принимаете эти Условия и связанные документы, перечисленные в разделе 16. Если вы не согласны, не пользуйтесь Сервисом.",
             "В некоторых местах Сервис просит подтвердить согласие кнопкой (например, перед первым заданием партнёра). Такое подтверждение дополняет эти Условия и не отменяет пункт 1.2.",
             "Начиная пользоваться Сервисом, вы подтверждаете, что вам исполнилось 18 лет (или больше, если закон вашей страны требует более высокого возраста), и отвечаете за достоверность этого подтверждения. Если окажется, что это не так, Сервис может закрыть аккаунт; в этом случае ваши собственные неиспользованные пополнения рассматриваются по пункту 8.10.",
             "Сервис не предназначен для стран и территорий, где такие сервисы запрещены или ограничены законом. Вы сами проверяете, разрешено ли вам пользоваться Сервисом по законам вашей страны, и сами отвечаете за их соблюдение, включая уплату налогов, если она требуется.",
-            "LootUp не связан с Telegram, не одобрен и не спонсируется им. LootUp также не является представителем платформ и рынков подарков, платёжных и криптовалютных сервисов и партнёров, чьи задания показаны в Сервисе.",
+            "MathUP не связан с Telegram, не одобрен и не спонсируется им. MathUP также не является представителем платформ и рынков подарков, платёжных и криптовалютных сервисов и партнёров, чьи задания показаны в Сервисе.",
             "Сервис не гарантирует заработок, выигрыш, наличие заданий, постоянную доступность игр, способов пополнения и вывода, а также неизменность цен и оценок подарков.",
             "Набор игр, заданий, бонусов, способов пополнения и вывода, а также их условия, лимиты и курсы могут меняться. Действуют условия, показанные в интерфейсе в момент совершения действия."
           ]
@@ -427,8 +427,8 @@
         [
           "Характер Сервиса и Stars",
           [
-            "LootUp — это игра и развлечение. Сервис не является банком, платёжной системой, биржей, инвестиционным продуктом или местом работы. Участие в заданиях и акциях не создаёт между вами и Сервисом трудовых или подрядных отношений.",
-            "Stars на балансе LootUp (далее — Stars) — внутриигровая условная расчётная единица Сервиса. В Stars показывается баланс, делаются ставки, начисляются награды и оцениваются предметы. Название и знак у них те же, что у Telegram Stars, которыми можно пополнить баланс, но это не Telegram Stars, и вывести их как Telegram Stars нельзя.",
+            "MathUP — это игра и развлечение. Сервис не является банком, платёжной системой, биржей, инвестиционным продуктом или местом работы. Участие в заданиях и акциях не создаёт между вами и Сервисом трудовых или подрядных отношений.",
+            "Stars на балансе MathUP (далее — Stars) — внутриигровая условная расчётная единица Сервиса. В Stars показывается баланс, делаются ставки, начисляются награды и оцениваются предметы. Название и знак у них те же, что у Telegram Stars, которыми можно пополнить баланс, но это не Telegram Stars, и вывести их как Telegram Stars нельзя.",
             "Stars — не деньги, не электронные деньги, не ценная бумага, не вклад, не криптовалюта и не цифровой финансовый актив. Stars существуют только внутри Сервиса; их нельзя передать другому пользователю или использовать вне Сервиса.",
             "Stars не имеют установленной денежной стоимости вне Сервиса. Курсы и оценки, которые Сервис показывает при пополнении, выводе, покупке и продаже предметов, — внутренние расчётные величины. Сервис может их менять.",
             "Ваше право на Stars — это только право использовать их внутри Сервиса по этим Условиям. Stars не подлежат обязательному обмену на деньги, криптовалюту, Telegram Stars, подарки или что-либо ещё.",
@@ -536,7 +536,7 @@
             "Для вывода может быть доступен не весь баланс: учитываются отыгрыш, существующие заявки, лимиты и проверки.",
             "<b>Проверка.</b> Часть заявок исполняется автоматически, часть вручную проверяет сотрудник. Сервис может направить любую заявку на ручную проверку и попросить у вас пояснения. Сроки, показанные в интерфейсе или названные поддержкой, приблизительны и не являются обязательством. Статусы «в обработке», «готовится к отправке» и «проверка доставки» ещё не означают доставку. Заявка может ждать, пока Сервис пополнит резерв для отправки; повторно с вас ничего не списывается.",
             "Сервис может задержать заявку на время проверки или отклонить её, если есть признаки нарушения этих Условий, оспоренный или возвращённый платёж, ошибочное начисление, санкция по разделу 12 или если заявку нельзя исполнить. При отклонении Stars или предмет возвращаются на аккаунт, кроме случаев, когда они списываются по разделу 12 или пункту 13.6.",
-            "<b>Только себе.</b> Подарки отправляются только на тот аккаунт Telegram, к которому привязан аккаунт LootUp. GRAM выводятся на адрес кошелька, указанный вами в заявке; за его правильность отвечаете вы. Выводить для третьих лиц или на чужой кошелёк запрещено.",
+            "<b>Только себе.</b> Подарки отправляются только на тот аккаунт Telegram, к которому привязан аккаунт MathUP. GRAM выводятся на адрес кошелька, указанный вами в заявке; за его правильность отвечаете вы. Выводить для третьих лиц или на чужой кошелёк запрещено.",
             "<b>Подарки за Stars.</b> Цена подарка в Stars показывается до подтверждения и списывается при создании заявки. Если к моменту отправки подарок в Telegram подорожал, закончился или недоступен, Сервис ничего не отправляет автоматически: заявка переходит на ручную проверку, а ваши Stars остаются зарезервированными под неё. Если такого же подарка в Telegram больше нет, Сервис может отправить другой подарок той же стоимости или вернуть Stars.",
             "<b>NFT-подарки.</b> Сервис передаёт экземпляр той же коллекции и той же модели — из собственного запаса или купленный на рынке. Модель отличаться не может. Если у предмета указан фон Black или Onyx Black, он тоже сохраняется. Другой фон, символ и номер экземпляра могут отличаться. Оценка в Stars и цена покупки экземпляра могут различаться; доплачивать вам не нужно. Если цена коллекции выросла с момента заявки или подходящего экземпляра нет, Сервис может подождать, подтвердить покупку по новой цене, с вашего согласия отправить равноценную замену или вернуть предмет в инвентарь. Если рыночная цена изменилась между заявкой и отправкой, разница вам не выплачивается и с вас не взимается.",
             "<b>GRAM (TON).</b> Курс и сумма к получению фиксируются в заявке на ограниченное время и показываются до подтверждения. Комиссии сети и платёжного сервиса, если они есть, показываются до подтверждения. При сбое источника курса пополнения и выводы в GRAM временно приостанавливаются.",
@@ -552,7 +552,7 @@
           [
             "Сотрудничество с блогерами, стримерами и авторами видео и клипов ведётся по отдельным договорённостям с Сервисом и только со взрослыми. Если такая договорённость отличается от этих Условий, в отношении её предмета действует договорённость, а во всём остальном — эти Условия.",
             "Выплаты и бонусы по таким программам начисляются только на условиях программы и после проверки результата. Накрученные просмотры, чужие видео, ложные обещания зрителям и нарушение условий программы лишают права на выплату; уже выплаченное может быть списано.",
-            "Автор не вправе обещать зрителям гарантированный выигрыш или заработок, обращаться к несовершеннолетним, выдавать тестовый баланс за собственные деньги без пояснения, продавать промокоды, аккаунты и подарки от имени LootUp. Личные промокоды стримеров действуют в пределах, установленных Сервисом.",
+            "Автор не вправе обещать зрителям гарантированный выигрыш или заработок, обращаться к несовершеннолетним, выдавать тестовый баланс за собственные деньги без пояснения, продавать промокоды, аккаунты и подарки от имени MathUP. Личные промокоды стримеров действуют в пределах, установленных Сервисом.",
             "Аккаунты сотрудников, тестировщиков, блогеров и стримеров могут работать на особых условиях: с балансом, выданным Сервисом для тестирования и демонстрации, и с настройками игр, включая шансы, которые отличаются от настроек обычных пользователей. Особые условия одного аккаунта не меняют шансы других пользователей. Результаты на таких аккаунтах, в том числе в стримах, видео и ленте выигрышей, не показывают и не гарантируют результаты других пользователей.",
             "Stars и предметы, выданные Сервисом для тестирования и демонстрации, не предназначены для вывода. Заявки на вывод с аккаунтов, получивших такие начисления, проверяются вручную.",
             "Особые условия не дают их обладателю прав администратора и не освобождают его от этих Условий. Сервис может отменить их в любое время.",
@@ -572,7 +572,7 @@
             "Поддержка не раздаёт подарки и Stars по просьбе, не засчитывает задания вместо партнёра, не компенсирует проигрыши и не раскрывает критерии проверок.",
             "В поддержке запрещены оскорбления, угрозы, шантаж, спам, флуд, реклама, попрошайничество, обман и выдача себя за другого человека или сотрудника. Сервис может оставлять такие сообщения без ответа и ограничить или закрыть доступ к поддержке.",
             "Сервис старается отвечать быстро, но не гарантирует срок ответа. Повторные сообщения по тому же вопросу не ускоряют очередь.",
-            "Официальные аккаунты LootUp: бот @MonnUpbot, новостной канал @monn_up, поддержка @lootupsupport и бот поддержки @lootupsupportbot; официальный сайт — lootup.io. Сотрудники не пишут первыми с просьбой перевести деньги, Stars или подарки и не продают «схемы». Сервис не отвечает за действия тех, кто выдаёт себя за LootUp."
+            "Официальные аккаунты MathUP: бот @MonnUpbot, новостной канал @monn_up, поддержка @lootupsupport и бот поддержки @lootupsupportbot; официальный сайт — lootup.io. Сотрудники не пишут первыми с просьбой перевести деньги, Stars или подарки и не продают «схемы». Сервис не отвечает за действия тех, кто выдаёт себя за MathUP."
           ]
         ],
         [
@@ -606,10 +606,10 @@
         [
           "Интеллектуальная собственность",
           [
-            "Название и логотип LootUp, дизайн, тексты, изображения, игры, программный код и другие материалы Сервиса принадлежат Сервису или используются им на законном основании.",
-            "Вам предоставляется простое личное право использовать Сервис по назначению. Запрещено копировать, изменять, декомпилировать и распространять материалы и код Сервиса, создавать копии и «зеркала» Сервиса, а также использовать название LootUp так, чтобы выдавать себя за Сервис.",
+            "Название и логотип MathUP, дизайн, тексты, изображения, игры, программный код и другие материалы Сервиса принадлежат Сервису или используются им на законном основании.",
+            "Вам предоставляется простое личное право использовать Сервис по назначению. Запрещено копировать, изменять, декомпилировать и распространять материалы и код Сервиса, создавать копии и «зеркала» Сервиса, а также использовать название MathUP так, чтобы выдавать себя за Сервис.",
             "Названия и изображения подарков Telegram и товарные знаки Telegram и партнёров принадлежат их владельцам и показаны в описательных целях.",
-            "Публикуя историю или видео о LootUp в рамках акции или программы, вы разрешаете Сервису ссылаться на них и показывать их в материалах Сервиса."
+            "Публикуя историю или видео о MathUP в рамках акции или программы, вы разрешаете Сервису ссылаться на них и показывать их в материалах Сервиса."
           ]
         ],
         [
@@ -649,7 +649,7 @@
           [
             "На нашем сервере: ID в Telegram, имя, ник и язык, баланс и предметы, пополнения, выводы, приглашённые друзья, ваши кейсы, последние 60 операций и время последнего визита.",
             "Данные хранятся в нашей базе данных у хостинга Neon (neon.com), на серверах в Германии. Зашифрованная резервная копия лежит в закрытой группе наших админов в Telegram, сам файл админы прочитать не могут. Админы видят ваш баланс, предметы и статистику, когда проверяют заявку.",
-            "У LootUp и нашей основной игры общая база данных, поэтому ваш ID в Telegram, аккаунт и баланс Stars используются в обеих.",
+            "У MathUP и нашей основной игры общая база данных, поэтому ваш ID в Telegram, аккаунт и баланс Stars используются в обеих.",
             "Звук, язык, режим стримера и другие настройки остаются на вашем устройстве. Демо в браузере хранит всё только на вашем устройстве."
           ]
         ],
@@ -717,7 +717,7 @@
           [
             "Задание это просьба партнёра: подписаться на канал, запустить бота или открыть ссылку. За выполнение начисляются Stars.",
             "Каналы, боты и сайты в заданиях принадлежат партнёрам. Они сами отвечают за их содержание.",
-            "Выполнять задания необязательно. Всё остальное в LootUp работает и без них."
+            "Выполнять задания необязательно. Всё остальное в MathUP работает и без них."
           ]
         ],
         [

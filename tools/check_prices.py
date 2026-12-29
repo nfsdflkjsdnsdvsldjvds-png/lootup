@@ -21,7 +21,7 @@ HOUR = 3600
 def get(url, tries=4):
     for n in range(tries):
         try:
-            with urlopen(Request(url, headers={'User-Agent': 'LootUp check'}), timeout=75) as a:      # a sleeping server needs a minute
+            with urlopen(Request(url, headers={'User-Agent': 'MathUP check'}), timeout=75) as a:      # a sleeping server needs a minute
                 return json.load(a)
         except (OSError, ValueError):
             if n == tries - 1:

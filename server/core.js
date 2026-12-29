@@ -1,4 +1,4 @@
-/* Made by tools/core.py from scripts/game.js and tools/rules.js, don't edit. The prices, prizes and chances of LootUp, the same lines the page runs */
+/* Made by tools/core.py from scripts/game.js and tools/rules.js, don't edit. The prices, prizes and chances of MathUP, the same lines the page runs */
 'use strict';
 const window = { LOOTUP_CONFIG: {}, LOOTUP_DATA: globalThis.DATA }, crypto = {};   // DATA: the files from assets/data/, game.py puts them in
 class TextEncoder { encode(s) { return Uint8Array.from(unescape(encodeURIComponent(String(s))), c => c.charCodeAt(0)); } }
@@ -403,7 +403,7 @@ function draw(k = 1) {
 
 const TINT = D.cases.colors;
 // Names typed by players: letters, digits and a few signs only, so no links and no markup
-const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'LootUp';
+const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'MathUP';
 /* Cases made by players. The player picks the NFTs, the price and the chances follow from them:
    the same 40/60 split and the same return as everywhere else, and out of all fitting prices the one where the best prize is closest to four prices */
 const PLAYER = new Map();

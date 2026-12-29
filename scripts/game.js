@@ -290,7 +290,7 @@ window.LOOTUP_RUN = () => {
     const MONO = D.cases.single;
     const CASES = [D.cases.free].concat(D.cases.cases.map(c => ({ id: c.face, ...c })), MONO, CHEAP);
     const FAQ = D.documents.faq;
-    // Draft documents for LootUp. Change the date with every new version, and have a lawyer check them before launch
+    // Draft documents for MathUP. Change the date with every new version, and have a lawyer check them before launch
     const DOCS_DATE = D.documents.date;
     const DOCS = D.documents.docs;
     // Models that trade near the floor price, so the offer is honest: a rare model or a black backdrop costs several times more.
@@ -477,7 +477,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '391e2ffca4';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '5103750752';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -509,7 +509,7 @@ window.LOOTUP_RUN = () => {
 
     const TINT = D.cases.colors;
     // Names typed by players: letters, digits and a few signs only, so no links and no markup
-    const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'LootUp';
+    const clean = x => String(x || '').replace(/[^\p{L}\p{N} !?-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'MathUP';
     let S = LIVE ? Object.assign(START(), { balance: 0, gifts: [], uid: 1, outs: [] }) : START();
     try {
         const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && Array.isArray(saved.gifts)) { const fresh = START(); S = Object.assign(S, saved); S.gifts = S.gifts.filter(g => g && GIFTS[g.id]); S.hist = (Array.isArray(S.hist) ? S.hist : []).filter(h => h && h.k !== 'duel'); S.shared = (Array.isArray(S.shared) ? S.shared : []).filter(o => o && o.ok && o.sure); delete S.streak; S.gifts.forEach(g => { if (!Number.isInteger(g.uid)) g.uid = 1e6 + Math.floor(Math.random() * 1e9); if (g.k !== undefined && !(g.k > 0 && g.k < 1e3)) delete g.k; }); if (!(Number.isFinite(S.balance) && S.balance >= 0)) S.balance = 0; S.balance = Math.min(Math.floor(S.balance), 1e9); if (!Number.isInteger(S.uid)) S.uid = 1; S.uid = Math.max(S.uid, 1 + S.gifts.reduce((n, g) => Math.max(n, g.uid), 0)); S.stats = Object.assign(fresh.stats, S.stats); if (!['rnd', 'win', 'lose', 'top'].includes(S.next)) S.next = 'rnd'; if (!(S.dep >= 0) || saved.dep === undefined) S.dep = S.hist.reduce((n, h) => n + (h && h.k === 'top' && h.n > 0 ? Math.floor(h.n / (1 + (h.p || 0) / 100)) : 0), 0); for (const k of ['friends', 'mine', 'shared', 'drops']) if (!Array.isArray(S[k])) S[k] = []; for (const k of ['mine', 'shared']) S[k] = S[k].filter(o => o && Array.isArray(o.ids) && o.ids.every(id => GIFTS[id]) && o.ids.length >= MINE[0]).map(o => Object.assign(o, { name: clean(o.name) })); S.drops = S.drops.filter(x => x && GIFTS[x.id]); if (!Array.isArray(S.q) || S.q.length !== 6) S.q = QUICK.slice(); S.hide = Object.assign(START().hide, S.hide); if (!Array.isArray(S.hist)) S.hist = []; if (!Array.isArray(S.promos)) S.promos = []; if (!Array.isArray(S.sent)) S.sent = []; }
@@ -595,7 +595,7 @@ window.LOOTUP_RUN = () => {
     }
     async function shareText(text, url) {
         if (inTG && tg.openTelegramLink) return tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text));
-        if (navigator.share) { try { await navigator.share({ title: 'LootUp', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+        if (navigator.share) { try { await navigator.share({ title: 'MathUP', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
         copy(text + ' ' + url); toast(t('copied'));
     }
     const STAR = '<svg class="st" aria-hidden="true"><use href="#i-star"/></svg>';   // the sign of Stars
@@ -874,7 +874,7 @@ window.LOOTUP_RUN = () => {
         const showBack = !nativeBack && stack.length > 1;
         $('#bar').innerHTML = `
     ${showBack ? `<button class="back" data-a="back" aria-label="${t('back')}" ${busy ? 'disabled' : ''}>${ico('i-back')}</button>` : ''}
-    <div class="brand">${logo()}${showBack ? '' : '<span>LootUp</span>'}</div>
+    <div class="brand">${logo()}${showBack ? '' : '<span>MathUP</span>'}</div>
     ${LIVE ? '' : `<button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>`}
     <div class="bal"><button class="bal-n" data-a="topup" aria-label="${t('balance')}: ${S.hide.bal ? DOTS : nf(S.balance)}. ${t('topup')}">${STAR}<span id="bal">${S.hide.bal ? DOTS : nf(shownBalance)}</span></button><button class="bal-p" data-a="tab" data-v="profile" aria-label="${t('profile')}">${ava()}</button></div>`;
     }
@@ -2523,11 +2523,11 @@ window.LOOTUP_RUN = () => {
     async function drawStory(o) {
         const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1920, bd = anyBack(o.lk) ? ['', '#8b909a', '#50545d'] : BACKDROPS[o.lk[1]];
         const sans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', disp = 'Dela, ' + sans;
-        try { await document.fonts.load('400 80px Dela', 'LootUp Лутап 0123'); } catch (e) { }
+        try { await document.fonts.load('400 80px Dela', 'MathUP Лутап 0123'); } catch (e) { }
         const text = (s, y, size, font, color, max = 940, weight = 400) => { x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = `${weight} ${size}px ${font}`; size -= 2; } while (x.measureText(s).width > max && size > 20); x.fillText(s, W / 2, y); return x.measureText(s).width; };
         const glow = (y, rad, color) => { const g = x.createRadialGradient(W / 2, y, 0, W / 2, y, rad); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); };
         x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalAlpha = .62; glow(760, 980, bd[1]); x.globalAlpha = 1; glow(1900, 620, 'rgba(255,63,127,.34)');
-        const lw = text('LootUp', 262, 84, disp, '#fff');
+        const lw = text('MathUP', 262, 84, disp, '#fff');
         try { const im = await svgPic('i-logo', '#ff3f7f'); x.drawImage(im, W / 2 - lw / 2 - 132, 206, 108, 108); } catch (e) { }
         const T = 720, X = (W - T) / 2, Y = 400;
         x.save(); x.beginPath(); if (x.roundRect) x.roundRect(X, Y, T, T, 92); else x.rect(X, Y, T, T); x.clip();
@@ -2562,16 +2562,16 @@ window.LOOTUP_RUN = () => {
     async function sendStory() {
         const blob = storyBlob; if (!blob) return;
         if (STORY_API && inTG && ver('7.8') && tg.shareToStory) {
-            try { const { url } = await (await fetch(STORY_API, { method: 'POST', body: blob })).json(); if (/^https:/.test(url)) { tg.shareToStory(url, { text: 'LootUp ' + refLink(), widget_link: { url: refLink(), name: 'LootUp' } }); return; } } catch (e) { }
+            try { const { url } = await (await fetch(STORY_API, { method: 'POST', body: blob })).json(); if (/^https:/.test(url)) { tg.shareToStory(url, { text: 'MathUP ' + refLink(), widget_link: { url: refLink(), name: 'MathUP' } }); return; } } catch (e) { }
         }
-        const file = new File([blob], 'lootup.jpg', { type: 'image/jpeg' });
+        const file = new File([blob], 'mathup.jpg', { type: 'image/jpeg' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: refLink() }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
         saveStory();
     }
     function saveStory() {
         if (!storyBlob) return;
         if (inTG) { toast(t('stHold')); return; }
-        const a = document.createElement('a'); a.href = URL.createObjectURL(storyBlob); a.download = 'lootup.jpg'; document.body.append(a); a.click(); a.remove(); toast(t('stSaved'));
+        const a = document.createElement('a'); a.href = URL.createObjectURL(storyBlob); a.download = 'mathup.jpg'; document.body.append(a); a.click(); a.remove(); toast(t('stSaved'));
     }
 
     /* =====================================================================

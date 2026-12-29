@@ -59,6 +59,8 @@ async def main():
                       ('Use the BRPT you earn in our main game: play Parabola and Progression and upgrade your NFT items. 18+', True),
                       ('Use the BRPT you earn in our main game: fly the rocket, walk the cow and upgrade your NFT items. The rules and chances are shown in advance.\n\nBRPT is not money and has no established money value outside LootUp. 18+', True),
                       ('Тратьте BRPT из нашей основной игры: запускайте ракетку, водите коровку и улучшайте свои NFT-предметы. Правила и шансы видны заранее.\n\nBRPT это не деньги, вне LootUp у них нет установленной денежной стоимости. 18+', True),
+                      ('Use the Stars you earn in our main game: fly the rocket, walk the cow and upgrade your NFT items. The rules and chances are shown in advance.\n\nStars on the game balance are not money and not Telegram Stars, and they have no established money value outside LootUp. 18+', True),
+                      ('Тратьте Stars из нашей основной игры: запускайте ракетку, водите коровку и улучшайте свои NFT-предметы. Правила и шансы видны заранее.\n\nStars на балансе игры это не деньги и не Telegram Stars, вне LootUp у них нет установленной денежной стоимости. 18+', True),
                       ('', True), ('The owner wrote this. 18+', False), (bot.TEXT['en']['about'], False)):
         s, calls = new(), []
 
@@ -68,6 +70,15 @@ async def main():
         s.api = api
         await s.dress()
         assert (('setMyDescription', {'description': bot.TEXT['en']['about']}) in calls) == want and not [c for c in calls if c[0] == 'setMyShortDescription'], now
+    for now, want in (('LootUp 🎁', 'MathUP 🎁'), ('MathUP', None), ('Something else', None)):
+        s, calls = new(), []
+
+        async def api(method, **d):
+            calls.append((method, d))
+            return {'name': now, 'description': 'My own', 'short_description': 'My own'} if method.startswith('getMy') else True
+        s.api = api
+        await s.dress()
+        assert [d['name'] for m, d in calls if m == 'setMyName'] == ([want] if want else []), now
     print('All checks of the profile passed')
 
 
