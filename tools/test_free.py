@@ -163,6 +163,58 @@ async def main():
         assert new.has('free') and new.players()['1']['s']['gifts'] == [{'uid': 1, 'id': 'toybear', 'lk': ['Wizard', 0]}]
         new.close()
 
+    # /luck: the chances of one player are higher, only for free Stars, and the page shows the chance the server plays with
+    for i in (21, 22, 23):
+        game.meet({'id': i, 'first_name': f'P{i}', 'username': f'p{i}'})
+    boss, say = {'id': 99, 'username': 'boss'}, lambda text: game.command(boss, text, 'ru')
+
+    async def level(user):
+        return 'admin' if user['id'] == 99 else ''
+    game.level, was = level, game.level
+    assert await game.command({'id': 21, 'username': 'p21'}, '/luck @p21 50', 'ru') is None, 'a player can not do it'
+    for i in (21, 22):
+        await do(i, '!give', n=10 ** 9)
+    await do(23, '!paid', n=10 ** 9)
+    for bad in ('/luck @p21', '/luck @p21 201', '/luck @p21 -5', '/luck @p21 1.5'):
+        assert 'от 0 до 200' in await say(bad), bad
+    assert '20%' in await say('/luck @p21 20') and of(21)['luck'] == 20 and 'выше на 20%' in await say('/player @p21')
+    await say('/luck @p23 20')
+    up = "(() => { const e = upEntry(0); e.uids = []; e.stars = 5000; e.ch = 50; const u = calc(e); return { t: u.target, c: u.chance, s: e.stars }; })()"
+    lucky, usual, paid = (ask(game, of(i), up) for i in (21, 22, 23))
+    assert lucky['t'] == usual['t'] == paid['t'] and usual['c'] == paid['c'] and abs(lucky['c'] - usual['c'] * 1.2) < .011, (lucky, usual, paid)
+    N, wins, high = 700, {}, {}
+    for i, u in ((21, lucky), (22, usual)):
+        wins[i] = high[i] = 0
+        for _ in range(N):
+            r = (await do(i, 'upgrade', uids=[], stars=u['s'], ch=50, mul=0, lock=None, target=u['t'], chance=u['c']))['res']
+            assert r['won'] == (r['roll'] < u['c'])
+            wins[i] += r['won']
+    assert abs(wins[21] / N * 100 - lucky['c']) < 7 and abs(wins[22] / N * 100 - usual['c']) < 7, wins
+    assert all(g['f'] for g in of(21)['gifts']) and of(21)['free'] == of(21)['balance'], 'everything won stays free'
+    await refused(21, [of(21)['gifts'][0]['uid']])
+    try:                                                # a page that does not know about the mode yet shows another chance: nothing is played
+        await do(21, 'upgrade', uids=[], stars=usual['s'], ch=50, mul=0, lock=None, target=usual['t'], chance=usual['c'])
+        raise AssertionError('played with a chance the player has not seen')
+    except No as e:
+        assert str(e) == 'changed', e
+    for i, k in ((21, 1.2), (22, 1), (23, 1)):
+        for _ in range(12):
+            await do(i, 'cow', bet=100, q=1.5)
+            if of(i)['cow']:
+                c = of(i)['cow']
+                assert c.get('l', 0) == (20 if k > 1 else 0) and c['far'] == ask(game, {}, f"safeSteps(1.5, {c['f']['x']!r}, 100, {k})"), c
+                await do(i, 'take', n=1)
+            await do(i, 'rocket', bet=100, auto=1.5)
+            f = of(i)['rk']
+            assert f.get('l', 0) == (20 if k > 1 else 0) and f['gone'] == ask(game, {}, f"goneAt({f['f']['x']!r}, {k})"), f
+            game.players[str(i)]['s']['rk'] = None
+    third = Game(SimpleNamespace(), 'x' * 16, lambda code: '', db=game.db)
+    third.support, third.store = game.support, game.store
+    await third.ready()
+    assert third.players['21']['s']['luck'] == 20, 'the mode got lost in a restart'
+    assert 'обычные' in await say('/luck @p21 0') and ask(game, of(21), up)['c'] == usual['c']
+    game.level = was
+
     info = (await do(1, '!about'))['res']
     assert info['free'] == of(1)['free'] and info['marked'] == len(of(1)['gifts'])
     await game.close()

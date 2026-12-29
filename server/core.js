@@ -309,6 +309,10 @@ const UPGRADE_RATE = D.settings.upgrade.rate, UPGRADE_FADE = D.settings.upgrade.
 const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE, 100 * UPGRADE_RATE * q / (1 + UPGRADE_FADE * q)); };
 const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
 const MAX_CHANCE = D.settings.upgrade.maxChance;
+// Demo mode, /luck of an admin: S.luck is by how many percent the chances of this account are higher. Only a stake that is all free Stars counts, and what it wins can't be withdrawn.
+// The page always shows the raised chance, because that is the one the server plays with, and the line at the top says that the mode is on
+const LUCK_TOP = 95, luckOf = free => free && S.luck ? 1 + S.luck / 100 : 1;
+const allFree = (stars, gs) => gs.every(g => g.f) && (!stars || S.balance - S.free <= 0);      // paid Stars are spent first
 const MIN_CHANCE = D.settings.upgrade.minChance;
 const CASES_ON = D.settings.cases.on;             // the cases are switched off: nobody sees or opens one. true brings them back, but the bot no longer checks players' own cases
 /* The rocket. The stake goes up with it, and the player has to take the money before it is gone.
@@ -319,7 +323,7 @@ const CASES_ON = D.settings.cases.on;             // the cases are switched off:
 const ROCKET = D.settings.rocket;
 const heightAt = ms => 1 + Math.pow(Math.max(0, ms) / 1000, 2) / ROCKET.curve;
 const timeOf = y => Math.sqrt(Math.max(0, y - 1) * ROCKET.curve) * 1000;
-const goneAt = x => { const y = Math.floor(ROCKET.return / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
+const goneAt = (x, k = 1) => { const y = Math.floor(ROCKET.return * k / (1 - x) * 100) / 100; return y < 1.01 ? 1 : Math.min(y, 1e6); };
 const digits = y => Math.floor(y * 100 + 1e-6) / 100;
 // A stake is Stars or NFTs. NFTs count with their price and may be worth more than the largest stake in Stars, so the winnings have a limit too: a dear stake reaches it at a lower multiplier
 const MAX_GIFTS = ROCKET.maxWin / 2, capOf = bet => Math.floor(ROCKET.maxWin / bet * 100 + 1e-6) / 100;
@@ -346,7 +350,7 @@ const prizeAt = (f, y) => (f.prizes || [])[Math.floor((timeOf(y) + 1) / HOLD)] |
 const COW = D.settings.cow;
 const term = (q, n) => digits(Math.pow(q, n));
 const lastStep = (q, bet = ROCKET.bets[0]) => { let n = 0; while (Math.pow(q, n + 1) <= Math.min(COW.maxX, ROCKET.maxWin / bet)) n++; return n; };      // here the money is taken by itself
-const safeSteps = (q, x, bet) => { const far = COW.return / (1 - x), top = lastStep(q, bet); let n = 0; while (n < top && Math.pow(q, n + 1) <= far) n++; return n; };
+const safeSteps = (q, x, bet, k = 1) => { const far = COW.return * k / (1 - x), top = lastStep(q, bet); let n = 0; while (n < top && Math.pow(q, n + 1) <= far) n++; return n; };
 const stepPrizes = (bet, q) => Array.from({ length: lastStep(q, bet) + 1 }, (_, n) => n ? bestFor(paysOut(bet, term(q, n))) : null);
 // 'black' keeps the app black for everyone, 'telegram' follows the user's Telegram theme
 const LOOK = 'black';
@@ -487,7 +491,7 @@ function calc(e) {
         // There is hardly ever an NFT with exactly the chance the player set, so the prize is the one that comes closest, and the chance shown and played is the real one of that NFT
         const off = a => Math.abs(cents(odds(a)) - e.ch), a = list.reduce((x, y) => !x || off(y) <= off(x) ? y : x, null); u.target = a && a.key;
     }
-    if (u.target) u.chance = cents(odds(aimOf(u.target)));
+    if (u.target) { const k = luckOf(allFree(e.stars, gs)), c = odds(aimOf(u.target)); u.chance = cents(k > 1 ? Math.max(c, Math.min(LUCK_TOP, c * k)) : c); }
     return u;
 }
 const log = (k, x) => { S.hist.unshift(Object.assign({ k, t: Date.now() }, x)); S.hist.length = Math.min(S.hist.length, 100); };
@@ -514,7 +518,7 @@ class Stop extends Error {}
 const need = (ok, code) => { if (!ok) throw new Stop(code); };
 const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const HIST = D.settings.history, OUT_MAX = D.settings.withdrawals.maxNfts, OUT_WAIT = D.settings.withdrawals.maxWaiting;       // operations kept per player, NFTs in one withdrawal, withdrawals waiting at a time
-const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', rk: null, cow: null, stats: { cases: 0, ups: 0, wins: 0, rides: 0, walks: 0, best: null } });
+const NEW = () => ({ balance: 0, free: 0, gifts: [], uid: 1, dailyAt: 0, hist: [], promos: [], sent: [], fair: null, dep: 0, friends: [], mine: [], shared: [], drops: [], outs: [], made: 0, by: '', me: '', rk: null, cow: null, luck: 0, stats: { cases: 0, ups: 0, wins: 0, rides: 0, walks: 0, best: null } });
 let fx = [];                                       // what an action does outside of this player's data
 const items = uids => {
   need(Array.isArray(uids) && uids.length && uids.length <= 5000 && uids.every(Number.isInteger) && new Set(uids).size === uids.length, 'bad');
@@ -531,7 +535,7 @@ const land = out => {
   const all = r.won ? paysOut(f.bet, r.y) : 0, p = r.won && prizeAt(f, r.y), n = p ? all - p.v : all; S.rk = null;
   earn(n, f.free ? Math.min(n, Math.ceil(n * f.free / f.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (f.free) g.f = 1; best(p.id, p.v); }
   S.stats.rides = (S.stats.rides || 0) + 1;
-  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - paid(f), r: f.at, f: f.f, ...staked(f), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
+  log('rk', { won: r.won, y: r.y, gone: f.gone, b: f.bet, n: n - paid(f), r: f.at, f: f.f, ...lucked(f), ...staked(f), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) }); return r;
 };
 // The stake of the rocket and the cow: Stars, or up to MAX_STAKE NFTs that count with the price they are sold for. gift: how many there were and the first of them, for the page
 const stakeOf = (bet, uids) => {
@@ -541,12 +545,14 @@ const stakeOf = (bet, uids) => {
 };
 // n in the history is what happened to the balance, so NFTs in the stake are not in it
 const staked = f => f.gift ? { nq: f.gift.q, from: f.gift.id, flk: f.gift.lk } : {}, paid = f => f.gift ? 0 : f.bet;
+// The demo mode of an account counts only for a stake that is all free Stars. The history keeps it, so the check of a game comes out right
+const lucky = st => S.luck && st.free === st.bet ? { l: S.luck } : {}, lucked = f => f.l ? { l: f.l } : {};
 // The end of the cow's walk
 const walked = won => {
   const c = S.cow, y = won ? term(c.q, c.n) : 0, all = won ? paysOut(c.bet, y) : 0, p = won && c.prizes[c.n], n = p ? all - p.v : all; S.cow = null;
   earn(n, c.free ? Math.min(n, Math.ceil(n * c.free / c.bet)) : 0); if (p) { const g = newGift(p.id, p.lk, p.k); if (c.free) g.f = 1; best(p.id, p.v); }
   S.stats.walks = (S.stats.walks || 0) + 1;
-  log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - paid(c), r: c.at, f: c.f, ...staked(c), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
+  log('cow', { won, y, s: c.n, far: c.far, q: c.q, b: c.bet, n: n - paid(c), r: c.at, f: c.f, ...lucked(c), ...staked(c), ...(p ? { id: p.id, lk: p.lk, v: p.v } : {}) });
 };
 const goOn = () => { const c = S.cow; if (c.n + 1 > c.far) return walked(false); c.n++; if (c.n >= lastStep(c.q, c.bet)) walked(true); };
 const ACT = {
@@ -554,7 +560,7 @@ const ACT = {
   // The stake and the first step
   cow({ bet, q, uids }) {
     need(!S.cow, 'flying'); need(COW.ratios.includes(q), 'bad');
-    const st = stakeOf(bet, uids), proof = draw()[0]; S.cow = { ...st, q, n: 0, prizes: stepPrizes(bet, q), at: NOW, far: safeSteps(q, proof.x, bet), f: proof }; goOn(); return { at: NOW };
+    const st = stakeOf(bet, uids), proof = draw()[0]; const l = lucky(st); S.cow = { ...st, ...l, q, n: 0, prizes: stepPrizes(bet, q), at: NOW, far: safeSteps(q, proof.x, bet, 1 + (l.l || 0) / 100), f: proof }; goOn(); return { at: NOW };
   },
   // n: the steps the page has seen. A request that comes twice doesn't make two steps
   step({ n }) { need(S.cow && S.cow.n === n, 'gone'); goOn(); },
@@ -562,7 +568,7 @@ const ACT = {
   // auto: the multiplier at which the money is taken by itself, 0 is off
   rocket({ bet, auto = 0, uids }) {
     need(!S.rk, 'flying'); need(auto === 0 || typeof auto === 'number' && auto >= 1.01 && auto <= ROCKET.maxX && digits(auto) === auto, 'bad');
-    const st = stakeOf(bet, uids), proof = draw()[0]; S.rk = { ...st, auto, prizes: prizesOf(bet, auto), at: NOW, gone: goneAt(proof.x), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
+    const st = stakeOf(bet, uids), proof = draw()[0]; const l = lucky(st); S.rk = { ...st, ...l, auto, prizes: prizesOf(bet, auto), at: NOW, gone: goneAt(proof.x, 1 + (l.l || 0) / 100), f: proof }; S.rk.end = flightEnd(S.rk); return { at: NOW };
   },
   // The player takes the money
   land() { need(S.rk, 'gone'); need(NOW - S.rk.at >= timeOf(1.01), 'early'); land(true); },
@@ -597,7 +603,7 @@ const ACT = {
     need(Array.isArray(uids) && uids.length <= MAX_STAKE, 'bad'); if (uids.length) items(uids);
     need(int(stars, 0, 1e9) && stars <= S.balance, 'stars'); need([ch, mul].every(x => typeof x === 'number' && isFinite(x) && x >= 0), 'bad');
     const e = { uids: uids.slice(), stars, ch, mul, lock: typeof lock === 'string' ? lock : null }, u = calc(e);
-    need(u.stake && u.target && e.stars === stars && u.target === target && Math.abs(u.chance - chance) < 1e-6 && u.chance >= MIN_CHANCE && u.chance <= MAX_CHANCE, 'changed');
+    need(u.stake && u.target && e.stars === stars && u.target === target && Math.abs(u.chance - chance) < 1e-6 && u.chance >= MIN_CHANCE && u.chance <= (S.luck ? LUCK_TOP : MAX_CHANCE), 'changed');
     const proof = draw()[0], roll = proof.x * 100, won = roll < u.chance, aim = aimOf(u.target), deal = aimLook(aim);
     const marked = u.gs.some(g => g.f); S.gifts = S.gifts.filter(g => !uids.includes(g.uid)); const free = spend(stars);
     const got = won ? newGift(aim.id, deal, aim.k) : null; if (got && (marked || free)) got.f = 1;
@@ -675,6 +681,8 @@ const SELF = {
   numbered({ id, n }) { const o = S.outs.find(x => x.id === id); if (o) o.n = n; for (const h of S.hist) if (h.k === 'out' && h.o === id) h.n0 = n; },
   // Free Stars from an admin. Less than nothing takes it back, the free part first
   give({ n }) { S.balance = Math.max(0, S.balance + n); S.free = Math.min(S.balance, Math.max(0, S.free + n)); log('gift', { n }); },
+  // Demo mode: the chances of this account are n percent higher, 0 is off. Only for stakes in free Stars
+  luck({ n }) { need(int(n, 0, 200), 'bad'); S.luck = n; },
   author({ n, free, code, opens, who }) { earn(n, free || 0); log('author', { n, who }); const o = S.mine.find(x => codeOf(x) === code); if (o) { o.opens = (o.opens || 0) + opens; o.got = (o.got || 0) + n; } },
   ref({ n, dep, id, who }) {
     let f = S.friends.find(x => x.id === id); if (f) S.friends.splice(S.friends.indexOf(f), 1); else f = { id, dep: 0, got: 0 };
@@ -684,7 +692,7 @@ const SELF = {
   mark({ code, sent, n, ok }) { const o = S.mine.find(x => codeOf(x) === code); if (!o) return { no: true }; if (sent) { o.sent = Date.now(); o.n = n || 0; } if (ok) { o.ok = ok; o.sure = true; } },
   // For the admins
   about() {
-    return { balance: S.balance, free: S.free, marked: S.gifts.filter(g => g.f).length, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
+    return { luck: S.luck, balance: S.balance, free: S.free, marked: S.gifts.filter(g => g.f).length, dep: S.dep, level: level(), worth: S.gifts.reduce((s, g) => s + worthOf(g), 0), items: S.gifts.length, best: S.gifts.slice().sort((a, b) => worthOf(b) - worthOf(a)).slice(0, 5).map(g => `${GIFTS[g.id].en}, ${g.lk[0]}: ${worthOf(g)}`),
       cases: S.stats.cases, rides: S.stats.rides || 0, walks: S.stats.walks || 0, ups: S.stats.ups, wins: S.stats.wins, wait: S.outs.filter(o => o.st === 'wait').length, waiting: S.outs.filter(o => o.st === 'wait').reduce((s, o) => s + o.v, 0), out: S.outs.filter(o => o.st === 'ok').length, sent: S.sent.length };
   }
 };
@@ -702,7 +710,7 @@ globalThis.play = (state, act, args, random, me, day, now) => {
     S.hist.length = Math.min(S.hist.length, HIST);
     if (!int(S.balance, 0, 1e12) || !int(S.free, 0, S.balance)) throw new Error('balance');
     const { hist, shared, fair, outs, rk, cow, ...open } = S;      // where the rocket will be gone and how far the cow gets never leaves the server before the end
-    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: ['state', 'land', 'cow', 'step', 'take'].includes(name) ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes, gift: rk.gift }, cow: cow && { bet: cow.bet, q: cow.q, n: cow.n, at: cow.at, prizes: cow.prizes, gift: cow.gift }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
+    return JSON.stringify({ state: JSON.stringify(S), res, fx, log: fresh, moved, hist: ['state', 'land', 'cow', 'step', 'take'].includes(name) ? hist : undefined, view: { ...open, outs, rk: rk && { bet: rk.bet, auto: rk.auto, at: rk.at, prizes: rk.prizes, gift: rk.gift }, cow: cow && { bet: cow.bet, q: cow.q, n: cow.n, at: cow.at, l: cow.l, prizes: cow.prizes, gift: cow.gift }, fair: { hash: fair.hash, client: fair.client, n: fair.n } } });
   } catch (e) { return JSON.stringify(e instanceof Stop ? { error: e.message } : { error: 'broken', why: String(e && e.stack || e).slice(0, 300) }); } finally { pool = ''; }
 };
 globalThis.prices = json => { S = NEW(); guest = null; takePrices(JSON.parse(json)); return true; };
