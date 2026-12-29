@@ -14,7 +14,7 @@ Admins also have commands, /admin lists them (game.py). Rights: owner, admin, su
 The bot also answers /start with a picture, sets the Play button and sends posts to all players when an admin asks for it with /post (texts: posts.py).
 Setting: BOT_TOKEN from @BotFather, as an environment variable. Never put it into this file or on GitHub.
 """
-import asyncio, base64, hashlib, json, logging, os, re, time
+import asyncio, hashlib, json, logging, os, re, time
 from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timezone
 
@@ -52,7 +52,6 @@ def what_is_wrong(text):
 
 TOKEN = find_token(os.environ.get('BOT_TOKEN', ''))
 ADDRESS = os.environ.get('RENDER_EXTERNAL_URL', '').strip().rstrip('/')
-CASE = r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}'
 SAVE = BOT['saveAfterSeconds']['postList']                   # seconds between a change of the player list and its saving
 MANY, SPAN = BOT['players']['messages'], BOT['players']['perSeconds']        # messages from one player in this many seconds
 MEDIA = ('photo', 'video', 'animation', 'audio', 'document', 'voice')      # can carry a caption
@@ -95,15 +94,6 @@ def size(text):
     return len(text.encode('utf-16-le')) // 2          # Telegram counts this way
 
 
-def case_name(code):
-    raw = code.split('_', 3)[3]
-    try:
-        name = base64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4)).decode()
-    except ValueError:
-        name = ''
-    return ' '.join(re.sub(r'[^\w &.,!?+-]', '', name).split())[:30] or '?'
-
-
 class Support:
     def __init__(self, market, approval, secret, name, game, token=TOKEN, address=ADDRESS):
         self.market, self.approval, self.secret, self.name, self.game, self.token, self.address = market, approval, secret, name, game, token, address
@@ -114,7 +104,7 @@ class Support:
         self.id = self.group = 0
         self.catching = None
         self.web, self.lang, self.lock, self.started = None, 'ru', asyncio.Lock(), asyncio.Event()       # lang: the language of the admins
-        self.seen, self.count, self.asked = OrderedDict(), defaultdict(deque), {}
+        self.seen, self.count = OrderedDict(), defaultdict(deque)
         self.people, self.file, self.loaded, self.dirty, self.saver, self.sending, self.pics = {}, 0, False, False, None, None, {}   # player: language, or '' for no posts
         self.wearing, self.face = None, 'waiting'
         self.open, self.topics = OrderedDict(), OrderedDict()            # player: (request, pinned message); request: player. Only to ask Telegram less often
@@ -267,18 +257,16 @@ class Support:
     async def dress(self):
         """The Play button at the bottom left, the text before the first Start and the commands. Texts somebody has already written in @BotFather stay"""
         await self.attempt('setChatMenuButton', menu_button=self.menu('en'))
-        now = [str(((await self.attempt(f'getMy{x}')) or {k: '?'}).get(k) or '') for x, k in (('Description', 'description'), ('ShortDescription', 'short_description'))]
-        # empty until now, or a text this program wrote itself: while it was a demo, while there were cases, while the balance was in BRPT, or while the game was called LootUp
-        long_, short = [not x or re.search(r'(?s)(Demo|Test version|open cases and build your own|upgrades and cases with open chances|play Parabola and Progression|Use the BRPT you earn|Тратьте BRPT из|(outside|вне) LootUp|Parabola, Progression, NFT items).*18\+', x) for x in now]
-        name = str(((await self.attempt('getMyName')) or {}).get('name') or '')
-        if re.search('(?i)lootup', name):                 # the old name of the game. What else the owner has put into the name stays
-            await self.attempt('setMyName', name=re.sub('(?i)lootup', 'MathUP', name))
-        for code in ('', 'ru', 'uk', 'be', 'kk'):
+        for code in ('', 'ru', 'uk', 'be', 'kk'):          # every language has texts of its own, so each one is looked at
             t, more = TEXT['ru' if code else 'en'], {'language_code': code} if code else {}
-            if long_:
-                await self.attempt('setMyDescription', description=t['about'], **more)
-            if short:
-                await self.attempt('setMyShortDescription', short_description=t['short'], **more)
+            for what, key, text in (('Description', 'description', t['about']), ('ShortDescription', 'short_description', t['short'])):
+                now = str(((await self.attempt(f'getMy{what}', **more)) or {key: '?'}).get(key) or '')
+                # empty until now, or a text this program wrote itself: while it was a demo or a simulator, while there were cases, while the balance was in BRPT, or while the game was called LootUp
+                if not now or re.search(r'(?s)(Demo|Демо|Test version|Simulator|Симулятор|NFT cases|NFT-кейсы|open cases and build your own|upgrades and cases with open chances|play Parabola and Progression|Use the BRPT you earn|Тратьте BRPT из|(outside|вне) LootUp|Parabola, Progression, NFT items).*18\+', now):
+                    await self.attempt(f'setMy{what}', **{key: text}, **more)
+            name = str(((await self.attempt('getMyName', **more)) or {}).get('name') or '')
+            if re.search('(?i)lootup', name):             # the old name of the game. What else the owner has put into the name stays
+                await self.attempt('setMyName', name=re.sub('(?i)lootup', 'MathUP', name), **more)
             await self.attempt('setMyCommands', commands=[{'command': c, 'description': t['c_' + c]} for c in ('start', 'price', *(('deposit',) if DEPOSITS else ()), 'support', 'paysupport', 'terms', 'stop')], scope={'type': 'all_private_chats'}, **more)
 
     async def wear(self):
@@ -666,21 +654,20 @@ class Support:
             if over == 1:
                 await self.say(uid, t['many'])
             return
-        code = re.search(r'startapp=(' + CASE + ')', text, re.ASCII)
         try:
             if not self.group:
                 raise Refused('no group')
             n = await self.request_of(uid)
             if n:
                 try:
-                    await self.deliver(m, n, code and code[1])
+                    await self.deliver(m, n)
                     await self.attempt('setMessageReaction', chat_id=uid, message_id=m['message_id'], reaction=[{'type': 'emoji', 'emoji': '👀'}])
                     return
                 except Refused as e:
                     if 'thread not found' not in str(e) and 'TOPIC' not in str(e):
                         raise
-            n = await self.new(user, '')
-            await self.deliver(m, n, code and code[1], True)
+            n = await self.new(user)
+            await self.deliver(m, n, True)
         except Refused as e:
             log.warning('The admins did not get a message: %s', e)
             await self.say(uid, t['closed'])
@@ -704,11 +691,11 @@ class Support:
             while len(d) > 5000:
                 d.popitem(last=False)
 
-    async def new(self, user, title):
+    async def new(self, user):
         """A new topic. Its number is the number of the request. The name it is created with stays in Telegram for good and tells the player"""
         n = (await self.api('createForumTopic', chat_id=self.group, name=head(user)[:128]))['message_thread_id']
         name = ' '.join(f"{user.get('first_name') or ''} {user.get('last_name') or ''}".split())[:50] or str(user['id'])
-        await self.attempt('editForumTopic', chat_id=self.group, message_thread_id=n, name=TEXT[self.lang]['num'].format(n=n) + ' ' + (f'{title}, ' if title else '') + name)
+        await self.attempt('editForumTopic', chat_id=self.group, message_thread_id=n, name=TEXT[self.lang]['num'].format(n=n) + ' ' + name)
         self.topics[n] = user['id']
         return n
 
@@ -722,13 +709,9 @@ class Support:
         self.remember(uid, n, sent['message_id'])
         return True
 
-    def buttons(self, code='', first=True):
-        t = TEXT[self.lang]
-        return ([[{'text': t['look'], 'url': self.app(code)}], [{'text': t['ok'], 'callback_data': 'ok'}, {'text': t['reject'], 'callback_data': 'no'}]] if code else []) + ([[{'text': t['end_it'], 'callback_data': 'end'}]] if first else [])
-
-    async def deliver(self, m, n, code=None, first=False):
+    async def deliver(self, m, n, first=False):
         top, body = head(m['from']), m.get('text') or m.get('caption') or ''
-        buttons, full = self.buttons(code, first), top + ('\n\n' + body if body else '')
+        buttons, full = [[{'text': TEXT[self.lang]['end_it'], 'callback_data': 'end'}]] if first else [], top + ('\n\n' + body if body else '')
         more = {'reply_markup': {'inline_keyboard': buttons}} if buttons else {}
         copy = dict(chat_id=self.group, message_thread_id=n, from_chat_id=m['chat']['id'], message_id=m['message_id'])
         if m.get('text') and size(full) <= 4096:
@@ -809,26 +792,6 @@ class Support:
         if say:
             await self.attempt('sendMessage', chat_id=uid, text=theirs['end'].format(n=n))
 
-    # ------------------------------------------------------------ cases
-    async def ask(self, user, code):
-        """A player sent a case from the game: a request of its own. Returns its number and whether the player can be answered in the bot"""
-        uid, now, t = user['id'], time.monotonic(), TEXT[lang_of(user)]
-        async with self.lock:
-            last = self.asked.get((uid, code))
-            if last and now - last[0] < 60:                  # the same case within a minute is a second try of the same tap
-                return last[1:]
-            if not self.group:
-                raise Refused('no group')
-            if self.busy(uid):
-                raise Refused('many')
-            c, a = case_name(code), TEXT[self.lang]
-            n = await self.new(user, a['title'].format(c=c))
-            await self.say(self.group, head(user) + '\n\n' + a['check'].format(c=c), self.buttons(code), n)
-            self.asked[uid, code] = (now, n, await self.pin(uid, n, t['case'].format(n=n, c=c)))
-            if len(self.asked) > 2000:
-                self.asked = {k: v for k, v in self.asked.items() if now - v[0] < 60}
-            return self.asked[uid, code][1:]
-
     # ------------------------------------------------------------ withdrawals
     async def shelf(self):
         """The topic with all withdrawals. It is made once, the address remembers it"""
@@ -867,25 +830,8 @@ class Support:
         if self.group:
             await self.say(self.group, ADMIN[self.lang]['wgone'].format(n=number, a=sign_of(user)), None, self.outs)
 
-    async def tell(self, uid, code, ok, lang='en'):
-        """The result goes to the player"""
-        t = TEXT[lang]
-        button = [[{'text': t['open'], 'url': self.app(f'k_{self.approval(code)}_{code[2:]}')}]] if ok else None
-        await self.say(uid, t['yes' if ok else 'no'].format(c=case_name(code)), button)
-
-    async def in_game(self, uid, code, user):
-        """An admin approved a case inside the game. True: the author got the link from the bot"""
-        try:
-            await self.tell(uid, code, True, 'ru' if re.search('[а-яё]', case_name(code), re.I) else 'en')
-            told = True
-        except (Refused, Later):
-            told = False
-        if self.group:
-            await self.attempt('sendMessage', chat_id=self.group, text=TEXT[self.lang]['game'].format(c=case_name(code), a=sign_of(user)))
-        return told
-
     async def tap(self, q):
-        """The buttons in a request: Approve, Reject, Close"""
+        """The buttons under a withdrawal, a post and a request"""
         user, m, what = q['from'], q.get('message') or {}, q.get('data')
         hush = lambda **k: self.attempt('answerCallbackQuery', callback_query_id=q['id'], **k)
         if await self.game.deposits.tap(q):
@@ -905,14 +851,14 @@ class Support:
             self.sending = asyncio.create_task(self.send_all(self.group, i, lang))
             return
         n, uid, out = m.get('message_thread_id'), self.player_of(m), re.fullmatch(r'w([ynsf]):(\d{1,20}):(\d{1,9})', what or '')
-        if (m.get('chat') or {}).get('id') != self.group or not n or not uid or not (out or what in ('ok', 'no', 'end')):
+        if (m.get('chat') or {}).get('id') != self.group or not n or not uid or not (out or what == 'end'):
             return await hush()
         role = await self.game.level(user)
         if not role:
             return await hush()
         self.lang = lang_of(user)
         t, theirs, a = TEXT[self.lang], self.lang_in(m), ADMIN[self.lang]
-        if what != 'end' and RANK[role] < RANK['admin']:
+        if out and RANK[role] < RANK['admin']:
             return await hush(text=a['low'].format(l=a['admin']), show_alert=True)
         if out:                                              # a withdrawal
             step, who, id_ = out[1], out[2], int(out[3])
@@ -937,25 +883,8 @@ class Support:
             if not again and not await self.attempt('sendMessage', chat_id=int(who), text=ADMIN[theirs][{'y': 'pyes', 'n': 'pno', 's': 'psent', 'f': 'pfail'}[step]].format(n=number)):
                 await show('\n' + t['lost'])
             return
-        links = [b.get('url', '') for row in (m.get('reply_markup') or {}).get('inline_keyboard', []) for b in row]
-        code = next((x[1] for u in links if (x := re.search(r'startapp=(' + CASE + ')$', u, re.ASCII))), '')
-        if what != 'end' and not code:
-            return await hush(text=t['nocase'], show_alert=True)
-        if what == 'end':
-            note = t['ended']
-        else:
-            if what == 'ok':
-                await self.game.mark(code.split('_')[1], code, ok=self.approval(code))
-            try:
-                await self.tell(uid, code, what == 'ok', theirs)
-                note = t['told' if what == 'ok' else 'toldno']
-            except Refused:
-                note = t['lost'] if what == 'no' else t['link'] + '\n' + self.app(f'k_{self.approval(code)}_{code[2:]}')
-        await hush()
-        await self.attempt('sendMessage', chat_id=self.group, message_thread_id=n, text=note.format(a=sign_of(user)), link_preview_options={'is_disabled': True})
-        look = [[{'text': t['look'], 'url': self.app(code)}]] if code else []
-        rows = look + ([[{'text': t['done'], 'callback_data': 'done'}]] if what == 'ok' else self.buttons(code)[1:] if what == 'no' else [])
-        await self.attempt('editMessageReplyMarkup', chat_id=self.group, message_id=m['message_id'], reply_markup={'inline_keyboard': rows})
-        if what != 'no':                                     # after a refusal the request stays open, the player may ask why
-            await self.finish(uid, n, TEXT[theirs], what == 'end')
-            await self.attempt('closeForumTopic', chat_id=self.group, message_thread_id=n)
+        await hush()                                         # a request is closed
+        await self.attempt('sendMessage', chat_id=self.group, message_thread_id=n, text=t['ended'].format(a=sign_of(user)))
+        await self.attempt('editMessageReplyMarkup', chat_id=self.group, message_id=m['message_id'], reply_markup={'inline_keyboard': []})
+        await self.finish(uid, n, TEXT[theirs])
+        await self.attempt('closeForumTopic', chat_id=self.group, message_thread_id=n)

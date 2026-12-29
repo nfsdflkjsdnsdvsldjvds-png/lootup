@@ -4,7 +4,6 @@ Telegram, through the connected account, says what an NFT is and whether it has 
   /?gift=DurovsGlasses-716  model, backdrop and symbol of one NFT
   /prices                   the price of every collection in the game, in Stars
   /setup                    one-time sign-in with a QR code, open only while no account is connected
-  /case                     players' own cases: an admin approves one, everybody can check the approval
   /bot                      support inside the bot, see support.py
   /play                     the game: results, balances, items, withdrawals, see game.py. Payments are in Telegram Stars
 
@@ -485,57 +484,6 @@ def build(market=None, support=None, game=None):
             return {**more, 'market': game.looks.source or 'data files', 'date': game.at['date'], 'ready': bool(game.looks.at), 'stars': game.at['stars'], 'none': game.at['none'], 'who': game.at.get('who', {})}
         return await guard(work, 0)
 
-    def the_code(x):
-        if len(SETUP_KEY) < 12:
-            raise Problem('not set up', 422)
-        if not isinstance(x, str) or not re.fullmatch(r'c_\w{1,20}_\d[0-9a-z]{6,24}_[A-Za-z0-9_-]{0,120}', x, re.ASCII):
-            raise Problem('not a case', 400)
-        return x
-
-    async def case(req):
-        async def work():
-            slow_down(req)
-            return {'ok': hmac.compare_digest(approval(the_code(req.query.get('c'))).encode(), req.query.get('s', '').encode())}
-        return await guard(work, 0)
-
-    async def approve(req):
-        async def work():
-            slow_down(req)
-            try:
-                d = json.loads(await req.text())
-                code, init = the_code(d['c']), str(d['init'])
-            except (ValueError, KeyError, TypeError):
-                raise Problem('not a case', 400)
-            if support.token:                             # after a pause the bot needs a moment to start
-                try:
-                    await asyncio.wait_for(support.started.wait(), 20)
-                except asyncio.TimeoutError:
-                    raise Problem('busy', 503)
-            bot = market.bot or (await market.people())[0]
-            user = who_is(init, bot, token=support.token)
-            if not user:
-                raise Problem('open it in Telegram', 401)
-            if d.get('ask'):                              # a player sends a case to support
-                if not support.on:
-                    raise Problem('no bot', 422)
-                try:
-                    number, chat = await support.ask(user, code)
-                    await game.mark(user['id'], code, sent=True, n=number)
-                    return {'sent': True, 'number': number, 'chat': chat}
-                except Refused as e:
-                    log.warning('A case did not reach the admins: %s', e)
-                    raise Problem('too many' if str(e) == 'many' else 'no group', 422)
-                except Later:
-                    raise Problem('busy', 503)
-            if not await support.is_admin(user, 'admin'):
-                raise Problem('not an admin', 403)
-            log.info('A case was approved')
-            author = code.split('_')[1]
-            await game.mark(author, code, ok=approval(code))
-            told = support.on and author.isdigit() and await support.in_game(int(author), code, user)
-            return {'sign': approval(code), 'told': told}
-        return await guard(work, 0)
-
     async def play(req):
         async def work():
             if len(SETUP_KEY) < 12:
@@ -640,7 +588,7 @@ def build(market=None, support=None, game=None):
 
     app = web.Application(client_max_size=262144)
     app.cleanup_ctx.append(life)
-    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/case', case), web.post('/case', approve), web.get('/bot', bot_status), web.post('/bot', bot), web.post('/play', play), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
+    app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/bot', bot_status), web.post('/bot', bot), web.post('/play', play), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
     app['market'], app['game'] = market, game
     return app
 

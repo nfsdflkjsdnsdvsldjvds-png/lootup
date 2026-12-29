@@ -78,7 +78,16 @@ async def main():
             return {'name': now, 'description': 'My own', 'short_description': 'My own'} if method.startswith('getMy') else True
         s.api = api
         await s.dress()
-        assert [d['name'] for m, d in calls if m == 'setMyName'] == ([want] if want else []), now
+        assert [d['name'] for m, d in calls if m == 'setMyName' and 'language_code' not in d] == ([want] if want else []), now
+    # an old text in one language only
+    s, calls = new(), []
+
+    async def api(method, **d):
+        calls.append((method, d))
+        return {'short_description': 'NFT-кейсы и апгрейды с открытыми шансами. Симулятор, 18+' if d.get('language_code') == 'uk' else 'My own', 'description': 'My own', 'name': 'MathUP'} if method.startswith('getMy') else True
+    s.api = api
+    await s.dress()
+    assert [(m, d) for m, d in calls if m in ('setMyDescription', 'setMyShortDescription', 'setMyName')] == [('setMyShortDescription', {'short_description': bot.TEXT['ru']['short'], 'language_code': 'uk'})], calls
     # the bot's username: the new one and the one before work, any other bot does not
     for now, ok in (('MathUpGame', True), ('mathupgame', True), ('LootUpGame', True), ('SomebodyElse', False)):
         s = new()
@@ -89,6 +98,30 @@ async def main():
         s.api = api
         await s.begin()
         assert ('another program' in s.state, s.name == now) == (ok, ok), (now, s.state, s.name)
+    # a request: the player writes, an admin closes it. A button from the time of the cases does nothing
+    async def nothing(*x):
+        return None
+
+    async def level(user):
+        return 'admin'
+    s, calls = new(), []
+    s.id, s.group = 5, -100
+    s.people['7'] = 'ru'
+    s.game = N(level=level, command=nothing, deposits=N(heard=nothing, tap=nothing))
+
+    async def api(method, **d):
+        calls.append((method, d))
+        return {'message_thread_id': 33, 'message_id': 44}
+    s.api = api
+    player = {'id': 7, 'first_name': 'A', 'language_code': 'ru'}
+    await s.question({'from': player, 'chat': {'id': 7}, 'message_id': 1, 'text': 'https://t.me/MathUpGame?startapp=c_7_1abcdefgh_QQ'})
+    first = next(d for m, d in calls if m == 'sendMessage' and d['chat_id'] == -100)
+    assert [b['callback_data'] for row in first['reply_markup']['inline_keyboard'] for b in row] == ['end'], first
+    for what in ('ok', 'no', 'done', 'end'):
+        calls.clear()
+        await s.tap({'id': 'q', 'from': {'id': 9, 'username': 'boss', 'language_code': 'ru'}, 'data': what,
+                     'message': {'message_id': 44, 'message_thread_id': 33, 'chat': {'id': -100}, 'from': {'id': 5}, 'text': first['text']}})
+        assert ('closeForumTopic' in [m for m, _ in calls]) == (what == 'end') and (what == 'end' or [m for m, _ in calls] == ['answerCallbackQuery']), (what, calls)
     print('All checks of the profile passed')
 
 

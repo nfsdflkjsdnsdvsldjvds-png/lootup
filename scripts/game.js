@@ -317,7 +317,7 @@ window.LOOTUP_RUN = () => {
     const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
     const MAX_CHANCE = D.settings.upgrade.maxChance;
     const MIN_CHANCE = D.settings.upgrade.minChance;
-    const CASES_ON = D.settings.cases.on;             // the cases are switched off: nobody sees or opens one. true brings them back
+    const CASES_ON = D.settings.cases.on;             // the cases are switched off: nobody sees or opens one. true brings them back, but the bot no longer checks players' own cases
     /* The rocket. The stake goes up with it, and the player has to take the money before it is gone.
        - Its height is a quadratic function of the time: y = 1 + x² / 16, x in seconds. y is the multiplier: 2 after 4 seconds, 10 after 12.
        - Where it is gone is decided before the start by the same kind of number as everywhere else: 0.95 / (1 - number), down to two digits. So it gets to y or higher in 95% / y of all flights,
@@ -477,7 +477,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '5103750752';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '6c33e799c5';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {

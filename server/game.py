@@ -649,15 +649,6 @@ class Game:
             await self.quiet()
         return self.numbered(uid, number)
 
-    async def mark(self, uid, code, **what):
-        """A player's case was sent to the admins or approved"""
-        try:
-            await self.ready()
-            if str(uid) in self.players:
-                await self.run(str(uid), '!mark', {'code': code, **what})
-        except (No, Wait) as e:
-            log.warning('A case was not marked: %s', type(e).__name__)
-
     # ------------------------------------------------------------ rights
     def claim(self, user):
         """The first admins are known by username. Once one of them comes, the number of the account counts, so a username taken over later gives nothing"""

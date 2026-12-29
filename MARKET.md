@@ -37,7 +37,7 @@ Keep `api_hash`, `SETUP_KEY` and `TG_SESSION` secret. They belong only in Render
 
 ## Support inside the bot / Поддержка внутри бота
 
-Players write to @MathUpGame. Every request becomes a topic with its own number in your private Telegram group, and the whole correspondence stays in that topic. Players' cases come there too, with the buttons Approve and Reject.
+Players write to @MathUpGame. Every request becomes a topic with its own number in your private Telegram group, and the whole correspondence stays in that topic.
 
 Setup, one time:
 
@@ -52,7 +52,7 @@ How to work: write in a topic, and the player gets the answer. A message that st
 
 Admins: the Telegram account connected on /setup and the usernames in the line `admins` in `assets/data/bot.json`. If an admin changes their username, change it there too.
 
-Игроки пишут в @MathUpGame. Каждое обращение становится темой со своим номером в вашей закрытой группе, вся переписка остаётся в этой теме. Кейсы игроков приходят туда же с кнопками «Одобрить» и «Отклонить».
+Игроки пишут в @MathUpGame. Каждое обращение становится темой со своим номером в вашей закрытой группе, вся переписка остаётся в этой теме.
 
 Настройка, один раз:
 
@@ -174,7 +174,7 @@ Prices, chances, cases, texts, limits and the list of first admins are in JSON f
 | Level | Can do |
 | --- | --- |
 | owner | everything, gives and takes rights. It is the Telegram account connected on `/setup` |
-| admin | approves withdrawals and cases, blocks players, adds Stars, sends posts |
+| admin | approves withdrawals, blocks players, adds Stars, sends posts |
 | support | answers players and looks at their balance |
 
 1. Open @MathUpGame from the account that should have rights and press Start.
