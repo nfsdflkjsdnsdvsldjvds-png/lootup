@@ -37,14 +37,14 @@ Keep `api_hash`, `SETUP_KEY` and `TG_SESSION` secret. They belong only in Render
 
 ## Support inside the bot / Поддержка внутри бота
 
-Players write to @LootUpGame. Every request becomes a topic with its own number in your private Telegram group, and the whole correspondence stays in that topic. Players' cases come there too, with the buttons Approve and Reject.
+Players write to @MathUpGame. Every request becomes a topic with its own number in your private Telegram group, and the whole correspondence stays in that topic. Players' cases come there too, with the buttons Approve and Reject.
 
 Setup, one time:
 
-1. @BotFather → /mybots → @LootUpGame → API Token → copy it. Never show it to anyone, also not on a screenshot.
+1. @BotFather → /mybots → @MathUpGame → API Token → copy it. Never show it to anyone, also not on a screenshot.
 2. Render → lootup-market → Environment → Add variable. Key: `BOT_TOKEN`, value: the token. Choose "Save, rebuild, and deploy".
 3. Create a private group in Telegram, add the other admins, turn on Topics in the group settings.
-4. Open @LootUpGame from an admin account, press Start, tap "Add the bot to the group" and choose the group.
+4. Open @MathUpGame from an admin account, press Start, tap "Add the bot to the group" and choose the group.
 
 Check: https://lootup-market.onrender.com/bot must say `"support": "on"` and `"group": "ready"`.
 
@@ -52,14 +52,14 @@ How to work: write in a topic, and the player gets the answer. A message that st
 
 Admins: the Telegram account connected on /setup and the usernames in the line `admins` in `assets/data/bot.json`. If an admin changes their username, change it there too.
 
-Игроки пишут в @LootUpGame. Каждое обращение становится темой со своим номером в вашей закрытой группе, вся переписка остаётся в этой теме. Кейсы игроков приходят туда же с кнопками «Одобрить» и «Отклонить».
+Игроки пишут в @MathUpGame. Каждое обращение становится темой со своим номером в вашей закрытой группе, вся переписка остаётся в этой теме. Кейсы игроков приходят туда же с кнопками «Одобрить» и «Отклонить».
 
 Настройка, один раз:
 
-1. @BotFather → /mybots → @LootUpGame → API Token → скопируйте. Никому его не показывайте, на скриншотах тоже.
+1. @BotFather → /mybots → @MathUpGame → API Token → скопируйте. Никому его не показывайте, на скриншотах тоже.
 2. Render → lootup-market → Environment → Add variable. Key: `BOT_TOKEN`, value: токен. Выберите «Save, rebuild, and deploy».
 3. Создайте закрытую группу в Telegram, добавьте других админов, включите «Темы» в настройках группы.
-4. Откройте @LootUpGame с аккаунта админа, нажмите «Старт», затем «Добавить бота в группу» и выберите группу.
+4. Откройте @MathUpGame с аккаунта админа, нажмите «Старт», затем «Добавить бота в группу» и выберите группу.
 
 Проверка: https://lootup-market.onrender.com/bot должен показать `"support": "on"` и `"group": "ready"`.
 
@@ -69,7 +69,7 @@ Admins: the Telegram account connected on /setup and the usernames in the line `
 
 The bot sets the Play button at the bottom left by itself and answers /start with a picture. To send a picture post to all players, write `/post` in the support group, choose a picture and tap "Send to all players". Players turn posts off with /stop. The list of players is in the file `lootup-players.json` in the group, don't delete it. Texts: `assets/data/posts.json`, pictures: the folder `assets/`.
 
-By hand in @BotFather: /mybots → @LootUpGame → Bot Settings → Menu Button → send the address of the game, then the text of the button.
+By hand in @BotFather: /mybots → @MathUpGame → Bot Settings → Menu Button → send the address of the game, then the text of the button.
 
 Бот сам ставит кнопку «Играть» слева внизу и отвечает на /start картинкой. Чтобы отправить пост всем игрокам, напишите `/post` в группе поддержки, выберите картинку и нажмите «Отправить всем игрокам». Игроки отключают посты командой /stop. Список игроков лежит в файле `lootup-players.json` в группе, не удаляйте его.
 
@@ -177,7 +177,7 @@ Prices, chances, cases, texts, limits and the list of first admins are in JSON f
 | admin | approves withdrawals and cases, blocks players, adds Stars, sends posts |
 | support | answers players and looks at their balance |
 
-1. Open @LootUpGame from the account that should have rights and press Start.
+1. Open @MathUpGame from the account that should have rights and press Start.
 2. Send `/admin`. The bot shows the level and the commands.
 3. The owner gives rights with `/addadmin @name` or `/addadmin @name support` and takes them away with `/removeadmin @name`.
 

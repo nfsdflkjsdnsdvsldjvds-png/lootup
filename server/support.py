@@ -1,4 +1,4 @@
-"""Support inside the bot. Players write to @LootUpGame, admins answer in a private Telegram group with topics.
+"""Support inside the bot. Players write to @MathUpGame, admins answer in a private Telegram group with topics.
 
 Every request is a topic of its own with its own number, and the whole correspondence stays there: what the player wrote, who answered, what was decided.
 Admins just write in the topic, the bot passes it on. A message that starts with // stays between the admins.
@@ -221,9 +221,11 @@ class Support:
         for pause in (2, 5, 10, 30, 60, 0):
             try:
                 me = await self.api('getMe')
-                if str(me.get('username', '')).lower() != self.name.lower():
+                real = str(me.get('username', ''))
+                if real.lower() not in (self.name.lower(), str(BOT.get('oldName') or self.name).lower()):
                     self.state = f'off: BOT_TOKEN belongs to another bot, not to @{self.name}'
                     return
+                self.name = real                          # links must lead to the name the bot has now
                 now = (await self.api('getWebhookInfo')).get('url', '')
                 if now and now.split('?')[0] != self.address + '/bot':          # another program's address is left alone
                     self.state = 'off: another program already answers in this bot'
@@ -437,7 +439,7 @@ class Support:
 
     async def status(self):
         """For the owner: does support work, and is the group ready"""
-        out = {'support': self.state, 'constants': SOURCE, 'database': self.game.db.kind, 'avatar': self.face}
+        out = {'support': self.state, 'bot': '@' + self.name, 'constants': SOURCE, 'database': self.game.db.kind, 'avatar': self.face}
         if self.on:
             chat = self.group and await self.attempt('getChat', chat_id=self.group)
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'

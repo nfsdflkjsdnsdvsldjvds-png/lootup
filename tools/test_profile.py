@@ -21,7 +21,7 @@ async def main():
     async def ready():
         pass
     game = N(db=db, use=use, ready=ready)
-    new = lambda: bot.Support(N(), lambda c: '', 's', 'LootUpGame', game, token='x', address='https://x')
+    new = lambda: bot.Support(N(), lambda c: '', 's', 'MathUpGame', game, token='x', address='https://x')
 
     # a real form over a real connection: the file is where the field "photo" says
     async def photo(req):
@@ -79,6 +79,16 @@ async def main():
         s.api = api
         await s.dress()
         assert [d['name'] for m, d in calls if m == 'setMyName'] == ([want] if want else []), now
+    # the bot's username: the new one and the one before work, any other bot does not
+    for now, ok in (('MathUpGame', True), ('mathupgame', True), ('LootUpGame', True), ('SomebodyElse', False)):
+        s = new()
+        s.token = '123456789:' + 'A' * 35
+
+        async def api(method, **d):
+            return {'id': 5, 'username': now} if method == 'getMe' else {'url': 'https://another.example/bot'}
+        s.api = api
+        await s.begin()
+        assert ('another program' in s.state, s.name == now) == (ok, ok), (now, s.state, s.name)
     print('All checks of the profile passed')
 
 

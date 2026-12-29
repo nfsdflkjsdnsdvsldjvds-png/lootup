@@ -95,7 +95,7 @@ async def main():
         except Exception as e:
             assert str(e) in ('gone', 'bad'), (bad, repr(e))
     # the bot's real buttons. Whoever cancels after the start of sending gets nothing
-    real, calls, broken = bot.Support(N(), lambda c: '', 's', 'LootUpGame', game, token='x', address='https://x'), [], set()
+    real, calls, broken = bot.Support(N(), lambda c: '', 's', 'MathUpGame', game, token='x', address='https://x'), [], set()
     real.state, real.id, real.group, real.outs, real.lang = 'on', 1, -100, 5, 'en'
     real.started.set()
 
