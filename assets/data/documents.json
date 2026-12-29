@@ -307,7 +307,7 @@
           "Support",
           [
             "You write to support in our bot. Every request gets a number. Support sees your name, username, Telegram ID and everything you send.",
-            "The correspondence is kept in a private Telegram group of our admins. The server only passes the messages on.",
+            "The correspondence is kept in a private Telegram support group. The server only passes the messages on.",
             "When you press Start in the bot, your Telegram ID and language are added to the list of players who get our posts. The list is kept in the same group. Send /stop to the bot, and the posts end.",
             "Don’t send passwords, login codes, seed phrases or card details. We never ask for them."
           ]
@@ -675,7 +675,7 @@
           "Поддержка",
           [
             "Вы пишете в поддержку в нашем боте. Каждое обращение получает номер. Поддержка видит ваше имя, ник, ID в Telegram и всё, что вы пришлёте.",
-            "Переписка хранится в закрытой группе наших админов в Telegram. Сервер только передаёт сообщения.",
+            "Переписка хранится в закрытой группе поддержки в Telegram. Сервер только передаёт сообщения.",
             "Когда вы нажимаете «Старт» в боте, ваш ID в Telegram и язык попадают в список игроков, которым приходят наши посты. Список хранится в той же группе. Чтобы посты не приходили, отправьте боту /stop.",
             "Не присылайте пароли, коды входа, seed-фразы и данные карт. Мы их никогда не просим."
           ]
