@@ -213,6 +213,21 @@ async def main():
     await third.ready()
     assert third.players['21']['s']['luck'] == 20, 'the mode got lost in a restart'
     assert 'обычные' in await say('/luck @p21 0') and ask(game, of(21), up)['c'] == usual['c']
+    # without a name: for the admin who writes, on and off
+    luck = lambda i: of(i).get('luck', 0)
+    assert '99' not in game.players and await say('/luck') == await say('/luck on') == await say('/luck @nobody1 20'), 'the admin has not opened the game'
+    game.meet({'id': 99, 'first_name': 'Boss', 'username': 'boss'})
+    others = {i: luck(i) for i in (21, 22, 23)}
+    for text, want in (('/luck', 20), ('/luck', 0), ('/luck on', 20), ('/luck on', 20), ('/luck OFF', 0), ('/luck 50', 50), ('/luck', 0), ('/luck @boss 20', 20), ('/luck off', 0)):
+        said = await say(text)
+        assert luck(99) == want and ('включён' if want else 'обычные') in said, (text, luck(99), said)
+    assert 'от 0 до 200' in await say('/luck 201') and luck(99) == 0
+    assert {i: luck(i) for i in others} == others, 'someone else got it too'
+    await game.command(boss, '/luck on', 'ru', here='22')      # in a player's topic it is for that player
+    assert luck(22) == 20 and luck(99) == 0
+    assert 'от 0 до 200' in await game.command(boss, '/luck', 'ru', here='22') and luck(22) == 20
+    await game.command(boss, '/luck off', 'ru', here='22')
+    assert luck(22) == 0
     game.level = was
 
     info = (await do(1, '!about'))['res']
