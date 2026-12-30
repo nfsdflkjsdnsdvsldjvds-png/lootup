@@ -146,7 +146,9 @@ const RARE = D.gifts.rareModels;
 let AIMS = [];   // every upgrade prize by price: { key, id, v } and, for a rare model, its name and price multiple
 // Players see the model and the collection, and a backdrop only when it is Black or Onyx Black. So a prize that is dear because of another backdrop or a symbol isn't offered
 const shownLook = m => traitOf(m) === 'm' || BACKDROPS.findIndex(b => b[0] === bare(m)) >= ORDINARY;
-const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none && shownLook(a.m))).sort((a, b) => a.v - b.v); };
+// Once the server has looked at the market, a model nobody sells right now is no prize: it could not be bought for the winner
+const onOffer = a => !Object.keys(KS).length || seen(a.id, a.m) > 0 && !(KS[a.id].gone || []).includes(a.m);
+const setAims = () => { AIMS = ORDER.map(id => ({ key: id, id, v: GIFTS[id].v })).concat(RARE.map(([id, m, k], i) => ({ key: '~' + i, id, m, k: times(id, m, k), v: worth(id, times(id, m, k)) })).filter(a => !GIFTS[a.id].none && shownLook(a.m) && onOffer(a))).sort((a, b) => a.v - b.v); };
 const aimOf = key => AIMS.find(a => a.key === key);
 // The exact model and backdrop a win pays out
 const aimLook = a => {
@@ -304,7 +306,8 @@ const PROMO_BONUS = D.settings.topUp.promoBonus;   // percent, the same for ever
 const PROMO = Object.fromEntries((Array.isArray(CFG.promoCodes) ? CFG.promoCodes : ['LOOT5']).map(c => String(c).trim().toUpperCase()).filter(c => /^[A-Z0-9А-ЯЁІЇЄҐ_-]{2,20}$/.test(c)).map(c => [c, PROMO_BONUS]));
 const STAR_RATE = D.settings.topUp.brptPerStar;   // Stars for 1 Telegram Star
 const LIMITS = D.settings.topUp.limits;   // smallest and largest top-up, in Stars
-// The bot keeps 5% on the smallest chances and a little more as the chance grows, up to 13% at 80%. The wheel always shows the real chance
+// The bot keeps 5% at every chance, like in the rocket and the cow, whether the stake is NFTs or Stars: the prize is worth 95 / chance stakes, x1.9 at 50%. The wheel always shows the real chance.
+// fade would keep more as the chance grows, 0 is off
 const UPGRADE_RATE = D.settings.upgrade.rate, UPGRADE_FADE = D.settings.upgrade.fade;
 const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE, 100 * UPGRADE_RATE * q / (1 + UPGRADE_FADE * q)); };
 const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
@@ -474,9 +477,9 @@ function calc(e) {
     const gs = e.uids.map(giftBy), g = gs[0], gv = gs.reduce((n, x) => n + priceOf(x), 0);
     if (e.lock && !(aimOf(e.lock) && aimOf(e.lock).v > gv)) e.lock = null;   // the stake outgrew the chosen prize
     const lv = e.lock ? aimOf(e.lock).v : 0;
-    const maxStars = lv && !e.mul ? clamp(Math.min(Math.ceil((powerFor(MAX_CHANCE, lv) - gv) / SELL_RATE), lv - gv - 1), 0, S.balance) : S.balance;
+    const maxStars = lv && !e.mul ? clamp(Math.min(Math.ceil(powerFor(MAX_CHANCE, lv) - gv), lv - gv - 1), 0, S.balance) : S.balance;
     e.stars = clamp(e.stars, 0, maxStars);
-    const stake = gv + e.stars, power = gv + e.stars * SELL_RATE, u = { g, gs, gv, stake, power, maxStars, chance: 0, target: e.lock, top: 0, low: 0 };
+    const stake = gv + e.stars, power = stake, u = { g, gs, gv, stake, power, maxStars, chance: 0, target: e.lock, top: 0, low: 0 };
     if (!stake) return u;
     const odds = a => chanceOf(power, a.v);
     // A prize is always one NFT dearer than the stake. u.target is its key in AIMS

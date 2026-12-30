@@ -40,7 +40,7 @@
   },
   "upgrade": {
     "rate": 0.95,
-    "fade": 0.1,
+    "fade": 0,
     "maxChance": 80,
     "minChance": 0.01,
     "maxNfts": 10,

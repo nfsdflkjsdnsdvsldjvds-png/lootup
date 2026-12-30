@@ -54,7 +54,7 @@ A mistake (a missing comma, a wrong number, chances that don't add up) stops the
 | `cases.nftOnlyFrom` | from this price a case has only NFTs |
 | `cases.pricedAt` | the rates at which the case prices in `cases.json` were set |
 | `freeCase` | Stars needed once, days between openings, chance of the NFT and `[Stars, chance]`. All chances together are 100 |
-| `upgrade.rate`, `fade` | the player's share of a fair chance, and how it falls for high multipliers |
+| `upgrade.rate`, `fade` | the player's share of a fair chance: 0.95 pays x1.9 at 50%. `fade` lets it fall as the chance grows, 0 is off |
 | `upgrade.maxChance`, `minChance`, `maxNfts` | limits of the wheel |
 | `upgrade.quickButtons`, `multipliers` | three percentages and three multipliers, and the range for own multipliers |
 | `levels` | `[level, Stars]` from low to high |

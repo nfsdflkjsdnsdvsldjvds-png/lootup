@@ -149,6 +149,7 @@ class Looks:
                 for kind, list_ in want[id_].items():
                     if list_:
                         found[id_][kind] = await self.patient(lambda: market.lows(numbers[id_], kind, list_))
+                        found[id_].setdefault('read', []).append(kind)
                         for name in list_ if kind != 'm' else ():
                             self.known(id_, ('*' if kind == 'b' else '#') + name, market.models.get((numbers[id_], kind, plain(name))))
                         await asyncio.sleep(market.rest * self.pace)
@@ -221,8 +222,11 @@ class Looks:
                     ton = f and f[kind].get(plain(name))
                     if ton:
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = round(max(1, ton / f['floor']), 6)
-                    elif old := (self.ks or self.game.at.get('ks', {})).get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment
+                    elif old := (self.ks or self.game.at.get('ks', {})).get(id_, {}).get(kind, {}).get(name):      # nobody sells it at the moment, or it has not been asked for yet in this round
                         ks.setdefault(id_, {}).setdefault(kind, {})[name] = old
+                        look = {'b': '*', 's': '#'}.get(kind, '') + name
+                        if kind in (f or {}).get('read', ()) or look in (self.ks or self.game.at.get('ks', {})).get(id_, {}).get('gone', ()):
+                            ks[id_].setdefault('gone', []).append(look)      # the price stays, but it is no prize of the upgrade until somebody sells it again
         for id_, names in self.sure.items():
             if names and id_ in ks:
                 ks[id_]['ok'] = sorted(names)
@@ -300,7 +304,7 @@ class Looks:
                     if ton:
                         f[kind][plain(v.get('value'))] = ton
             if f['m']:                                     # every NFT has a model, so the cheapest model is the cheapest NFT
-                out[id_] = {**f, 'floor': min(f['m'].values())}
+                out[id_] = {**f, 'floor': min(f['m'].values()), 'read': list(f)}
             elif r.get('attributes'):
                 unsold.append(id_)
         return out, unsold
@@ -397,7 +401,7 @@ class Looks:
         if not self.at:
             text = 'first look is running' + (f', {self.trouble}' if self.trouble else '')
         else:
-            text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for w, n in k.items() if w != 'ok')} looks" + (f', {self.trouble}' if self.trouble else '')
+            text = f"{self.source}, {datetime.fromtimestamp(self.at, timezone.utc).isoformat(timespec='minutes')}, {sum(len(n) for k in self.ks.values() for w, n in k.items() if w not in ('ok', 'gone'))} looks" + (f', {self.trouble}' if self.trouble else '')
         out = {'hourly prices': text}
         if self.source == 'Telegram Market':
             if star := self.game.market.star:

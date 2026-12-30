@@ -146,7 +146,7 @@ Getgems counts first. It needs a key: open https://getgems.io/public-api, sign i
 
 **With Getgems:**
 
-- **Every hour while the server is awake**, and right after a start, `server/looks.py` reads the lowest offers of every model, backdrop and symbol. The cases, their chances and the upgrades follow them. After a restart it looks again.
+- **Every hour while the server is awake**, and right after a start, `server/looks.py` reads the lowest offers of every model, backdrop and symbol. The cases, their chances and the upgrades follow them. After a restart it looks again. The upgrade has about 500 models as prizes (`rareModels` in `gifts.json`), so that there is one close to every chance. A model nobody sells at the moment is left out until somebody does.
 - **For every NFT somebody wants to hand over** it asks for the latest finished sales at that moment. The last sale of the same model counts, minus 10%. With a Black or Onyx Black backdrop the last sale with that backdrop counts. Without a sale of the model it is the lower one of backdrop and collection, and an admin has to agree.
 - **A sale can be staged** between two accounts of one person. So an admin also has to agree when the last sale is more than 10% above the lowest offer of the model, half above the sales before it, or three times the lowest price of the collection. Earlier sales of the very same NFT never count.
 - A price of a whole collection that jumps more than 2.5 times counts only when the next look finds it again.

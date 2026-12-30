@@ -135,7 +135,7 @@ async def main():
     asked.clear(); market.call, market.rest = tired, 2.0
     market.lows = lambda gift_id, kind, names, real=market.lows: real(gift_id, kind, names)
     look.pace, market.rest = 0, 0.0001
-    assert await look.round() and once and 'asked to wait' in look.trouble and look.ks['toybear']['m'][m] == 7.5
+    assert await look.round() and once and 'asked to wait' in look.trouble and look.ks['toybear']['m'][m] == 7.5 and m in look.ks['toybear']['gone']
     assert len(look.looked) == len(want) and not look.unread and market.rest > .0001, (len(look.looked), look.unread)
     market.call = answer
     # after a restart only the collections that nobody has read lately are asked for
