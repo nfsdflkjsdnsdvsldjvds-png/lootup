@@ -316,10 +316,6 @@ window.LOOTUP_RUN = () => {
     const chanceOf = (power, v) => { const q = power / v; return Math.min(MAX_CHANCE, 100 * UPGRADE_RATE * q / (1 + UPGRADE_FADE * q)); };
     const powerFor = (ch, v) => v * ch / (100 * UPGRADE_RATE - UPGRADE_FADE * ch);   // the same rule backwards: the stake a chance needs
     const MAX_CHANCE = D.settings.upgrade.maxChance;
-    // Demo mode, /luck of an admin: S.luck is by how many percent the chances of this account are higher. Only a stake that is all free Stars counts, and what it wins can't be withdrawn.
-    // The page always shows the raised chance, because that is the one the server plays with, and the badge at the top says that the mode is on
-    const LUCK_TOP = 95, luckOf = free => free && S.luck ? 1 + S.luck / 100 : 1;
-    const allFree = (stars, gs) => gs.every(g => g.f) && (!stars || S.balance - S.free <= 0);      // paid Stars are spent first
     const MIN_CHANCE = D.settings.upgrade.minChance;
     const CASES_ON = D.settings.cases.on;             // the cases are switched off: nobody sees or opens one. true brings them back, but the bot no longer checks players' own cases
     /* The rocket. The stake goes up with it, and the player has to take the money before it is gone.
@@ -481,7 +477,7 @@ window.LOOTUP_RUN = () => {
        ===================================================================== */
     // Inside Telegram the game runs on the server: results, balance, items and withdrawals (server/game.py). Payments are in Telegram Stars.
     // In a browser it stays a demo on this device, with the Demo menu for showing it
-    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '9592d98859';
+    const LIVE = !!(inTG && tg.initData && GIFT_API), BUILD = '573813869f';
     const KEY = LIVE ? 'lootup-player-1' : 'bantik-demo-2';
     /* Provably fair: the hash of the next seed is shown before a game, the seed itself after it */
     const sha256 = (() => {
@@ -710,7 +706,7 @@ window.LOOTUP_RUN = () => {
     let priceV = '', alive = 0;
     const RULES = sha256(BUILD + D.raw).slice(0, 10);   // the program and the data files together: page and server must have the same ones
     class Refusal extends Error { }
-    const ownKeys = ['balance', 'free', 'luck', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by', 'rk', 'cow'];
+    const ownKeys = ['balance', 'free', 'gifts', 'uid', 'dailyAt', 'promos', 'sent', 'fair', 'dep', 'friends', 'mine', 'drops', 'outs', 'stats', 'me', 'by', 'rk', 'cow'];
     async function server(act, args = {}, long = 45000) {
         const body = Object.assign(args, { init: tg.initData, do: act, rid: randHex(8), v: priceV, b: RULES, day: today() }), end = Date.now() + long;
         let d; for (; ;) { d = await ask(GIFT_API + '/play', Math.min(60000, long), body); if (!d.again || Date.now() > end) break; await wait(2000); }   // the same rid: the server never does one action twice
@@ -718,7 +714,7 @@ window.LOOTUP_RUN = () => {
         if (d.day) DAYKEY = d.day;
         if (d.view) {
             for (const k of ownKeys) if (d.view[k] !== undefined) S[k] = d.view[k];
-            S.hist = d.hist || (d.log || []).concat(S.hist).slice(0, 60); alive = Date.now(); if (!d.prices) loadMine(); save(); if ($('#bar .mode') ? $('#bar .mode').dataset.v !== String(S.luck) : S.luck) renderBar();
+            S.hist = d.hist || (d.log || []).concat(S.hist).slice(0, 60); alive = Date.now(); if (!d.prices) loadMine(); save();
         }
         if (d.prices) { priceV = d.v; takePrices(d.prices); }
         if (Array.isArray(d.promo)) { for (const k in PROMO) delete PROMO[k]; for (const k of d.promo) PROMO[k] = PROMO_BONUS; }
@@ -879,7 +875,7 @@ window.LOOTUP_RUN = () => {
         $('#bar').innerHTML = `
     ${showBack ? `<button class="back" data-a="back" aria-label="${t('back')}" ${busy ? 'disabled' : ''}>${ico('i-back')}</button>` : ''}
     <div class="brand">${logo()}${showBack ? '' : '<span>MathUP</span>'}</div>
-    ${LIVE ? S.luck ? `<button class="demo on mode" data-a="mode" data-v="${S.luck}"><span>${t('demo')} +${S.luck}%</span></button>` : '' : `<button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>`}
+    ${LIVE ? '' : `<button class="demo ${S.next !== 'rnd' || S.fail ? 'on' : ''}" data-a="demo"><span>${t('demo')}</span></button>`}
     <div class="bal"><button class="bal-n" data-a="topup" aria-label="${t('balance')}: ${S.hide.bal ? DOTS : nf(S.balance)}. ${t('topup')}">${STAR}<span id="bal">${S.hide.bal ? DOTS : nf(shownBalance)}</span></button><button class="bal-p" data-a="tab" data-v="profile" aria-label="${t('profile')}">${ava()}</button></div>`;
     }
 
@@ -1992,7 +1988,7 @@ window.LOOTUP_RUN = () => {
             // There is hardly ever an NFT with exactly the chance the player set, so the prize is the one that comes closest, and the chance shown and played is the real one of that NFT
             const off = a => Math.abs(cents(odds(a)) - e.ch), a = list.reduce((x, y) => !x || off(y) <= off(x) ? y : x, null); u.target = a && a.key;
         }
-        if (u.target) { const k = luckOf(allFree(e.stars, gs)), c = odds(aimOf(u.target)); u.chance = cents(k > 1 ? Math.max(c, Math.min(LUCK_TOP, c * k)) : c); }
+        if (u.target) { u.chance = cents(odds(aimOf(u.target))); }
         return u;
     }
     // Every look has its button
@@ -2390,14 +2386,14 @@ window.LOOTUP_RUN = () => {
         if (!$('#cwC')) return;
         const c = S.cow, r = c ? null : moo.res; if (!c && !r) moo.at = 0; if (!c && !typing) fly.bet = clamp(fly.bet, ROCKET.bets[0], Math.max(ROCKET.bets[0], maxBet()));
         const q = c ? c.q : r ? r.q : moo.q, n = c ? c.n : 0, y = c ? term(q, n) : r && r.won ? r.y : 1, all = c ? paysOut(c.bet, y) : 0;
-        const odd = (i, k) => Math.min(1, COW.return * k / Math.pow(q, i));      // the chance that i steps come off
+        const odd = (i, k = 1) => Math.min(1, COW.return * k / Math.pow(q, i));      // the chance that i steps come off
         const now = stakeNow(); syncStake(typing, c ? c.bet : r ? r.b : now.bet, COW.ratios.map((x, i) => chipOf('cwQ', x, `<small>${t(['cwEasy', 'cwMid', 'cwHard'][i])}</small>q = ${plain(x)}`, q === x)).join(''), c ? c.gift : r ? r.nq && { q: r.nq, id: r.from, lk: r.flk } : giftOf(now.gs));
         $('#up').classList.toggle('locked', !!c);
         $('#rkLast').innerHTML = S.hist.filter(h => h.k === 'cow').slice(0, 12).map(h => h.won ? `<i class="${h.y < 10 ? 'mi' : 'hi'}">${times2(h.y)}</i>` : '<i class="lo">x0</i>').join('');
         const got = c ? c.prizes[n] : r && r.won && r.id ? { id: r.id, lk: r.lk, v: r.v } : null, more = got ? c ? all - got.v : cashOf(r) : 0;
         $('#rkGt').textContent = c ? t('rkNow') : r ? t(r.won ? 'rkGot' : 'cwFell') : t('cwStep1');
         $('#rkG').innerHTML = got ? esc(got.lk[0]) : c ? val(all) : r ? r.won ? val(cashOf(r)) : t('cwOn', { n: r.s + 1 }) : times2(term(q, 1));
-        $('#rkGn').innerHTML = got ? nftLine(got, more) : `<small class="lk">${c ? t('cwDone', { n }) : r ? r.won ? t('cwDone', { n: r.s }) : t('rkLoss', { n: nf(r.b) }) : t('cwChance', { p: pcx(Math.round(odd(1, luckOf(LIVE && allFree(now.gs.length ? 0 : now.bet, now.gs))) * 1000) / 10) })}</small>`;
+        $('#rkGn').innerHTML = got ? nftLine(got, more) : `<small class="lk">${c ? t('cwDone', { n }) : r ? r.won ? t('cwDone', { n: r.s }) : t('rkLoss', { n: nf(r.b) }) : t('cwChance', { p: pcx(Math.round(odd(1) * 1000) / 10) })}</small>`;
         $('#rkX').textContent = r && !r.won ? 'x0' : times2(y); $('#rkS').textContent = r ? t(r.won ? 'rkWin' : 'cwLost') : c ? t('cwNext', { p: pcx(Math.round(odd(n + 1, 1 + (c.l || 0) / 100) / odd(n, 1 + (c.l || 0) / 100) * 1000) / 10) }) : t('cwIdle');
         if (!busy) poseCow();
     }
@@ -2547,7 +2543,7 @@ window.LOOTUP_RUN = () => {
         x.textAlign = 'left'; x.fillStyle = '#fff'; x.fillText(price, W / 2 - (pw + 86) / 2 + 86, 1400);
         text(o.line, 1482, 42, sans, 'rgba(255,255,255,.82)');
         // A shared picture leaves the app, so it says by itself that this is a demo
-        x.font = `700 34px ${sans}`; const tag = t(LIVE && S.luck ? 'luckCard' : 'demoCard'), dw = x.measureText(tag).width + 64; x.fillStyle = '#ffcf5c'; x.beginPath(); if (x.roundRect) x.roundRect((W - dw) / 2, 1690, dw, 66, 33); else x.rect((W - dw) / 2, 1690, dw, 66); x.fill(); text(tag, 1724, 34, sans, '#1a1300', 960, 700);
+        x.font = `700 34px ${sans}`; const tag = t('demoCard'), dw = x.measureText(tag).width + 64; x.fillStyle = '#ffcf5c'; x.beginPath(); if (x.roundRect) x.roundRect((W - dw) / 2, 1690, dw, 66, 33); else x.rect((W - dw) / 2, 1690, dw, 66); x.fill(); text(tag, 1724, 34, sans, '#1a1300', 960, 700);
         const link = refLink().replace(/^https?:\/\//, ''); x.font = `600 40px ${sans}`; const w = Math.min(960, Math.max(420, x.measureText(link).width + 96));
         x.fillStyle = '#ff3f7f'; x.beginPath(); if (x.roundRect) x.roundRect((W - w) / 2, 1562, w, 96, 48); else x.rect((W - w) / 2, 1562, w, 96); x.fill();
         text(link, 1611, 40, sans, '#fff', w - 72, 600);
@@ -2592,7 +2588,6 @@ window.LOOTUP_RUN = () => {
         minor: () => { dropSheet(); stack = [{ s: 'minor' }]; render(true); },
         up1: uid => go(upEntry(+uid), true),
         proof: i => proofSheet(S.hist[+i]),
-        mode: () => toast(t('luckLine', { n: S.luck })),      // the badge of the demo mode
         copyProof: i => { const p = S.hist[+i].f; copy(`seed: ${p.s}\nhash: ${p.h}\nclient: ${p.c}\ngame: ${p.n}\nnumber: ${(p.x * 100).toFixed(4)}`); toast(t('copied2')); },
         toggle: k => { S[k] = !S[k]; save(); if (k === 'calm') setCalm(); $(`.sw[data-v="${k}"]`).setAttribute('aria-checked', S[k]); if (k === 'sound') { Sound.wake(); setTimeout(() => Sound.win(), 60); } else Haptic.tap('medium'); },
         client: async () => { const el = $('#client'), v = el.value.trim(); if (!v || busy) { el.focus(); return; } if (LIVE) { try { await server('client', { text: v }); } catch (e) { return refused(e); } } S.fair.client = v; save(); el.blur(); Haptic.note('success'); toast(t('savedB')); },

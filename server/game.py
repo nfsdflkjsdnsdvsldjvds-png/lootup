@@ -79,7 +79,7 @@ stars = lambda n: f'{int(n):,}'.replace(',', ' ')
 
 
 TEXT = TEXTS['admins']
-COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'luck': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'refund': 3, 'gifts': 2, 'deposits': 2}
+COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'refund': 3, 'gifts': 2, 'deposits': 2}
 
 
 class Game:
@@ -762,7 +762,7 @@ class Game:
             return t['nobody']
         p, a = self.players[uid], (await self.run(uid, '!about', {}))['res']
         out = t['player'].format(n=p['n'] + (f" @{p['u']}" if p['u'] else ''), id=uid, t=datetime.fromtimestamp(p['t'], timezone.utc).strftime('%d.%m.%Y %H:%M UTC'), **{k: stars(a[k]) for k in ('level', 'dep', 'balance', 'free', 'marked', 'items', 'worth', 'cases', 'rides', 'walks', 'ups', 'wins', 'out', 'wait')})
-        return (t['isblocked'] + '\n' if p.get('b') else '') + (t['islucky'].format(p=a['luck']) + '\n' if a['luck'] else '') + out + ('\n\n' + t['best'] + '\n' + '\n'.join(a['best']) if a['best'] else '')
+        return (t['isblocked'] + '\n' if p.get('b') else '') + out + ('\n\n' + t['best'] + '\n' + '\n'.join(a['best']) if a['best'] else '')
 
     async def do_give(self, user, rest, t, here, mine, cmd):
         num = next((x for x in rest if re.fullmatch(r'[+−-]?\d{1,7}', x)), None) if len(rest) > 1 or here else None
@@ -778,28 +778,6 @@ class Game:
         await self.quiet()
         log.info('Test Stars from an admin: %s', n)
         return t['gave'].format(n=self.tag(uid), q=('+' if n > 0 else '') + stars(n), b=stars(self.players[uid]['s']['balance']))
-
-    async def do_luck(self, user, rest, t, here, mine, cmd):
-        """Demo mode of a player: /luck @name 20 raises the chances by 20%, 0 ends it. Counts only for free Stars from /give, and the player sees a badge at the top of the game.
-        Without a name it is for the admin who writes: /luck switches 20% on and off, /luck on, /luck off and /luck 50 work too. In a player's topic it is for that player"""
-        rest = [{'on': '20', 'off': '0'}.get(x.lower(), x) for x in rest]
-        me = str(user.get('id'))
-        if not here and not rest and me in self.players:
-            rest = ['0' if (self.players[me]['s'] or {}).get('luck') else '20']
-        num = next((x for x in rest if re.fullmatch(r'\+?\d{1,3}%?', x)), None)
-        who = next((x for x in rest if x != num), '') if rest else ''
-        uid = self.find(who) if who else here or me
-        if not rest and not here:                         # the admin has not opened the game yet
-            return t['nobody']
-        if not num or int(num.strip('+%')) > 200:
-            return t['lucknum']
-        if uid not in self.players:
-            return t['nobody']
-        n = int(num.strip('+%'))
-        await self.run(uid, '!luck', {'n': n})
-        await self.flush(uid)
-        log.info('Demo mode of a player: %s%%', n)
-        return t['lucky' if n else 'luckoff'].format(n=self.tag(uid), p=n, f=stars(self.players[uid]['s']['free']))
 
     async def do_block(self, user, rest, t, here, mine, cmd):
         uid = self.find(rest[0]) if rest else here
