@@ -15,7 +15,7 @@ window.LOOTUP_CONFIG = {
   supportLink: 'https://t.me/MathUpGame?start=support',
 
   // Where players send NFT gifts for a top-up. It must be the account connected on /setup of the market server (assets/data/bot.json, deposits.nft.account)
-  giftLink: 'https://t.me/LootUpAdmin',
+  giftLink: 'https://t.me/MathUpAdmin',
 
   // Channel with top drops, for example 'https://t.me/your_channel'
   channelLink: '',
