@@ -98,6 +98,21 @@ async def main():
         s.api = api
         await s.begin()
         assert ('another program' in s.state, s.name == now) == (ok, ok), (now, s.state, s.name)
+    # the greeting: the first time the bot sends the file itself, afterwards what Telegram has kept
+    s, calls = new(), []
+
+    async def upload(method, name, raw, kind, **d):
+        calls.append((method, name, raw, d))
+        return {'photo': [{'file_id': 'small'}, {'file_id': 'big'}]}
+
+    async def api(method, **d):
+        calls.append((method, d.get('photo'), None, d))
+        return {}
+    s.upload, s.api = upload, api
+    for _ in range(2):
+        await s.post(7, bot.HELLO, 'ru')
+    with open(os.path.join(ROOT, 'assets', 'hello.jpg'), 'rb') as f:
+        assert calls[0][:3] == ('sendPhoto', 'hello.jpg', f.read()) and calls[1][1] == 'big' and 'Поймай свой максимум' in calls[0][3]['caption'], calls[1]
     # a request: the player writes, an admin closes it. A button from the time of the cases does nothing
     async def nothing(*x):
         return None

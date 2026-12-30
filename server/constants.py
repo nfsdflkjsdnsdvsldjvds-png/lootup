@@ -14,13 +14,18 @@ SOURCE = 'github' if ONLINE and not os.path.isdir(FOLDER) else 'folder'
 
 
 
-def avatar():
-    """The bot's profile picture, assets/avatar.jpg"""
+def picture(name):
+    """A picture from the folder assets/"""
     if SOURCE == 'folder':
-        with open(os.path.join(os.path.dirname(FOLDER), 'avatar.jpg'), 'rb') as f:
+        with open(os.path.join(os.path.dirname(FOLDER), name), 'rb') as f:
             return f.read()
-    with urlopen(ONLINE.replace('/data/', '/') + 'avatar.jpg', timeout=15) as f:
+    with urlopen(ONLINE.replace('/data/', '/') + name, timeout=15) as f:
         return f.read()
+
+
+def avatar():
+    """The bot's profile picture"""
+    return picture('avatar.jpg')
 
 
 class Broken(SystemExit):

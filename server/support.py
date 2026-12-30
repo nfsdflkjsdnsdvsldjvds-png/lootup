@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 
 from aiohttp import ClientSession, ClientTimeout, FormData
 
-from constants import BOT, SOURCE, TEXTS, avatar
+from constants import BOT, SOURCE, TEXTS, avatar, picture
 from deposits import OPEN as DEPOSITS
 from game import COMMANDS, PAYLOAD, RANK, TEXT as ADMIN, Wait
 from posts import GAME, HELLO, POSTS, caption
@@ -297,10 +297,20 @@ class Support:
         rows = buttons or [[{'text': post[1][lang][3], 'web_app': {'url': GAME}, 'style': 'danger'}]]
         text, name = caption(post, lang, stop), post[0]
         try:
-            m = await self.api('sendPhoto', chat_id=chat, photo=self.pics.get(name) or GAME + 'assets/' + name, caption=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
+            more = dict(caption=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
+            if self.pics.get(name):
+                m = await self.api('sendPhoto', chat_id=chat, photo=self.pics[name], **more)
+            else:                                            # the file itself: by its address Telegram would go on showing the old picture after a change
+                try:
+                    raw = await asyncio.get_running_loop().run_in_executor(None, picture, name)
+                except OSError as e:
+                    raise Refused(f'no photo: {type(e).__name__}') from None
+                m = await self.upload('sendPhoto', name, raw, 'image/jpeg', chat_id=chat, photo='attach://file', **more)
             if m.get('photo'):
                 self.pics[name] = m['photo'][-1]['file_id']      # Telegram has the picture now, no need to fetch it again
         except Refused as e:
+            if 'Too Many Requests' in str(e):                # upload() has no word of its own for it
+                raise Later from None
             if 'photo' not in str(e).lower() and 'file' not in str(e).lower() and 'http' not in str(e).lower() and 'web' not in str(e).lower():
                 raise
             await self.api('sendMessage', chat_id=chat, text=text, parse_mode='HTML', reply_markup={'inline_keyboard': rows})
