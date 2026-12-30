@@ -49,7 +49,7 @@
   },
   "levels": [[1, 0], [3, 2000], [5, 10000], [10, 50000], [30, 200000], [50, 500000], [80, 1000000]],
   "ownCases": {"fromLevel": 3, "nfts": [3, 12], "perPlayer": 10},
-  "rewards": {"friend": 0.05, "author": 0.01},
+  "rewards": {"friend": 0.02, "author": 0.01},
   "withdrawals": {"maxNfts": 10, "maxWaiting": 3},
   "history": 60,
   "times": {"upgrade": {"normal": 9000, "fast": 3200}, "case": 7000},
