@@ -107,6 +107,7 @@ class Support:
         self.seen, self.count = OrderedDict(), defaultdict(deque)
         self.people, self.file, self.loaded, self.dirty, self.saver, self.sending, self.pics = {}, 0, False, False, None, None, {}   # player: language, or '' for no posts
         self.wearing, self.face = None, 'waiting'
+        self.since = datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC')
         self.open, self.topics = OrderedDict(), OrderedDict()            # player: (request, pinned message); request: player. Only to ask Telegram less often
 
     @property
@@ -437,7 +438,7 @@ class Support:
 
     async def status(self):
         """For the owner: does support work, and is the group ready"""
-        out = {'support': self.state, 'bot': '@' + self.name, 'constants': SOURCE, 'database': self.game.db.kind, 'avatar': self.face}
+        out = {'support': self.state, 'bot': '@' + self.name, 'constants': SOURCE, 'database': self.game.db.kind, 'avatar': self.face, 'awake since': self.since}
         if self.on:
             chat = self.group and await self.attempt('getChat', chat_id=self.group)
             need = await self.missing(self.group, chat.get('is_forum')) if chat else 'group'

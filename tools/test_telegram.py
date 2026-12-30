@@ -175,6 +175,30 @@ async def main():
     await look.round()
     assert game.at['none'] == [next(iter(want))]
     market.offers = real
+    # the server keeps itself awake: it asks its own address again and again, also after an answer that failed
+    asked = []
+
+    async def health(req):
+        asked.append(req.path)
+        return S.web.Response(status=500 if len(asked) == 1 else 200)
+    app = S.web.Application()
+    app.add_routes([S.web.get('/health', health)])
+    run = S.web.AppRunner(app)
+    await run.setup()
+    site = S.web.TCPSite(run, '127.0.0.1', 0)
+    await site.start()
+    here = f'http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}'
+    job = asyncio.create_task(S.stay_awake(here, .001))
+    for _ in range(100):
+        await asyncio.sleep(.05)
+        if len(asked) >= 3:
+            break
+    job.cancel()
+    assert len(asked) >= 3 and set(asked) == {'/health'}, asked
+    await run.cleanup()
+    await asyncio.wait_for(S.stay_awake('', 10), 1)       # on a computer there is no address
+    await asyncio.wait_for(S.stay_awake(here, 0), 1)      # switched off
+    assert 0 < S.BOT_DATA['awakeMinutes'] < 15, 'Render puts the server to sleep after 15 minutes'
     await game.close()
     print('All checks of Telegram Market passed')
 

@@ -74,6 +74,7 @@ BOT, TEXTS = load('bot'), load('bot-texts')
 for _p, _low, _high in (('market.idleSeconds', 1, 600), ('market.requestsPerMinute', 5, 1000),
                         ('players.actionsPerMinute', 10, 1000), ('players.messages', 1, 1000), ('players.perSeconds', 10, 86400), ('saveAfterSeconds.game', 4, 300), ('saveAfterSeconds.postList', 4, 600), ('saveAfterSeconds.prices', 0, 86400)):
     number(BOT, _p, _low, _high)
+number(BOT, 'awakeMinutes', 0, 14)
 if not re.fullmatch(r'[A-Za-z]\w{3,31}', str(BOT['deposits']['nft'].get('account'))):
     raise Broken('assets/data/bot.json: deposits.nft.account must be a username without @')
 for _p, _low, _high in (('deposits.ton.min', .01, 1e6), ('deposits.ton.max', .01, 1e6), ('deposits.ton.minutes', 5, 1440), ('deposits.nft.share', .01, 1), ('deposits.nft.minutes', 5, 1440), ('deposits.nft.minSales', 2, 20), ('deposits.nft.saleDays', 1, 365), ('deposits.nft.reviewOver', 0, 1e9)):

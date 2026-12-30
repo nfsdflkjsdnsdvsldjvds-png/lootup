@@ -25,7 +25,7 @@ from telethon.tl import functions as f, types as t
 
 from constants import BOT as BOT_DATA, GIFTS, load
 from game import Game, No, Store, Wait
-from support import Later, Refused, Support
+from support import ADDRESS, Later, Refused, Support
 
 log = logging.getLogger('market')
 API_ID = int(re.sub(r'\D', '', os.environ.get('TG_API_ID', '')) or 0)
@@ -431,6 +431,22 @@ class Login:
 
 
 # ---------------------------------------------------------------- web part
+async def stay_awake(address, minutes):
+    """The free server falls asleep after 15 minutes without a request from outside, and then /start is answered only a minute later. So it asks its own public address
+    more often than that. /health touches neither the database nor Telegram. bot.json, awakeMinutes: 0 lets it sleep"""
+    if not address.startswith('http') or not minutes:
+        return
+    async with ClientSession(timeout=ClientTimeout(total=30)) as web_:
+        while True:
+            await asyncio.sleep(minutes * 60)
+            try:
+                async with web_.get(address + '/health') as a:
+                    if a.status != 200:
+                        log.warning('The server asked itself and got %s', a.status)
+            except Exception as e:                        # the next time it works again
+                log.warning('The server could not ask itself: %s', type(e).__name__)
+
+
 def build(market=None, support=None, game=None):
     market = market or Market(SESSION if len(SESSION) > 100 else '')
     hook = hmac.new(SETUP_KEY.encode(), b'webhook', hashlib.sha256).hexdigest() if len(SETUP_KEY) >= 12 else ''      # Telegram repeats it with every message, so nobody else can send one
@@ -576,7 +592,7 @@ def build(market=None, support=None, game=None):
         return web.json_response({'ok': True})
 
     async def life(app):
-        jobs = [asyncio.create_task(market.tidy()), asyncio.create_task(support.start())]
+        jobs = [asyncio.create_task(market.tidy()), asyncio.create_task(support.start()), asyncio.create_task(stay_awake(ADDRESS, BOT_DATA['awakeMinutes']))]
         yield
         for job in jobs:
             job.cancel()
