@@ -1069,7 +1069,8 @@ window.LOOTUP_RUN = () => {
         level: () => `
     <div class="pg"><h1>${t('level')}</h1><p>${t('lvB')}</p></div>
     <div class="lv big">${badge()}<div><b>${t('levelN', { n: level() })}</b>${levelBar()}</div></div>
-    <div class="pm">${LEVELS.map(([n, v]) => `<div class="pm-i lvr ${S.dep >= v ? '' : 'dim'}">${badge(n)}<b>${v ? val(v) : t('lvStart')}</b>${CASES_ON && n === CASE_LEVEL ? `<span>${t('lvCase')}</span>` : ''}</div>`).join('')}</div>`,
+    <div class="pm">${LEVELS.map(([n, v]) => `<div class="pm-i lvr ${S.dep >= v ? '' : 'dim'}">${badge(n)}<b>${v ? val(v) : t('lvStart')}</b>${n === CASE_LEVEL ? `<span>${t('lvCase')}${CASES_ON ? '' : `<small class="soon">coming soon</small>`}</span>` : ''}</div>`).join('')}</div>
+    ${CASES_ON ? '' : `<p class="kept">${t('lvSoon', { n: CASE_LEVEL })}</p>`}`,
 
         // The partner program: what everybody gets for the link, and an invitation for streamers with the way to their rules
         earn: () => `
