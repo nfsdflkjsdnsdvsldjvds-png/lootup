@@ -118,7 +118,7 @@ async def main():
         return None
 
     async def level(user):
-        return 'admin'
+        return 'admin' if user['id'] == 9 else ''
     s, calls = new(), []
     s.id, s.group = 5, -100
     s.people['7'] = 'ru'
@@ -132,6 +132,10 @@ async def main():
     await s.question({'from': player, 'chat': {'id': 7}, 'message_id': 1, 'text': 'https://t.me/MathUpGame?startapp=c_7_1abcdefgh_QQ'})
     first = next(d for m, d in calls if m == 'sendMessage' and d['chat_id'] == -100)
     assert [b['callback_data'] for row in first['reply_markup']['inline_keyboard'] for b in row] == ['end'], first
+    for start, want in (('partner', 'partner'), ('support', 'ask')):      # what the bot asks first
+        calls.clear()
+        await s.question({'from': player, 'chat': {'id': 7}, 'message_id': 2, 'text': '/start ' + start})
+        assert [d['text'] for m, d in calls if m == 'sendMessage'] == [bot.TEXT['ru'][want]], calls
     for what in ('ok', 'no', 'done', 'end'):
         calls.clear()
         await s.tap({'id': 'q', 'from': {'id': 9, 'username': 'boss', 'language_code': 'ru'}, 'data': what,

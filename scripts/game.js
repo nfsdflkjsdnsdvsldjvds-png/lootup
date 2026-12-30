@@ -1022,6 +1022,7 @@ window.LOOTUP_RUN = () => {
     </div>
     <div class="pm">
       ${row('page', 'friends', 'i-two', t('friends'), S.friends.length ? nf(S.friends.length) : `+${FRIEND_RATE * 100}%`)}
+      ${row('page', 'earn', 'i-earn', t('earn'))}
       ${!CASES_ON ? '' : row('page', 'mine', 'i-case', t('mine'), level() < CASE_LEVEL ? t('levelN', { n: CASE_LEVEL }) : S.mine.length ? nf(S.mine.length) : '')}
       ${!CASES_ON ? '' : row('page', 'drops', 'i-cup', t('drops'))}
     </div>
@@ -1069,6 +1070,14 @@ window.LOOTUP_RUN = () => {
     <div class="pg"><h1>${t('level')}</h1><p>${t('lvB')}</p></div>
     <div class="lv big">${badge()}<div><b>${t('levelN', { n: level() })}</b>${levelBar()}</div></div>
     <div class="pm">${LEVELS.map(([n, v]) => `<div class="pm-i lvr ${S.dep >= v ? '' : 'dim'}">${badge(n)}<b>${v ? val(v) : t('lvStart')}</b>${CASES_ON && n === CASE_LEVEL ? `<span>${t('lvCase')}</span>` : ''}</div>`).join('')}</div>`,
+
+        // The partner program: what everybody gets for the link, and an invitation for streamers with the way to their rules
+        earn: () => `
+    <div class="pg"><h1>${t('earn')}</h1><p>${t('eaB')}</p></div>
+    <section class="strm"><h2>${ico('i-two')}${t('eaLinkT')}</h2><p>${t('eaLinkB', { p: FRIEND_RATE * 100 })}</p>${linkBox(refLink())}<ol class="steps">${[1, 2, 3].map(n => `<li>${t('eaS' + n, { p: FRIEND_RATE * 100, g: nf(1000), n: nf(1000 * FRIEND_RATE) })}</li>`).join('')}</ol></section>
+    <section class="strm"><h2>${ico('i-earn')}${t('eaStT')}</h2><p>${t('eaStB')}</p><ul class="steps">${[1, 2, 3].map(n => `<li>${t('eaO' + n, { p: PROMO_BONUS })}</li>`).join('')}</ul><p>${t('eaTerms')}</p>
+      <button class="pill q" style="width:100%;margin-top:14px" data-a="doc" data-v="stream">${t('stream')}</button></section>
+    <p class="kept">${t('eaNote')}</p>`,
 
         friends: () => {
             const got = S.friends.reduce((n, f) => n + f.got, 0);
@@ -1118,7 +1127,7 @@ window.LOOTUP_RUN = () => {
         doc: e => {
             if (e.d === 'docs') return `
     <div class="pg"><h1>${t('docs')}</h1></div>
-    <div class="pm">${['agree', 'privacy', 'tasks', 'fair'].map(d => `<button class="pm-i" data-a="doc" data-v="${d}"><i>${ico('i-page')}</i><b>${t(d)}</b>${ico('i-chev')}</button>`).join('')}</div>`;
+    <div class="pm">${['agree', 'privacy', 'stream', 'tasks', 'fair'].map(d => `<button class="pm-i" data-a="doc" data-v="${d}"><i>${ico('i-page')}</i><b>${t(d)}</b>${ico('i-chev')}</button>`).join('')}</div>`;
             const list = DOCS[S.lang][e.d], head = `<div class="pg dc"><h1>${t(e.d + 'T')}</h1><p>${t('docDate', { d: new Intl.DateTimeFormat(S.lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(DOCS_DATE + 'T12:00')) })}</p><p class="draft">${t('draft')}</p>${e.d === 'tasks' ? `<p class="draft">${t('tasksNo')}</p>` : ''}</div>`;
             if (e.d === 'fair') return head + `<div class="legal">${list.map(([h, p]) => `<h2>${h}</h2><p>${p}</p>`).join('')}</div>
     <section class="strm"><h2>${t('fNext', { n: nf(S.fair.n) })}</h2><div class="proof"><div class="mono"><small>${t('pHash')}</small><b>${S.fair.hash}</b></div></div>
@@ -1227,12 +1236,14 @@ window.LOOTUP_RUN = () => {
         const user = tg.initDataUnsafe && tg.initDataUnsafe.user || {};
         if (!user.allows_write_to_pm && ver('6.9') && tg.requestWriteAccess) await Promise.race([new Promise(ok => { try { tg.requestWriteAccess(ok); } catch (e) { ok(false); } }), wait(60000)]);
     }
-    function openSupport() {
+    // start: what the bot asks first, 'partner' is for streamers
+    function openSupport(start) {
         if (!SUPPORT_LINK) return toast(t('supDemo'));
-        if (!(inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(SUPPORT_LINK))) return window.open(SUPPORT_LINK, '_blank', 'noopener');
+        const to = start === 'partner' ? SUPPORT_LINK.replace(/([?&]start=)support\b/, '$1partner') : SUPPORT_LINK;
+        if (!(inTG && tg.openTelegramLink && /^https:\/\/t\.me\//.test(to))) return window.open(to, '_blank', 'noopener');
         // The game always closes, also where Telegram would only fold it. Soon after the link: a hidden page may be put to sleep before a longer timer fires
         if (ver('6.2')) tg.disableClosingConfirmation();
-        tg.openTelegramLink(SUPPORT_LINK);
+        tg.openTelegramLink(to);
         setTimeout(() => tg.close(), 100);
     }
     const READY = { make: () => syncMake(), topup: () => syncAmount(), upgrade: e => e.result ? nextTry() : syncUpgrade(), home: () => { if (!CASES_ON) rocketReady(); }, cow: () => cowReady() };
@@ -1264,6 +1275,7 @@ window.LOOTUP_RUN = () => {
             return { text: e.failed ? t('retry') : up('upgrade'), label: t('upgrade'), on: spinUpgrade, shine: true, chrome: true };
         },
         level: () => null,
+        earn: () => ({ text: t('eaGo'), on: () => openSupport('partner') }),
         friends: () => ({ text: t('frInvite'), on: () => shareText(t('frShare'), refLink()) }),
         mine: () => level() >= CASE_LEVEL ? (S.mine.length < MINE_MAX ? { text: t('mineMake'), on: () => go({ s: 'make', ids: [], name: '', box: 'royal', odds: null }), shine: true } : { text: t('mineFull', { n: MINE_MAX }), off: true })
             : { text: t('mineTop', { n: nf(CASE_DEP - S.dep) }), on: () => topupSheet(CASE_DEP - S.dep) },
@@ -1796,6 +1808,7 @@ window.LOOTUP_RUN = () => {
         shop: { neb: [[84, 22, '255, 150, 70', .24], [8, 40, '230, 60, 130', .22], [50, 98, '80, 70, 220', .28]], sky: [[106, 9, 130, .5, { c: ['#fff0dc', '#e0a878', '#8f5636', '#2a140c'], bands: ['#fbe3c4', '#c07a4c', '#f3c79a', '#9a5a38', '#fff4e0'], spot: '#cf4f30', tilt: -12, seed: 19 }], [5, 78, 24, .7, { c: ['#fff6b8', '#e8c84a', '#8a6a14', '#2a1e04'], cracks: '#ff9a3c' }]] },
         level: { neb: [[84, 10, '255, 190, 70', .32], [8, 50, '255, 90, 90', .2], [60, 98, '120, 70, 220', .26]], sky: [[102, 5, 78, .6, { kind: 'sun', c: ['#fffbe0', '#ffd257', '#ff8a2a'], glow: '#ffb02e' }], [6, 80, 26, .75, { c: ['#ffd2b0', '#c26a3c', '#5c2512', '#1a0804'], craters: 8, seed: 16 }]] },
         friends: { neb: [[78, 16, '80, 200, 220', .26], [94, 30, '255, 100, 160', .24], [20, 90, '90, 80, 230', .3]], sky: [[70, 62, 70, .8, { c: ['#d2fbff', '#4fc4dc', '#1c6484', '#061e2c'], bands: ['#98eef8', '#2a93b0'], seed: 25 }], [93, 71, 96, .8, { c: ['#ffdbe8', '#f0709e', '#8c2c5c', '#2a0a1c'], bands: ['#ffb0cc', '#c44878'], seed: 26, tilt: 24 }], [5, 80, 18, .7, MOON]] },
+        earn: { neb: [[86, 14, '255, 170, 60', .26], [8, 46, '240, 60, 140', .24], [60, 98, '70, 90, 240', .26]], sky: [[99, 12, 96, .6, { c: ['#fff0c9', '#ff9d5c', '#a2314f', '#2a0817'], bands: ['#ffd08a', '#e0506a', '#ffe9c0'], ring: '#ffd6a0', tilt: 26, seed: 61 }], [4, 90, 34, .7, { c: ['#e9d6ff', '#a06ff0', '#46248f', '#130733'], craters: 12, seed: 62 }]] },
         settings: { neb: [[84, 14, '140, 110, 255', .3], [8, 54, '50, 110, 220', .26], [60, 98, '170, 60, 180', .2]], sky: [[96, 8, 84, .8, { kind: 'eclipse', c: ['#efe8ff'], glow: '#8f74ff' }], [6, 86, 30, .6, { ...MOON, seed: 50 }]] },
         support: { neb: [[84, 16, '40, 200, 190', .28], [8, 50, '60, 100, 240', .3], [60, 98, '120, 70, 220', .22]], sky: [[91, 77, 104, .75, { c: ['#e2fff8', '#58d6c0', '#1c7480', '#07222c'], bands: ['#aef5e6', '#2f9fa2'], ring: '#aef0ea', tilt: -34, seed: 28 }], [7, 88, 26, .7, { c: ['#d6e2ff', '#7a96e6', '#33478e', '#0d1430'], craters: 10 }]] },
         doc: { neb: [[88, 8, '50, 90, 240', .3], [6, 56, '90, 60, 190', .24], [60, 98, '30, 120, 200', .2]], sky: [[97, 8, 104, .5, { c: ['#cfdcff', '#4a6fe8', '#1c2f94', '#070d30'], bands: ['#8ba6ff', '#2c48c0', '#b8caff'], tilt: 28, seed: 33 }]] },
@@ -2797,6 +2810,7 @@ window.LOOTUP_RUN = () => {
   ${sym('i-out', `<path d="M12 15V4M7.5 8L12 3.5 16.5 8M5 13v5.500a1.5 1.5 0 0 0 1.5 1.500h11a1.5 1.5 0 0 0 1.5-1.500V13" ${li}/>`, '0 0 24 24')}
   ${sym('i-err', `<circle cx="12" cy="12" r="9" ${li}/><path d="M12 7.500v5.500M12 16.500v.01" ${li}/>`, '0 0 24 24')}
   ${sym('i-ok', `<path d="M5.5 12.500l4.3 4.3 8.7-9.3" ${li}/>`, '0 0 24 24')}
+  ${sym('i-earn', `<path d="M4 9.800v4.400h3.200l8.300 4.300V5.500L7.200 9.800zM7.200 14.200l1.300 5h2.600l-1.200-3.600M18.500 9.200a4 4 0 0 1 0 5.600" ${li}/>`, '0 0 24 24')}
   ${sym('i-two', `<circle cx="9" cy="8.5" r="3.5" ${li}/><path d="M2.5 19.500c.5-3.7 3-5.7 6.5-5.700s6 2 6.5 5.700M15.5 5.300a3.5 3.5 0 0 1 0 6.400M18 14.300c2 .8 3.2 2.6 3.5 5.2" ${li}/>`, '0 0 24 24')}
   ${sym('i-find', `<path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.300L20 20" ${li}/>`, '0 0 24 24')}
   ${sym('i-tag', `<path d="M4 12.300V5.500A1.5 1.5 0 0 1 5.5 4h6.800l7.5 7.500a1.5 1.5 0 0 1 0 2.100l-6.2 6.200a1.5 1.5 0 0 1-2.1 0zM8.3 8.300h.01" ${li}/>`, '0 0 24 24')}

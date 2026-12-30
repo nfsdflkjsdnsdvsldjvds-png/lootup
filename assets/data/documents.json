@@ -263,7 +263,8 @@
             "<button data-a=\"doc\" data-v=\"privacy\">Privacy Policy</button> — what data the Service receives, why, and to whom it is passed.",
             "<button data-a=\"doc\" data-v=\"tasks\">Partner Task Rules</button> — how tasks, confirmation and deduction of rewards work.",
             "Telegram Terms: bot, mini app, Stars — paying with Stars, refunds and payment enquiries.",
-            "These documents are part of these Terms. If a special document differs from these Terms on its own subject matter, the special document applies."
+            "These documents are part of these Terms. If a special document differs from these Terms on its own subject matter, the special document applies.",
+            "<button data-a=\"doc\" data-v=\"stream\">Rules for streamers</button> — how to advertise the game honestly and what is needed for it."
           ]
         ]
       ],
@@ -340,6 +341,63 @@
           [
             "The app is for adults only (18+). If we learn that a child uses it, we will close the account and delete the data.",
             "New versions are published here with a new date."
+          ]
+        ]
+      ],
+      "stream": [
+        [
+          "Who can take part",
+          [
+            "Streamers, bloggers and video creators over 18 with a channel of their own. You confirm your age yourself and answer for it (clause 10.8 of the Terms).",
+            "The cooperation begins once a representative of MathUP has agreed the conditions with you. An application alone promises nothing: the reward, the promo code and free Stars depend on the arrangement.",
+            "You check yourself whether such advertising is allowed in your country and where your viewers are, and whether it needs a licence or a registration. Where it isn’t allowed, MathUP must not be advertised."
+          ]
+        ],
+        [
+          "Advertising and viewers",
+          [
+            "Mark a stream, video or post as advertising the way the law and the platform require.",
+            "Say that the game is for adults only (18+). Don’t address minors and don’t advertise the game where many of them are.",
+            "Don’t send the link to strangers and don’t post it where advertising is forbidden."
+          ]
+        ],
+        [
+          "Honesty with viewers",
+          [
+            "Don’t promise winnings, earnings or a “scheme”. Say plainly that a stake can be lost in full.",
+            "If you play with Stars given by the Service, say so at the beginning and keep a note on the screen. Don’t present them as your own money.",
+            "If your account has special conditions, including other chances (clause 10.4 of the Terms), viewers must be able to see that all the time you play.",
+            "Don’t show only the wins and don’t fake results. Your result says nothing about what viewers will get."
+          ]
+        ],
+        [
+          "Link and promo code",
+          [
+            "Use only your own link and promo code. Selling promo codes, accounts and gifts on behalf of MathUP is not allowed.",
+            "Your own second accounts, bots and bought players don’t count (section 5 of the Terms). A promo code works within the limits set by the Service."
+          ]
+        ],
+        [
+          "Reward",
+          [
+            "A reward is credited only on the conditions agreed with you and after the result has been checked.",
+            "Inflated views, other people’s videos and false promises forfeit the reward. What has been paid may be deducted (clause 10.2 of the Terms).",
+            "Stars the Service gave for streams, and what is won with them, can’t be withdrawn (clause 10.5 of the Terms)."
+          ]
+        ],
+        [
+          "If the rules are broken",
+          [
+            "The Service may switch off the promo code, cancel the reward and end the cooperation. Section 12 of the Terms applies to the account.",
+            "You can end the cooperation at any time: write in the chat with the bot."
+          ]
+        ],
+        [
+          "Data and safety",
+          [
+            "The application and the correspondence are kept like requests to support: see “Support” in the <button data-a=\"doc\" data-v=\"privacy\">privacy policy</button>.",
+            "Don’t show other people’s names, usernames and messages on a stream. You can hide your own username and balance: Settings, Streamer mode.",
+            "We write only in the chat with the bot and never ask for money, passwords, login codes or seed phrases."
           ]
         ]
       ],
@@ -631,7 +689,8 @@
             "<button data-a=\"doc\" data-v=\"privacy\">Политика конфиденциальности</button> — какие данные получает Сервис, зачем и кому они передаются.",
             "<button data-a=\"doc\" data-v=\"tasks\">Правила заданий партнёров</button> — как работают задания, подтверждение и списание наград.",
             "Условия Telegram: бот, мини-приложение, Stars — оплата в Stars, возвраты и вопросы по платежам.",
-            "Эти документы являются частью настоящих Условий. Если специальный документ отличается от этих Условий в отношении своего предмета, применяется специальный документ."
+            "Эти документы являются частью настоящих Условий. Если специальный документ отличается от этих Условий в отношении своего предмета, применяется специальный документ.",
+            "<button data-a=\"doc\" data-v=\"stream\">Правила для стримеров</button> — как рекламировать игру честно и что для этого нужно."
           ]
         ]
       ],
@@ -708,6 +767,63 @@
           [
             "Приложение только для взрослых (18+). Если мы узнаем, что им пользуется ребёнок, мы закроем аккаунт и удалим данные.",
             "Новая редакция публикуется здесь с новой датой."
+          ]
+        ]
+      ],
+      "stream": [
+        [
+          "Кто может участвовать",
+          [
+            "Стримеры, блогеры и авторы видео старше 18 лет со своим каналом. Возраст вы подтверждаете сами и отвечаете за это (пункт 10.8 Условий).",
+            "Сотрудничество начинается, когда представитель MathUP согласовал с вами условия. Сама заявка ничего не обещает: награда, промокод и бесплатные Stars зависят от договорённости.",
+            "Вы сами проверяете, разрешена ли такая реклама в вашей стране и у ваших зрителей и нужна ли для неё лицензия или регистрация. Если не разрешена, рекламировать MathUP нельзя."
+          ]
+        ],
+        [
+          "Реклама и зрители",
+          [
+            "Помечайте стрим, видео или пост как рекламу так, как требуют закон и площадка.",
+            "Говорите, что игра только для взрослых (18+). Не обращайтесь к несовершеннолетним и не рекламируйте игру там, где их много.",
+            "Не рассылайте ссылку незнакомым людям и не публикуйте её там, где реклама запрещена."
+          ]
+        ],
+        [
+          "Честность перед зрителями",
+          [
+            "Не обещайте выигрыш, заработок или «схему». Говорите прямо, что ставку можно проиграть полностью.",
+            "Если вы играете на Stars, которые дал Сервис, скажите об этом в начале и держите надпись на экране. Не выдавайте их за свои деньги.",
+            "Если у вашего аккаунта особые условия, включая другие шансы (пункт 10.4 Условий), зрители должны видеть это всё время, пока вы играете.",
+            "Не показывайте только выигрыши и не подделывайте результаты. Ваш результат не говорит о том, что получат зрители."
+          ]
+        ],
+        [
+          "Ссылка и промокод",
+          [
+            "Используйте только свои ссылку и промокод. Продавать промокоды, аккаунты и подарки от имени MathUP нельзя.",
+            "Свои вторые аккаунты, боты и купленные игроки не считаются (раздел 5 Условий). Промокод действует в пределах, которые установил Сервис."
+          ]
+        ],
+        [
+          "Награда",
+          [
+            "Награда начисляется только на согласованных с вами условиях и после проверки результата.",
+            "Накрученные просмотры, чужие видео и ложные обещания лишают права на награду. Уже выплаченное может быть списано (пункт 10.2 Условий).",
+            "Stars, которые Сервис выдал для стримов, и выигранное на них вывести нельзя (пункт 10.5 Условий)."
+          ]
+        ],
+        [
+          "Если правила нарушены",
+          [
+            "Сервис может отключить промокод, отменить награду и прекратить сотрудничество. Для аккаунта действует раздел 12 Условий.",
+            "Вы можете прекратить сотрудничество в любое время: напишите в чат с ботом."
+          ]
+        ],
+        [
+          "Данные и безопасность",
+          [
+            "Заявка и переписка хранятся так же, как обращения в поддержку: раздел «Поддержка» в <button data-a=\"doc\" data-v=\"privacy\">политике конфиденциальности</button>.",
+            "Не показывайте на стриме чужие имена, ники и переписку. Свои ник и баланс можно спрятать: «Настройки», «Режим стримера».",
+            "Мы пишем только в чате с ботом и никогда не просим деньги, пароли, коды входа и seed-фразы."
           ]
         ]
       ],

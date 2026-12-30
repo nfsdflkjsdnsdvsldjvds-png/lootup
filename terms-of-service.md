@@ -368,3 +368,5 @@
 **16.3.** [Telegram Terms: bot, mini app, Stars](https://lootup.io/?startapp=upgrade#telegram) — paying with Stars, refunds and payment enquiries.
 
 **16.4.** These documents are part of these Terms. If a special document differs from these Terms on its own subject matter, the special document applies.
+
+**16.5.** Rules for streamers — how to advertise the game honestly and what is needed for it.

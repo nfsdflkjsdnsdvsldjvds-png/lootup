@@ -629,7 +629,9 @@ class Support:
                 await self.say(uid, t['admin' if self.group else 'admin_new'].format(l=ADMIN[lang_of(user)][role]), None if self.group else [[{'text': t['add'], 'url': f'https://t.me/{self.name}?startgroup=support&admin=manage_topics+pin_messages'}]])
             self.know(user)
             await self.attempt('setChatMenuButton', chat_id=uid, menu_button=self.menu(lang_of(user)))
-            if 'support' in text:
+            if 'partner' in text:                             # from the page Earn
+                await self.say(uid, t['partner'])
+            elif 'support' in text:
                 await self.say(uid, t['ask'])
             else:
                 await self.post(uid, HELLO, lang_of(user))
