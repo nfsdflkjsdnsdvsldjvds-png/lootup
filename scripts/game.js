@@ -2035,7 +2035,7 @@ window.LOOTUP_RUN = () => {
         drawWheel(u.chance);
         if (S.hide.num) $('#ch').innerHTML = meter(u.chance, 'wide'); else $('#ch').textContent = big;
         $('#ch').classList.toggle('long', big.length > 5);
-        const pays = d && !S.hide.num ? 'x' + plain(Math.round(d.v / u.stake * 100) / 100) : ''; $('#chs').textContent = pays ? S.sine ? t('chance') + ' · ' + pays : pays : t('chance');      // how much dearer the prize is than the stake. Beside the circle there is room for one of the two
+        const pays = d && !S.hide.num ? 'x' + plain(Math.round(d.v / u.stake * 100) / 100) : ''; $('#chs').textContent = pays || t('chance');      // how much dearer the prize is than the stake
         // Pictures are only redrawn when the NFTs change, so the sliders stay smooth
         const slots = $('#slots'), key = [e.uids.join('.'), u.target, dl, e.stars > 0, S.lang].join();
         if (slots.dataset.key !== key) {
