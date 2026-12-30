@@ -79,7 +79,7 @@ stars = lambda n: f'{int(n):,}'.replace(',', ' ')
 
 
 TEXT = TEXTS['admins']
-COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'refund': 3, 'gifts': 2, 'deposits': 2}
+COMMANDS = {'admin': 1, 'player': 1, 'stats': 2, 'give': 2, 'block': 2, 'unblock': 2, 'admins': 3, 'addadmin': 3, 'removeadmin': 3, 'money': 3, 'split': 3, 'forget': 3, 'refund': 3, 'server': 3, 'gifts': 2, 'deposits': 2}
 
 
 class Game:
@@ -851,6 +851,10 @@ class Game:
         wait = [o for p in self.players.values() if p['s'] for o in p['s'].get('outs') or [] if o['st'] == 'wait']
         out = t['gifts'].format(q=len(rows), v=stars(s['worth'])) + '\n' + '\n'.join(f'{n} × {q}: {stars(v)} ★' for n, (q, v) in list_[:60]) + ('\n' + t['more'].format(n=len(list_) - 60) if len(list_) > 60 else '') if rows else t['nogifts']
         return out + ('\n\n' + t['waits'].format(q=sum(len(o['items']) for o in wait), v=stars(s['waiting'])) if wait else '')
+
+    async def do_server(self, user, rest, t, here, mine, cmd):
+        """Everything about the state of the server. The page /bot shows strangers only a part of it"""
+        return '\n'.join(f'{k}: {v}' for k, v in (await self.support.status()).items())[:4000]
 
     async def do_stats(self, user, rest, t, here, mine, cmd):
         s = await self.sums()

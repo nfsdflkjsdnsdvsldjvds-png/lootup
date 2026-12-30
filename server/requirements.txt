@@ -1,6 +1,6 @@
 telethon==1.46.0
-aiohttp>=3.10,<4
+aiohttp>=3.14.5,<4
 segno>=1.6,<2
-cryptography>=43,<47
+cryptography>=50,<52
 mini-racer==0.14.1
 psycopg[binary]>=3.2,<4

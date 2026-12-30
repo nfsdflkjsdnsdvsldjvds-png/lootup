@@ -20,6 +20,9 @@ window.LOOTUP_CONFIG = {
   // Channel with top drops, for example 'https://t.me/your_channel'
   channelLink: '',
 
+  // The demo in a normal browser. false: the address of the page only leads to the bot
+  browserDemo: false,
+
   // Shown in the documents section
   botName: '@MathUpGame',
   owner: '',

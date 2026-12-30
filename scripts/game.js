@@ -942,7 +942,7 @@ window.LOOTUP_RUN = () => {
     <div class="slots">${'<div class="sk" style="height:140px"></div>'.repeat(2)}</div>
     <div class="chips" style="margin-top:16px">${'<div class="sk" style="height:50px"></div>'.repeat(6)}</div></div>`,
 
-        dead: () => { const k = { build: 'dBuild', blocked: 'dBlock', 'open it in Telegram': 'dOld' }[deadWhy]; return `<div class="full">${logo()}<h1>${t(k ? k + 'T' : 'bootT')}</h1><p>${t(k ? k + 'B' : 'bootB')}</p></div>`; },
+        dead: () => { const k = { build: 'dBuild', blocked: 'dBlock', 'open it in Telegram': 'dOld', outside: 'dOut' }[deadWhy]; return `<div class="full">${logo()}<h1>${t(k ? k + 'T' : 'bootT')}</h1><p>${t(k ? k + 'B' : 'bootB')}</p></div>`; },
 
         minor: () => `<div class="full">${logo()}<h1>${t('minT')}</h1><p>${t('minB')}</p></div>`,
 
@@ -1236,7 +1236,7 @@ window.LOOTUP_RUN = () => {
 
     const MAIN = {
         boot: () => null,
-        dead: () => deadWhy === 'blocked' ? { text: t('supBtn'), on: openSupport } : deadWhy === 'open it in Telegram' ? { text: t('close'), on: () => tg.close() } : { text: t('retry'), on: deadWhy === 'build' ? () => location.replace(location.pathname + '?r=' + Date.now() + location.hash) : boot },
+        dead: () => deadWhy === 'outside' ? { text: t('dOutGo'), on: () => location.assign(SHARE_LINK) } : deadWhy === 'blocked' ? { text: t('supBtn'), on: openSupport } : deadWhy === 'open it in Telegram' ? { text: t('close'), on: () => tg.close() } : { text: t('retry'), on: deadWhy === 'build' ? () => location.replace(location.pathname + '?r=' + Date.now() + location.hash) : boot },
         home: () => CASES_ON ? null : rocketMain(),
         cow: () => cowMain(),
         profile: () => null,
@@ -2891,6 +2891,8 @@ window.LOOTUP_RUN = () => {
     if (inTG && tg.onEvent) tg.onEvent('fullscreenChanged', () => fullTurn(!!tg.isFullscreen));
     async function boot(restarted) {
         for (const g of S.gifts) if (!Array.isArray(g.lk) || !BACKDROPS[g.lk[1]]) g.lk = look(g.id, String(g.uid));
+        // Outside of Telegram there is only the way to the bot. On the computer of a developer the demo works
+        if (!LIVE && !CFG.browserDemo && SHARE_LINK && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { deadWhy = 'outside'; dropSheet(); busy = false; stack = [{ s: 'dead' }]; render(); return; }
         dropSheet(); busy = false; stack = [{ s: 'boot' }]; render();
         if (LIVE) {
             // A free server sleeps when nobody plays and needs up to a minute to wake up

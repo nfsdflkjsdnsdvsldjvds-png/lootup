@@ -141,7 +141,8 @@ class Db:
         if self.url:                                      # through Neon's pooler, which doesn't keep prepared statements for one client
             if self.db:
                 self.db.close()
-            self.db = psycopg.connect(self.url, autocommit=True, prepare_threshold=None, connect_timeout=4, keepalives_idle=30, tcp_user_timeout=15000, application_name='lootup')
+            weak = psycopg.conninfo.conninfo_to_dict(self.url).get('sslmode') not in ('require', 'verify-ca', 'verify-full')      # never without encryption
+            self.db = psycopg.connect(self.url, **({'sslmode': 'require'} if weak else {}), autocommit=True, prepare_threshold=None, connect_timeout=4, keepalives_idle=30, tcp_user_timeout=15000, application_name='lootup')
             return
         path = self.path or os.environ.get('LOOTUP_DB') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'lootup.db')
         if path != ':memory:':

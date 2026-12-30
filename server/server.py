@@ -35,6 +35,7 @@ SESSION = os.environ.get('TG_SESSION', '').strip()
 
 IDLE = BOT_DATA['market']['idleSeconds']               # seconds without work before the connection to Telegram is closed
 PER_MINUTE = BOT_DATA['market']['requestsPerMinute']         # requests from one address
+PLAYS = BOT_DATA['market']['playsPerMinute']           # the same for the game itself. Many players may share one address of a mobile network, so it is much higher; each player has a limit of their own in game.py
 # The first admins: Telegram usernames without @, small letters. The account connected on /setup is the owner and adds or removes others in the bot, see game.py
 ADMINS = tuple(a.lstrip('@').lower() for a in BOT_DATA['admins'])
 BOT = BOT_DATA['name']      # the bot the game opens from
@@ -431,6 +432,11 @@ class Login:
 
 
 # ---------------------------------------------------------------- web part
+# What /bot does not tell strangers. The owner sees everything with /server in the bot
+INSIDE = ('constants', 'database', 'avatar', 'play button', 'posts', 'group', 'TON price')
+SAFE = {'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Strict-Transport-Security': 'max-age=31536000'}
+
+
 async def stay_awake(address, minutes):
     """The free server falls asleep after 15 minutes without a request from outside, and then /start is answered only a minute later. So it asks its own public address
     more often than that. /health touches neither the database nor Telegram. bot.json, awakeMinutes: 0 lets it sleep"""
@@ -453,16 +459,17 @@ def build(market=None, support=None, game=None):
     game = game or (support.game if support else Game(market, SETUP_KEY, approval, ADMINS))
     support = support or Support(market, approval, hook, BOT, game)
     game.store = game.store or Store(support, SETUP_KEY)
-    seen, tries, state = defaultdict(deque), deque(), {'login': None}
+    seen, tries, state, told = defaultdict(deque), deque(), {'login': None}, {'at': 0, 'd': None}
     open_ = {'Access-Control-Allow-Origin': '*'}
     say = lambda d, status=200, age=0: web.json_response(d, status=status, headers={**open_, 'Cache-Control': f'public, max-age={age}' if age else 'no-store'})
 
-    def slow_down(req):
-        who = (req.headers.get('X-Forwarded-For') or req.remote or '').split(',')[0].strip()
+    def slow_down(req, limit=PER_MINUTE, what=''):
+        # Cloudflare in front of Render writes the first header itself. The beginning of X-Forwarded-For comes from the visitor and can be made up, so it is only the second choice
+        who = what + (req.headers.get('CF-Connecting-IP') or req.headers.get('X-Forwarded-For') or req.remote or '').split(',')[0].strip()[:60]
         now, q = time.monotonic(), seen[who]
         while q and now - q[0] > 60:
             q.popleft()
-        if len(q) >= PER_MINUTE:
+        if len(q) >= limit:
             raise Problem('too many requests', 429)
         q.append(now)
         if len(seen) > 5000:
@@ -474,6 +481,8 @@ def build(market=None, support=None, game=None):
             return say(await work(), age=age)
         except Problem as e:
             return say({'error': e.code}, e.status)
+        except web.HTTPException:               # for example a request that is too large
+            raise
         except errors.RPCError as e:            # Telegram's own error code, so a problem can be found from outside
             log.error('Telegram: %s', e)
             return say({'error': 'Telegram said no', 'why': f'{type(e).__name__} {e.message}'[:90]}, 422)
@@ -484,7 +493,7 @@ def build(market=None, support=None, game=None):
     async def root(req):
         gift = req.query.get('gift')
         if gift is None:
-            return web.Response(text='MathUP market server: ' + ('connected to Telegram' if market.ready else 'waiting for sign-in, open /setup'), headers=open_)
+            return web.Response(text='ok', headers=open_)
 
         async def work():
             if not re.fullmatch(r'[A-Za-z0-9]{2,40}-\d{1,9}', gift):
@@ -502,6 +511,7 @@ def build(market=None, support=None, game=None):
 
     async def play(req):
         async def work():
+            slow_down(req, PLAYS, 'play ')
             if len(SETUP_KEY) < 12:
                 raise Problem('not set up', 422)
             try:
@@ -516,6 +526,7 @@ def build(market=None, support=None, game=None):
                     raise Problem('busy', 503)
             user = who_is(init, market.bot or (await market.people())[0], token=support.token)
             if not user:
+                slow_down(req, PER_MINUTE, 'unsigned ')
                 log.info('A page came without a valid Telegram signature')
                 raise Problem('open it in Telegram', 401)
             try:
@@ -540,24 +551,28 @@ def build(market=None, support=None, game=None):
     async def bot_status(req):
         async def work():
             slow_down(req)
-            return await support.status()
+            if not told['d'] or time.monotonic() - told['at'] > 20:      # one answer for everybody, so that nobody can make the bot ask Telegram again and again
+                told.update(at=time.monotonic(), d=await support.status())
+            return {k: v for k, v in told['d'].items() if k not in INSIDE}
         return await guard(work, 0)
 
     async def health(req):
         return web.Response(text='ok')
 
     async def setup(req):
+        if market.ready:                                  # once an account is connected, there is no such page
+            raise web.HTTPNotFound()
         ok = API_ID and API_HASH and len(SETUP_KEY) >= 12
-        body = '<p><b>Connected.</b> The server can check NFT gifts now. Nothing else to do here.</p><p>To connect another account, delete TG_SESSION in Render → Environment.</p>' if market.ready else FORM if ok else '<p>First fill in <b>TG_API_ID</b>, <b>TG_API_HASH</b> and <b>SETUP_KEY</b> (at least 12 characters) in Render → Environment.</p>'
+        body = FORM if ok else '<p>First fill in <b>TG_API_ID</b>, <b>TG_API_HASH</b> and <b>SETUP_KEY</b> (at least 12 characters) in Render → Environment.</p>'
         return web.Response(text=PAGE.replace('BODY', body).replace('SCRIPT', SCRIPT), content_type='text/html', headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY'})
 
     async def start(req):
         now = time.monotonic()
         while tries and now - tries[0] > 600:
             tries.popleft()
-        d = await req.json()
         if market.ready:
-            return web.json_response({'error': 'Already connected'}, status=409)
+            raise web.HTTPNotFound()
+        d = await asked(req)
         if len(tries) >= 8:
             return web.json_response({'error': 'Too many tries. Wait 10 minutes'}, status=429)
         if len(SETUP_KEY) < 12 or not hmac.compare_digest(str(d.get('key', '')).strip().encode(), SETUP_KEY.encode()):
@@ -568,8 +583,17 @@ def build(market=None, support=None, game=None):
         state['login'] = Login(market)
         return web.json_response({'token': state['login'].token})
 
+    async def asked(req):
+        try:
+            d = await req.json()
+        except ValueError:
+            d = None
+        if not isinstance(d, dict):
+            raise web.HTTPBadRequest()
+        return d
+
     async def mine(req):
-        d, l = await req.json(), state['login']
+        d, l = await asked(req), state['login']
         if not l or not hmac.compare_digest(str(d.get('token', '')).encode(), l.token.encode()):
             raise web.HTTPForbidden(text='{"error":"Reload the page and start again"}', content_type='application/json')
         return d, l
@@ -602,7 +626,18 @@ def build(market=None, support=None, game=None):
             await state['login'].drop()
         await market.close()
 
-    app = web.Application(client_max_size=262144)
+    @web.middleware
+    async def careful(req, handler):
+        """Headers for every answer, also for the refusals"""
+        try:
+            a = await handler(req)
+        except web.HTTPException as e:
+            e.headers.update(SAFE)
+            raise
+        a.headers.update(SAFE)
+        return a
+
+    app = web.Application(client_max_size=262144, middlewares=[careful])
     app.cleanup_ctx.append(life)
     app.add_routes([web.get('/', root), web.get('/prices', prices), web.get('/health', health), web.get('/bot', bot_status), web.post('/bot', bot), web.post('/play', play), web.get('/setup', setup), web.post('/setup/start', start), web.post('/setup/state', status), web.post('/setup/password', password)])
     app['market'], app['game'] = market, game

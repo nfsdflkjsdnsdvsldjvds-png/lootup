@@ -5,7 +5,8 @@
   "admins": ["frozenboa", "a0312x", "wanja_rudo"],
   "market": {
     "idleSeconds": 15,
-    "requestsPerMinute": 40
+    "requestsPerMinute": 40,
+    "playsPerMinute": 900
   },
   "players": {"actionsPerMinute": 150, "messages": 15, "perSeconds": 300},
   "deposits": {

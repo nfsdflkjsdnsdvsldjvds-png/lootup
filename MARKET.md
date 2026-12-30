@@ -46,7 +46,7 @@ Setup, one time:
 3. Create a private group in Telegram, add the other admins, turn on Topics in the group settings.
 4. Open @MathUpGame from an admin account, press Start, tap "Add the bot to the group" and choose the group.
 
-Check: https://lootup-market.onrender.com/bot must say `"support": "on"` and `"group": "ready"`.
+Check: https://lootup-market.onrender.com/bot must say `"support": "on"`. The owner sees the rest with `/server` in the bot: `group: ready`.
 
 How to work: write in a topic, and the player gets the answer. A message that starts with `//` stays between the admins. "Close the request" ends it, the next message from the player opens a new one.
 
@@ -61,7 +61,7 @@ Admins: the Telegram account connected on /setup and the usernames in the line `
 3. Создайте закрытую группу в Telegram, добавьте других админов, включите «Темы» в настройках группы.
 4. Откройте @MathUpGame с аккаунта админа, нажмите «Старт», затем «Добавить бота в группу» и выберите группу.
 
-Проверка: https://lootup-market.onrender.com/bot должен показать `"support": "on"` и `"group": "ready"`.
+Проверка: https://lootup-market.onrender.com/bot должен показать `"support": "on"`. Остальное владелец видит по команде `/server` в боте: `group: ready`.
 
 Админы: аккаунт, подключённый на /setup, и юзернеймы в строке `admins` файла `assets/data/bot.json`. Если админ сменит юзернейм, его нужно поменять и там.
 
@@ -72,6 +72,14 @@ The bot sets the Play button at the bottom left by itself and answers /start wit
 By hand in @BotFather: /mybots → @MathUpGame → Bot Settings → Menu Button → send the address of the game, then the text of the button.
 
 Бот сам ставит кнопку «Играть» слева внизу и отвечает на /start картинкой. Чтобы отправить пост всем игрокам, напишите `/post` в группе поддержки, выберите картинку и нажмите «Отправить всем игрокам». Игроки отключают посты командой /stop. Список игроков лежит в файле `lootup-players.json` в группе, не удаляйте его.
+
+## Protection
+
+- Keys and passwords are only in Render → Environment, never in this repository, which is public. If one has been shown to anybody, make a new one: `BOT_TOKEN` in @BotFather, the password of `DATABASE_URL` in the Neon console, `SETUP_KEY` in Render (the backup in the group can only be read with the old one, so save the game first).
+- `/setup` exists only while no account is connected. To connect another account, delete `TG_SESSION` in Render → Environment.
+- Limits: `market.requestsPerMinute` and `market.playsPerMinute` for one address, `players.actionsPerMinute` for one player, `players.messages` for messages to the bot.
+- The page works only inside Telegram. `browserDemo: true` in `config.js` brings the demo in a normal browser back.
+- `pip install pip-audit`, then `pip-audit -r server/requirements.txt` shows libraries with known holes.
 
 ## The game on the server
 
